@@ -1,0 +1,48 @@
+name: check
+
+on:
+  pull_request:
+    paths: ["plugins/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the plugins that change
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only "$BASE"...HEAD > files
+          if grep -qv '^plugins/' files; then echo "::error::change only the folder of your plugin"; exit 1; fi
+          cut -d/ -f2 files | sort -u > names
+          cat names
+      - name: Take the released client, which the plugins are built for
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R michyaraque/rustbbo --json tagName -q .tagName)
+          git clone -q --depth 1 --branch "$tag" https://github.com/michyaraque/rustbbo "$RUNNER_TEMP/client"
+          mkdir -p plugins/.cargo
+          printf '[patch."https://github.com/michyaraque/rustbbo"]\nplugins = { path = "%s/client/crates/plugins" }\n' "$RUNNER_TEMP" > plugins/.cargo/config.toml
+          rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
+          cargo install -q --locked --path "$RUNNER_TEMP/client/crates/cargo_plugin"
+      - name: Check them
+        run: |
+          while read -r name; do
+            [ -d "plugins/$name" ] || continue
+            sh tools/look.sh "$name"
+            (cd "plugins/$name" && cargo fetch --locked && cargo plugin check)
+          done < names

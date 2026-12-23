@@ -1,0 +1,118 @@
+name: publish
+
+# Its number is the edition of the list, and clients refuse a list older than the one they know: never rename or replace this file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  tool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      names: ${{ steps.names.outputs.names }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Look at every plugin
+        id: names
+        run: |
+          if [ -z "$(ls -d plugins/*/ 2> /dev/null)" ]; then echo "::error::there are no plugins to publish"; exit 1; fi
+          for folder in plugins/*/; do sh tools/look.sh "$(basename "$folder")"; done
+          echo "names=$(ls -d plugins/*/ | xargs -n1 basename | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+      - name: Build the tool of the released client, which the plugins are built for
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R michyaraque/rustbbo --json tagName -q .tagName)
+          git clone -q --depth 1 --branch "$tag" https://github.com/michyaraque/rustbbo client
+          rustup toolchain install stable --profile minimal
+          cargo install -q --locked --path client/crates/cargo_plugin --root tool
+          tar -cf tool.tar tool/bin client/Cargo.toml client/crates/plugins client/crates/plugin_macros
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tool
+          path: tool.tar
+          retention-days: 1
+
+  # Each one on its own machine: what a plugin runs while it is built cannot reach the others.
+  pack:
+    needs: tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        name: ${{ fromJSON(needs.tool.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: tool
+      - name: Pack it
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          tar -xf tool.tar
+          mkdir -p plugins/.cargo
+          printf '[patch."https://github.com/michyaraque/rustbbo"]\nplugins = { path = "%s/client/crates/plugins" }\n' "$PWD" > plugins/.cargo/config.toml
+          rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
+          export PATH="$PWD/tool/bin:$PATH"
+          cd "plugins/$NAME" && cargo fetch --locked && cargo plugin pack --to "$GITHUB_WORKSPACE/dist"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: plugin-${{ matrix.name }}
+          path: dist
+          retention-days: 1
+
+  publish:
+    needs: [tool, pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: packed
+      - name: Write the list
+        env:
+          NAMES: ${{ needs.tool.outputs.names }}
+        run: |
+          mkdir dist
+          for name in $(echo "$NAMES" | jq -r '.[]'); do
+            cp "packed/plugin-$name/$name.plugin" dist/
+            for picture in "packed/plugin-$name/$name".[1-4].png; do [ ! -e "$picture" ] || cp "$picture" dist/; done
+          done
+          tar -xf packed/tool/tool.tar
+          api=$(sed -n 's/^pub const API: u32 = \([0-9]*\);$/\1/p' client/crates/plugins/src/lib.rs)
+          echo "LIST=catalogue-$api" >> "$GITHUB_ENV"
+          gh release download "catalogue-$api" --pattern index.json --output before.json || echo '{"plugins":[]}' > before.json
+          tool/bin/cargo-plugin plugin index dist --before before.json
+      - name: Sign the list
+        env:
+          KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+          PASSWORD: ${{ secrets.PLUGIN_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::create the secrets PLUGIN_SIGNING_KEY and PLUGIN_SIGNING_PASSWORD"; exit 1; fi
+          sudo apt-get install -y -qq minisign
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$PASSWORD" | minisign -S -s "$RUNNER_TEMP/key" -m dist/index.json -t "plugins ${{ github.run_number }}"
+          rm "$RUNNER_TEMP/key"
+      - name: Publish them
+        run: |
+          gh release view "$LIST" > /dev/null 2>&1 || gh release create "$LIST" --title "Plugins ($LIST)" --notes "Every plugin and the signed list the client reads."
+          gh release upload "$LIST" dist/*.plugin --clobber
+          if ls dist/*.png > /dev/null 2>&1; then gh release upload "$LIST" dist/*.png --clobber; fi
+          gh release upload "$LIST" dist/index.json dist/index.json.minisig --clobber

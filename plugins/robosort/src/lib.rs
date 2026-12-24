@@ -90,7 +90,7 @@ impl Robosort {
     fn may_edit() -> bool {
         let may = Wired.can_edit();
         if !may {
-            Chat.notice("You cannot change the wired of this room");
+            Chat.notice("You need rights over the wired of this room");
         }
         may
     }
@@ -182,8 +182,8 @@ impl Robosort {
                     self.by_hand.insert(tile);
                     self.arrange(tile, Goal::AsPlanned, plan);
                 }
-                None if places > 0 => Chat.notice("It is at the top already"),
-                None => Chat.notice("It is at the bottom already"),
+                None if places > 0 => Chat.notice("That box is already at the top"),
+                None => Chat.notice("That box is already at the bottom"),
             },
         }
     }
@@ -198,7 +198,7 @@ impl Robosort {
         };
         let tiles: Vec<Tile> = every_stack().into_iter().filter(is_untidy).collect();
         if tiles.is_empty() {
-            return Chat.notice("Every stack is sorted already");
+            return Chat.notice("All the stacks are already sorted");
         }
         self.by_hand.clear();
         self.remember(tiles.iter().copied());
@@ -223,7 +223,7 @@ impl Robosort {
         match worker.next(Stack::at, |stack| stack.sorted(order)) {
             Now::Send(Step::Raise(id, altitude)) => Wired.set_value(WiredOwner::Furni(id), ALTITUDE, altitude),
             Now::Send(Step::Turn(id, place)) => Wired.set_value(WiredOwner::Furni(id), ROTATION, place as i32),
-            Now::GiveUp(tile) => Chat.notice(format!("The hotel does not let me move the stack of {tile}")),
+            Now::GiveUp(tile) => Chat.notice(format!("The stack of {tile} could not be moved")),
             Now::Wait => {}
             Now::Rest => self.timer.stop(),
         }
@@ -333,12 +333,12 @@ impl Events for Robosort {
 
 #[actions]
 impl Robosort {
-    /// Opens Robosort.
+    /// Sorts the whole room and sets the order and the options.
     #[window("Robosort", width = 400)]
     #[command("robosort")]
     fn panel(&mut self, ui: &mut Ui) {
         if !Wired.can_edit() {
-            ui.text("You cannot change the wired of this room").color(Color::RED);
+            ui.text("You need rights over the wired of this room").color(Color::RED);
         }
         ui.row(|ui| {
             ui.enabled(Wired.can_edit(), |ui| {
@@ -357,19 +357,18 @@ impl Robosort {
                 }
             });
         });
-        match self.worker.stacks_left() {
-            0 => ui.text("Nothing left to do").small(),
-            left => ui.text(format!("{left} stacks left")).small(),
-        };
-        ui.separator();
-        ui.toggle("Sort while I build", &mut self.sorts_while_building).tip("Sorts each stack where you put, move or pick up a box");
-        ui.toggle("Turn the boxes when sorting", &mut self.turns_when_sorting).tip("All the boxes of a sorted stack look to the same side");
-        ui.toggle("Turn the new boxes", &mut self.turns_new_boxes).tip("All the boxes you place look to the same side");
-        if self.turns_when_sorting || self.turns_new_boxes {
-            ui.choice("Side", &mut self.side);
+        if self.worker.is_busy() {
+            ui.text(format!("{} stacks left", self.worker.stacks_left())).small();
         }
-        ui.toggle("Menu when I click a box", &mut self.has_menu).tip("The keys do the same with the box you have selected");
-        ui.group("Order of a stack, from top to bottom", |ui| {
+        ui.separator();
+        ui.toggle("Sort while building", &mut self.sorts_while_building).tip("Each stack where you place, move or pick up a box");
+        ui.toggle("Turn when sorting", &mut self.turns_when_sorting).tip("The whole stack faces the same way");
+        ui.toggle("Turn new boxes", &mut self.turns_new_boxes).tip("As soon as you place them");
+        if self.turns_when_sorting || self.turns_new_boxes {
+            ui.choice("Facing", &mut self.side);
+        }
+        ui.toggle("Menu on the boxes", &mut self.has_menu).tip("Click a box to sort its stack or move it");
+        ui.group("Order, from top to bottom", |ui| {
             let mut swap = None;
             let last = self.order.len() - 1;
             for (at, kind) in self.order.iter().enumerate().rev() {
@@ -389,7 +388,7 @@ impl Robosort {
             if let Some((one, other)) = swap {
                 self.order.swap(one, other);
             }
-            if self.order != USUAL_ORDER && ui.link("As it was at first").clicked() {
+            if self.order != USUAL_ORDER && ui.link("Reset order").clicked() {
                 self.order = USUAL_ORDER.to_vec();
             }
         });
@@ -446,7 +445,7 @@ impl Robosort {
         self.worker.stop();
         self.timer.stop();
         self.asked = None;
-        Chat.notice("Stopped");
+        Chat.notice("Robosort has stopped");
     }
 
     #[menu(Menu::Furni, "Sort the stack", if self.has_menu && is_box(&furni) && Wired.can_edit())]
@@ -506,14 +505,14 @@ mod tests {
         boxes(&mut client, &["wf_act_toggle_state", "wf_trg_periodically"]);
         client.command("sort all");
         client.wait(Duration::from_secs(2));
-        assert!(client.did(|| Chat.notice("You cannot change the wired of this room")));
+        assert!(client.did(|| Chat.notice("You need rights over the wired of this room")));
         assert_eq!(client.done().len(), 1);
     }
 
     #[test]
     fn it_only_sorts_by_itself_what_the_player_moves() {
         let mut client = builder();
-        client.open(Robosort::PANEL).toggle("Sort while I build");
+        client.open(Robosort::PANEL).toggle("Sort while building");
         let [_, trigger] = &boxes(&mut client, &["wf_act_toggle_state", "wf_trg_periodically"])[..] else { panic!() };
         client.wait(Duration::from_secs(1));
         assert!(client.done().is_empty(), "a wired moved them");
@@ -528,7 +527,7 @@ mod tests {
         let mut client = builder();
         client.open(Robosort::PANEL).row("Triggers").click("Up");
         assert_eq!(client.plugin().order[..2], [Kind::Selector, Kind::Trigger]);
-        client.open(Robosort::PANEL).click("As it was at first");
+        client.open(Robosort::PANEL).click("Reset order");
         assert_eq!(client.plugin().order, USUAL_ORDER);
     }
 
@@ -566,7 +565,7 @@ mod tests {
         client.press_with(Modifier::Alt, Key::Q);
         client.wait(Duration::from_secs(1));
         assert!(client.did(|| trigger.set_wired_value(ALTITUDE, 0)));
-        client.open(Robosort::PANEL).toggle("Menu when I click a box");
+        client.open(Robosort::PANEL).toggle("Menu on the boxes");
         assert_eq!(client.menu_of("wf_act_toggle_state").len(), 3);
     }
 
@@ -580,8 +579,8 @@ mod tests {
         assert!(client.did(|| trigger.set_wired_value(ROTATION, 0)));
         client.command("abort");
         client.forget();
-        client.open(Robosort::PANEL).toggle("Turn the boxes when sorting");
+        client.open(Robosort::PANEL).toggle("Turn when sorting");
         client.command("sort all");
-        assert!(client.did(|| Chat.notice("Every stack is sorted already")));
+        assert!(client.did(|| Chat.notice("All the stacks are already sorted")));
     }
 }

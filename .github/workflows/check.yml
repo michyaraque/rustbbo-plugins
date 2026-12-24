@@ -44,5 +44,5 @@ jobs:
           while read -r name; do
             [ -d "plugins/$name" ] || continue
             sh tools/look.sh "$name"
-            (cd "plugins/$name" && cargo fetch --locked && cargo plugin check)
+            (cd "plugins/$name" && cargo update -q plugins && cargo fetch --locked && cargo plugin check)
           done < names

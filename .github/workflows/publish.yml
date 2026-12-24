@@ -65,7 +65,7 @@ jobs:
           printf '[patch."https://github.com/michyaraque/rustbbo"]\nplugins = { path = "%s/client/crates/plugins" }\n' "$PWD" > plugins/.cargo/config.toml
           rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
           export PATH="$PWD/tool/bin:$PATH"
-          cd "plugins/$NAME" && cargo fetch --locked && cargo plugin pack --to "$GITHUB_WORKSPACE/dist"
+          cd "plugins/$NAME" && cargo update -q plugins && cargo fetch --locked && cargo plugin pack --to "$GITHUB_WORKSPACE/dist"
       - uses: actions/upload-artifact@v5
         with:
           name: plugin-${{ matrix.name }}

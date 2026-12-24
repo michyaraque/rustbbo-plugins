@@ -3,7 +3,10 @@
 The plugins of [Rustbbo](https://github.com/michyaraque/rustbbo), all of them reviewed. The client shows this list, and installs
 and updates them from its own window.
 
-There are none yet. Yours can be the first.
+| | |
+|---|---|
+| [Instant Walk](plugins/instant-walk), by cebolla1 | your avatar starts to walk as soon as you click |
+| [Robosort](plugins/robosort), by Roboroads | sorts your wired stacks |
 
 ## Write one
 

@@ -1,0 +1,60 @@
+[package]
+name = "robosort"
+version = "1.0.0"
+edition = "2024"
+authors = ["Roboroads"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "building"
+page = "https://github.com/Roboroads/Robosort"
+name = { en = "Robosort" }
+description = { en = "Sorts your wired stacks, by itself if you want", es = "Ordena tus pilas de wired, y si quieres, él solo" }
+
+[package.metadata.plugin.details]
+en = """
+It puts the boxes of a stack in order: triggers, selectors, filters, conditions, effects, add-ons and variables. You choose the order, and the boxes of the same kind keep the one they had.
+
+It can:
+- sort one stack, or all the ones of the room
+- sort by itself each stack you touch while you build
+- move a box up or down in its stack
+- make all the boxes of a stack look to the same side, and the new ones as you place them
+- undo the last thing it did
+
+Select a box and press Alt with W or S to move it, with A or D to turn its stack, and with Q to sort it.
+
+It needs no stacking tile, but you need rights over the wired of the room."""
+es = """
+Pone en orden las cajas de una pila: causantes, selectores, filtros, condiciones, efectos, complementos y variables. El orden lo eliges tú, y las cajas del mismo tipo conservan el que tenían.
+
+Puede:
+- ordenar una pila, o todas las de la sala
+- ordenar él solo cada pila que toques mientras construyes
+- subir o bajar una caja en su pila
+- hacer que todas las cajas de una pila miren al mismo lado, y las nuevas según las pones
+- deshacer lo último que hizo
+
+Selecciona una caja y pulsa Alt con W o S para moverla, con A o D para girar su pila y con Q para ordenarla.
+
+No hace falta un apilador, pero sí tener permiso sobre los wired de la sala."""
+
+[package.metadata.plugin.permissions]
+wired = { en = "To put each box at its height and turn it", es = "Para poner cada caja a su altura y girarla" }
+furni = { en = "To know which boxes you move yourself, and sort only those stacks", es = "Para saber qué cajas mueves tú y ordenar solo esas pilas" }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

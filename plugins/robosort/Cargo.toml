@@ -1,6 +1,6 @@
 [package]
 name = "robosort"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 authors = ["Roboroads"]
 publish = false
@@ -8,7 +8,6 @@ publish = false
 [package.metadata.plugin]
 icon = "icon.png"
 category = "building"
-page = "https://github.com/Roboroads/Robosort"
 name = { en = "Robosort" }
 description = { en = "Sorts your wired stacks, by itself if you want", es = "Ordena tus pilas de wired, y si quieres, él solo" }
 

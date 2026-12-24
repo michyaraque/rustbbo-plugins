@@ -1,6 +1,6 @@
 [package]
 name = "instant-walk"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 authors = ["cebolla1"]
 publish = false
@@ -13,13 +13,13 @@ description = { en = "Your avatar starts to walk as soon as you click", es = "Tu
 
 [package.metadata.plugin.details]
 en = """
-Your avatar usually waits for the answer of the hotel before it moves. With this plugin it starts at once.
+Without this plugin, your avatar waits for the answer of the hotel before it takes the first step.
 
-Only you see it: the hotel receives the same clicks, and everybody else sees you as always. When the hotel takes another way, your avatar follows that one."""
+Only you see the change: the hotel receives the same clicks, and everybody else sees you as always. If the hotel chooses another way, your avatar follows it. If it does not answer in a second, your avatar goes back."""
 es = """
-Normalmente tu avatar espera la respuesta del hotel antes de moverse. Con este plugin empieza al momento.
+Sin este plugin, tu avatar espera la respuesta del hotel antes de dar el primer paso.
 
-Solo lo ves tú: el hotel recibe los mismos clics y los demás te ven como siempre. Si el hotel elige otro camino, tu avatar sigue ese."""
+Solo tú ves el cambio: el hotel recibe los mismos clics y los demás te ven como siempre. Si el hotel elige otro camino, tu avatar lo sigue. Si no responde en un segundo, tu avatar vuelve atrás."""
 
 [lib]
 crate-type = ["cdylib"]

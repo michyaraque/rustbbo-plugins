@@ -82,6 +82,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: code
       - uses: actions/download-artifact@v6
         with:
           path: packed
@@ -92,13 +96,12 @@ jobs:
           mkdir dist
           for name in $(echo "$NAMES" | jq -r '.[]'); do
             cp "packed/plugin-$name/$name.plugin" dist/
-            for picture in "packed/plugin-$name/$name".[1-4].png; do [ ! -e "$picture" ] || cp "$picture" dist/; done
           done
           tar -xf packed/tool/tool.tar
           api=$(sed -n 's/^pub const API: u32 = \([0-9]*\);$/\1/p' client/crates/plugins/src/lib.rs)
           echo "LIST=catalogue-$api" >> "$GITHUB_ENV"
           gh release download "catalogue-$api" --pattern index.json --output before.json || echo '{"plugins":[]}' > before.json
-          tool/bin/cargo-plugin plugin index dist --before before.json
+          tool/bin/cargo-plugin plugin index dist --from code/plugins --at "$GITHUB_SHA" --before before.json
       - name: Sign the list
         env:
           KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
@@ -114,5 +117,7 @@ jobs:
         run: |
           gh release view "$LIST" > /dev/null 2>&1 || gh release create "$LIST" --title "Plugins ($LIST)" --notes "Every plugin and the signed list the client reads."
           gh release upload "$LIST" dist/*.plugin --clobber
-          if ls dist/*.png > /dev/null 2>&1; then gh release upload "$LIST" dist/*.png --clobber; fi
           gh release upload "$LIST" dist/index.json dist/index.json.minisig --clobber
+          for picture in $(gh release view "$LIST" --json assets -q '.assets[].name | select(endswith(".png"))'); do
+            gh release delete-asset "$LIST" "$picture" --yes
+          done

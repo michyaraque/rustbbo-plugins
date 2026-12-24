@@ -1,0 +1,37 @@
+[package]
+name = "instant-walk"
+version = "1.0.0"
+edition = "2024"
+authors = ["cebolla1"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "rooms"
+name = { en = "Instant Walk", es = "Instant Walk" }
+description = { en = "Your avatar starts to walk as soon as you click", es = "Tu avatar empieza a andar en cuanto haces clic" }
+
+[package.metadata.plugin.details]
+en = """
+Your avatar usually waits for the answer of the hotel before it moves. With this plugin it starts at once.
+
+Only you see it: the hotel receives the same clicks, and everybody else sees you as always. When the hotel takes another way, your avatar follows that one."""
+es = """
+Normalmente tu avatar espera la respuesta del hotel antes de moverse. Con este plugin empieza al momento.
+
+Solo lo ves tú: el hotel recibe los mismos clics y los demás te ven como siempre. Si el hotel elige otro camino, tu avatar sigue ese."""
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

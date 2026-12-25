@@ -3,7 +3,7 @@
 1. Your plugin is one folder in `plugins/`. Do not change anything outside of it.
 2. `cargo plugin check` has to pass, and it also runs your tests. The pull request runs it again.
 3. Commit its `Cargo.lock`, so that it is built with the versions you used.
-4. Raise the `version` of its `Cargo.toml` every time you change it.
+4. Raise the `version` of its `Cargo.toml` every time you change it: only the plugins with a new version are built and published.
 5. Say who made it in `authors`: a name, never an email. Players see it before installing.
 6. If you fill `news`, add an entry for each new version.
 

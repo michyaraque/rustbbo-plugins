@@ -5,6 +5,7 @@ and updates them from its own window.
 
 | | |
 |---|---|
+| [Easy Interaction](plugins/easy-interaction), by cebolla1 | sends commands and opens links with a click |
 | [Instant Walk](plugins/instant-walk), by cebolla1 | your avatar starts to walk as soon as you click |
 | [Robosort](plugins/robosort), by Roboroads | sorts your wired stacks |
 

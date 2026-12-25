@@ -1,0 +1,53 @@
+[package]
+name = "easy-interaction"
+version = "1.0.0"
+edition = "2024"
+authors = ["cebolla1"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "chat"
+name = { en = "Easy Interaction" }
+description = { en = "Send commands and open links with a click", es = "Envía comandos y abre enlaces con un clic" }
+
+[package.metadata.plugin.details]
+en = """
+When somebody writes a command such as :life, click it to send it too. Between quotes, as in ":color red", it is sent whole.
+
+Links work in bubbles, notes, private messages, mottos, descriptions and forums. You see the full address before you open one.
+
+- Ctrl + click on a command: writes it in your chat box without sending it
+- Shift + click on a link: copies it
+
+Commands that affect the room or other users, such as :pickall or :kick, are never sent with a click. They stay in your chat box until you press Enter."""
+es = """
+Cuando alguien escriba un comando como :vida, haz clic en él para enviarlo tú también. Entre comillas, como ":color rojo", se envía completo.
+
+Los enlaces funcionan en burbujas, notas, mensajes privados, misiones, descripciones y foros. Verás la dirección completa antes de abrir uno.
+
+- Ctrl + clic en un comando: lo escribe en tu chat sin enviarlo
+- Mayús + clic en un enlace: lo copia
+
+Los comandos que afectan a la sala o a otros usuarios, como :pickall o :kick, nunca se envían con un clic. Se quedan en tu chat hasta que pulses Intro."""
+
+[package.metadata.plugin.permissions]
+messages = { en = "To find links and commands in your private messages", es = "Para encontrar enlaces y comandos en tus mensajes privados" }
+clipboard = { en = "To copy a link with Shift + click", es = "Para copiar un enlace con Mayús + clic" }
+chat = { en = "To find links and commands", es = "Para encontrar enlaces y comandos" }
+speak = { en = "To send the command you click", es = "Para enviar el comando que pulsas" }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

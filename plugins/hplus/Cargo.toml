@@ -1,0 +1,63 @@
+[package]
+name = "hplus"
+version = "1.0.0"
+edition = "2024"
+authors = ["LilithRainbows"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "tools"
+page = "https://github.com/LilithRainbows"
+name = { en= "HPlus" }
+description = { en = "A selection of additional client enhancements.", es = "Una selección de mejoras adicionales para el cliente." }
+
+[package.metadata.plugin.details]
+en = """
+HPlus adds tools to customize the client and make gameplay easier.
+
+For example, you can customize client colours, assign hotkeys to phrases and commands, use a custom wardrobe, and much more.
+
+Changes can be exported, imported, or reset with a single click."""
+es = """
+HPlus añade herramientas para personalizar el cliente y facilitar la jugabilidad.
+
+Por ejemplo, puedes personalizar los colores del cliente, asignar atajos a frases y comandos, usar un guardarropa personalizado y mucho más.
+
+Los cambios realizados pueden exportarse, importarse o restablecerse con un solo clic."""
+
+[package.metadata.plugin.permissions]
+automation = { en = "To repeat :flood, :totem and :tplants. They stop when you leave the room, or with :flood alone or :totem again", es = "Para repetir :flood, :totem y :tplants. Se detienen al salir de la sala, o con :flood sin texto o :totem otra vez" }
+chat = { en = "To silence who you choose and ring when somebody says a word", es = "Para silenciar a quien elijas y sonar cuando alguien dice una palabra" }
+click = { en = "For :clickuser and :clickfurni, which click what you say", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas" }
+clipboard = { en = "To copy your settings, a look or a number when you ask for it", es = "Para copiar tus ajustes, un look o un número cuando lo pidas" }
+external_variables = { en = "To change the seasonal reception background and restore it when disabled", es = "Para cambiar el fondo estacional de la recepción y restaurarlo al desactivarlo" }
+furni = { en = "To use a furni with one click, if you turn it on, and for :usefurni", es = "Para usar un furni con un clic, si lo activas, y para :usefurni" }
+interact = { en = "To give respect or what you have in your hand with a command", es = "Para dar respetos o lo que llevas en la mano con un comando" }
+look = { en = "To put on the looks of your wardrobe, and dance with :dance", es = "Para ponerte los looks de tu vestuario y bailar con :dance" }
+packets = { en = "For :tplants and claiming the requested rewards", es = "Para :tplants y reclamar las recompensas solicitadas" }
+moderator_alerts = { en = "To hide moderator warnings when you turn it on", es = "Para ocultar los avisos de moderadores cuando lo activas" }
+navigator = { en = "To take out of the lists the rooms you do not want to find", es = "Para quitar de las listas las salas que no quieres encontrar" }
+progress = { en = "To list the quests with their numbers", es = "Para hacer la lista de misiones con sus números" }
+quests = { en = "To begin a quest when you press its button", es = "Para empezar una misión cuando pulsas su botón" }
+read_clipboard = { en = "To paste the settings you had copied", es = "Para pegar los ajustes que habías copiado" }
+see_trade = { en = "To close the trades, if you do not want any", es = "Para cerrar los tradeos, si no quieres ninguno" }
+speak = { en = "To write the phrases and commands you give to a key", es = "Para escribir las frases y comandos que pongas en una tecla" }
+users = { en = "To read room users, copy looks and alert on selected arrivals", es = "Para leer usuarios de la sala, copiar looks y avisar de las llegadas elegidas" }
+walk = { en = "For :movetofurni, which walks to a furni", es = "Para :movetofurni, que camina hasta un furni" }
+travel = { en = "To send you between the two Spanish rooms using their fake teleports", es = "Para llevarte entre las dos salas españolas mediante sus teleports falsos" }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+serde_json = "1.0.157"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

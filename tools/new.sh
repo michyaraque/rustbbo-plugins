@@ -6,7 +6,7 @@ commit="$2"
 
 for folder in plugins/*/; do
   name=$(basename "$folder")
-  version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$folder/Cargo.toml" | head -n 1)
+  version=$(tr -d '\r' < "$folder/Cargo.toml" | sed -n 's/^version = "\(.*\)"$/\1/p' | head -n 1)
   if ! jq -e --arg id "$name" --arg version "$version" 'any(.plugins[]; .id == $id and .version == $version)' "$list" > /dev/null; then
     echo "$name"
   elif [ -n "$commit" ] && ! git diff --quiet "$commit" HEAD -- "$folder" ":!$folder/README.md" ":!$folder/Cargo.lock" ":!$folder/pictures"; then

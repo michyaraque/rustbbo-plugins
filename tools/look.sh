@@ -10,7 +10,7 @@ refuse() {
 }
 
 [ -e "$dir/Cargo.lock" ] || refuse "needs its Cargo.lock"
-grep -qx "name = \"$name\"" "$dir/Cargo.toml" || refuse "has another name in its Cargo.toml: it must be the one of its folder"
+tr -d '\r' < "$dir/Cargo.toml" | grep -qx "name = \"$name\"" || refuse "has another name in its Cargo.toml: it must be the one of its folder"
 [ -z "$(find "$dir" -type l)" ] || refuse "has links"
 for bad in .cargo rust-toolchain rust-toolchain.toml build.rs; do
   [ ! -e "$dir/$bad" ] || refuse "has $bad"

@@ -15,7 +15,9 @@ one thing with little code, and its README says which.
 - **It does what it says.** The description and the README tell a player what to expect.
 - **It asks for what it needs.** Its `Cargo.toml` declares its permissions, better with why, and `cargo plugin check`
   says which ones are missing or not used. The client compares them with the program and shows them before installing it.
-- **It respects others.** No flooding, no repeated clicks or messages in your absence, no tricks to get things for free.
+- **It is open about what it repeats.** What goes on by itself in the name of the player, such as speaking or using furni,
+  has the permission `automation`, with a reason that says what it repeats and how it is stopped.
+- **It does not get things for free.**
 - **It is yours.** Pictures and code you may share. Say where they come from if they are not yours.
 - **It can be read.** The code is reviewed by a person: few dependencies, no `build.rs`, nothing downloaded while it is built.
 

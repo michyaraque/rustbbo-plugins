@@ -1,6 +1,7 @@
 use plugins::prelude::*;
 
 const MONSTERPLANT: &str = "16";
+const PAUSE: Duration = Duration::from_secs(1);
 
 /// Treats, one by one, the monster plants of the room that are alive and need it.
 #[part]
@@ -112,6 +113,8 @@ impl Plants {
         self.treated = 0;
         self.running = true;
         Chat.notice(format!("Live plants to treat: {}", self.queue.len()));
+        self.timer
+            .automate(PAUSE, |plants: &mut Self| plants.next_plant());
         self.next_plant();
     }
 
@@ -133,11 +136,6 @@ impl Plants {
                 self.running = false;
                 self.timer.stop();
                 Chat.notice(format!("Plants treated: {}", self.treated));
-            } else {
-                self.timer
-                    .after(Duration::from_secs(1), |plants: &mut Self| {
-                        plants.next_plant();
-                    });
             }
         } else {
             self.running = false;

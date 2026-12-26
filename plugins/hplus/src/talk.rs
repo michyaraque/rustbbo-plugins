@@ -226,7 +226,7 @@ impl Talk {
             return;
         }
         self.flood_line = line;
-        self.flood_timer.every(
+        self.flood_timer.automate(
             Duration::from_millis(u64::from(self.flood_delay)),
             |talk: &mut Self| talk.flood_tick(),
         );
@@ -242,7 +242,7 @@ impl Talk {
             self.stop_flood();
             return;
         }
-        self.flood_timer.every(
+        self.flood_timer.automate(
             Duration::from_millis(u64::from(self.flood_delay)),
             |talk: &mut Self| talk.flood_tick(),
         );

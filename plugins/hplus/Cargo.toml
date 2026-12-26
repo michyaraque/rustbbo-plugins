@@ -27,6 +27,7 @@ Por ejemplo, puedes personalizar los colores del cliente, asignar atajos a frase
 Los cambios realizados pueden exportarse, importarse o restablecerse con un solo clic."""
 
 [package.metadata.plugin.permissions]
+automation = { en = "To repeat :flood, :totem and :tplants. They stop when you leave the room, or with :flood alone or :totem again", es = "Para repetir :flood, :totem y :tplants. Se detienen al salir de la sala, o con :flood sin texto o :totem otra vez" }
 chat = { en = "To silence who you choose and ring when somebody says a word", es = "Para silenciar a quien elijas y sonar cuando alguien dice una palabra" }
 click = { en = "For :clickuser and :clickfurni, which click what you say", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas" }
 clipboard = { en = "To copy your settings, a look or a number when you ask for it", es = "Para copiar tus ajustes, un look o un número cuando lo pidas" }

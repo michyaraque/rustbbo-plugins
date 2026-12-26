@@ -90,7 +90,7 @@ impl TotemHelper {
             return;
         }
         self.target = Some((furni.id, tile, Step::Use));
-        self.timer.every(TICK, |helper: &mut Self| helper.tick());
+        self.timer.automate(TICK, |helper: &mut Self| helper.tick());
         tell("Totem helper started");
     }
 }

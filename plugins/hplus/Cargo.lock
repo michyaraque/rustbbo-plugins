@@ -46,8 +46,8 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "plugin_macros"
-version = "1.1.6"
-source = "git+https://github.com/michyaraque/rustbbo#e08d35654814fef125ecdca722d140e17f3a5244"
+version = "1.2.1"
+source = "git+https://github.com/michyaraque/rustbbo#d1ef29b34104388dbdec6c4916af407360c643c1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -56,8 +56,8 @@ dependencies = [
 
 [[package]]
 name = "plugins"
-version = "1.1.6"
-source = "git+https://github.com/michyaraque/rustbbo#e08d35654814fef125ecdca722d140e17f3a5244"
+version = "1.2.1"
+source = "git+https://github.com/michyaraque/rustbbo#d1ef29b34104388dbdec6c4916af407360c643c1"
 dependencies = [
  "plugin_macros",
  "postcard",

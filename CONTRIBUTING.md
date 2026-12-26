@@ -7,6 +7,9 @@
 5. Say who made it in `authors`: a name, never an email. Players see it before installing.
 6. If you fill `news`, add an entry for each new version.
 
+An example goes in `examples/` instead. It is code to read and copy: it is not built here and never appears in the client. It teaches
+one thing with little code, and its README says which.
+
 ## What is looked at
 
 - **It does what it says.** The description and the README tell a player what to expect.

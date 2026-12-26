@@ -5,9 +5,8 @@ and updates them from its own window.
 
 | | |
 |---|---|
-| [Easy Interaction](plugins/easy-interaction), by cebolla1 | sends commands and opens links with a click |
-| [Instant Walk](plugins/instant-walk), by cebolla1 | your avatar starts to walk as soon as you click |
-| [Robosort](plugins/robosort), by Roboroads | sorts your wired stacks |
+| [`plugins/`](plugins) | the ones of the client, each in its folder |
+| [`examples/`](examples) | small ones to read, try and copy. They are not in the client |
 
 ## Write one
 
@@ -55,6 +54,13 @@ impl NightLight {
 
 The [guide](https://github.com/michyaraque/rustbbo/blob/master/docs/plugins.md) has the rest, and its
 [recipes](https://github.com/michyaraque/rustbbo/blob/master/docs/plugins/recipes.md) are whole plugins to start from.
+
+To try an example, open its folder and run the same command:
+
+```
+cd examples/atmospheres
+cargo plugin dev
+```
 
 ## A plugin is its folder
 

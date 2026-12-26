@@ -109,7 +109,14 @@ jobs:
           path: code
       - uses: actions/download-artifact@v6
         with:
-          path: packed
+          name: tool
+          path: packed/tool
+      - uses: actions/download-artifact@v6
+        if: needs.tool.outputs.names != '[]'
+        with:
+          pattern: plugin-*
+          merge-multiple: true
+          path: packed/plugins
       # The plugins without a new version keep the file they have, once the signed list says that it is the same one.
       - name: Write the list
         env:
@@ -128,7 +135,7 @@ jobs:
           for folder in code/plugins/*/; do
             name=$(basename "$folder")
             if echo "$NAMES" | jq -e --arg name "$name" 'any(. == $name)' > /dev/null; then
-              cp "packed/plugin-$name/$name.plugin" new/
+              cp "packed/plugins/$name.plugin" new/
               cp "new/$name.plugin" dist/
             else
               hash=$(jq -r --arg id "$name" '.plugins[] | select(.id == $id) | .sha256' before/index.json)

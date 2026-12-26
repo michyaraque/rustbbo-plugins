@@ -1,0 +1,45 @@
+[package]
+name = "atmospheres"
+version = "1.0.0"
+edition = "2024"
+authors = ["cebolla1"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "rooms"
+name = { en = "Atmospheres", es = "Ambientes" }
+description = { en = "Sunset, night, candles, disco or black and white in any room", es = "Atardecer, noche, velas, discoteca o blanco y negro en cualquier sala" }
+
+[package.metadata.plugin.details]
+en = """
+Changes the light of the rooms you visit. Only you see it.
+
+- Sunset, moonlight, candles, disco, dream and film
+- A lantern that goes with your avatar and with its colour
+- The lamps of the room go on shining, as strong as you want
+
+Choose it in the button of the bottom bar, or write :air and its name in the chat."""
+es = """
+Cambia la luz de las salas que visitas. Solo la ves tú.
+
+- Atardecer, luz de luna, velas, discoteca, sueño y cine
+- Un farol que acompaña a tu avatar, con el color que quieras
+- Las lámparas de la sala siguen brillando, con la fuerza que tú digas
+
+Elígelo en el botón de la barra de abajo, o escribe :air y su nombre en el chat."""
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "atmospheres"
+version = "1.0.0"
+dependencies = [
+ "plugins",
+]
+
+[[package]]
 name = "cobs"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -24,13 +31,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
-name = "instant-walk"
-version = "1.0.1"
-dependencies = [
- "plugins",
-]
-
-[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -44,7 +44,8 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "plugin_macros"
-version = "1.1.4"
+version = "1.2.0"
+source = "git+https://github.com/michyaraque/rustbbo#05c0976ab67120a01b8372d16bc364efad5fbacf"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -53,7 +54,8 @@ dependencies = [
 
 [[package]]
 name = "plugins"
-version = "1.1.4"
+version = "1.2.0"
+source = "git+https://github.com/michyaraque/rustbbo#05c0976ab67120a01b8372d16bc364efad5fbacf"
 dependencies = [
  "plugin_macros",
  "postcard",
@@ -76,9 +78,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "1963008aae6e8f70ab88410a96388f7c8b11b0e49e6bc8f346fbb2fb4f25985c"
 dependencies = [
  "unicode-ident",
 ]

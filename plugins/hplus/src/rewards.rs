@@ -30,20 +30,6 @@ impl Rewards {
             {
                 Self::claim_product("chests", 0);
             }
-            if ui
-                .button("Blue cursed dragon")
-                .confirm(CLAIM_CONFIRMATION)
-                .clicked()
-            {
-                Self::claim_product("cursed_dragon_adoption", 0);
-            }
-            if ui
-                .button("Purple cursed dragon")
-                .confirm(CLAIM_CONFIRMATION)
-                .clicked()
-            {
-                Self::claim_product("cursed_dragon_adoption", 1);
-            }
         });
     }
 

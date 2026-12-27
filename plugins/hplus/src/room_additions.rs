@@ -1,5 +1,7 @@
 use plugins::prelude::*;
 
+use crate::area::{Area, Named};
+
 const FAKE_ID: i32 = 1_999_999_900;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -81,6 +83,7 @@ const PIZZA_PLACE_ADDITIONS: [Addition; 2] = [
 
 #[part]
 pub struct RoomAdditions {
+    spoofed: Spoofed,
     #[skip]
     last_room: Option<(HotelName, i32)>,
     #[skip]
@@ -88,11 +91,36 @@ pub struct RoomAdditions {
     #[skip]
     pending_destination: Option<i32>,
     #[skip]
-    position_override: Option<(HotelName, i32, i32, i32, i32)>,
-    #[skip]
-    objects_packets: u32,
-    #[skip]
-    last_packet: String,
+    applied_spoofed: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Spoofed(bool);
+
+impl Default for Spoofed {
+    fn default() -> Self {
+        Self(true)
+    }
+}
+
+impl plugins::serde::Serialize for Spoofed {
+    fn serialize<S: plugins::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(self.0)
+    }
+}
+
+impl<'de> plugins::serde::Deserialize<'de> for Spoofed {
+    fn deserialize<D: plugins::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        <bool as plugins::serde::Deserialize>::deserialize(deserializer).map(Self)
+    }
+}
+
+impl Area for RoomAdditions {
+    fn settings(&mut self) -> Vec<Named<'_>> {
+        vec![("Show spoofed furni and MPUs", &mut self.spoofed)]
+    }
 }
 
 fn additions(hotel: Option<HotelName>, room_id: i32) -> &'static [Addition] {
@@ -103,18 +131,12 @@ fn additions(hotel: Option<HotelName>, room_id: i32) -> &'static [Addition] {
     }
 }
 
-fn with_position(
-    mut addition: Addition,
-    room: (HotelName, i32),
-    position_override: Option<(HotelName, i32, i32, i32, i32)>,
-) -> Addition {
-    if addition.class == "ads_background"
-        && let Some((hotel, room_id, x, y, z)) = position_override
-        && room == (hotel, room_id)
-    {
-        (addition.x, addition.y, addition.z) = (x, y, f64::from(z));
+fn spoofed_additions(enabled: bool, hotel: Option<HotelName>, room_id: i32) -> &'static [Addition] {
+    if enabled {
+        additions(hotel, room_id)
+    } else {
+        &[]
     }
-    addition
 }
 
 fn align_to_surface(mut addition: Addition, surface_height: Option<f32>, keep_z: bool) -> Addition {
@@ -156,17 +178,10 @@ fn teleport_destination(hotel: Option<HotelName>, room_id: i32, tile: Tile) -> O
         .then_some(destination)
 }
 
-fn count_at(packet: &PacketIn) -> Option<usize> {
-    let mut fields = packet.fields();
-    for _ in 0..fields.take::<i32>()? {
-        fields.take::<(i32, String)>()?;
-    }
-    Some(packet.body.len() - fields.rest().len())
-}
-
 fn append(packet: &mut PacketIn, id: i32, addition: Addition) -> Option<()> {
-    let at = count_at(packet)?;
-    let count = i32::from_be_bytes(packet.body.get(at..at + 4)?.try_into().ok()?);
+    let at = crate::mpu::object_count_offset(&packet.body)?;
+    let end = at.checked_add(4)?;
+    let count = i32::from_be_bytes(packet.body.get(at..end)?.try_into().ok()?);
     let mut object = PacketIn::new(packet.name, Vec::new());
     let (x, y, direction, z) = (
         addition.x,
@@ -204,7 +219,7 @@ fn append(packet: &mut PacketIn, id: i32, addition: Addition) -> Option<()> {
             (-1, 0, 0, addition.class.to_owned()),
         )),
     }
-    packet.body[at..at + 4].copy_from_slice(&(count + 1).to_be_bytes());
+    packet.body[at..end].copy_from_slice(&(count + 1).to_be_bytes());
     packet.body.extend(object.body);
     Some(())
 }
@@ -218,6 +233,9 @@ impl RoomAdditions {
     }
 
     fn teleport(&mut self, tile: Tile) {
+        if !self.spoofed.0 {
+            return;
+        }
         let current_room = Room
             .info()
             .and_then(|room| Hotel.name().map(|hotel| (hotel, room.id)))
@@ -234,141 +252,84 @@ impl RoomAdditions {
     }
 
     fn additions_at(&self, hotel: HotelName, room_id: i32) -> Vec<Addition> {
-        additions(Some(hotel), room_id)
+        spoofed_additions(self.spoofed.0, Some(hotel), room_id)
             .iter()
             .copied()
             .map(|addition| {
-                let addition = with_position(addition, (hotel, room_id), self.position_override);
-                let custom_position = addition.class == "ads_background"
-                    && self.position_override.is_some_and(
-                        |(override_hotel, override_room, _, _, _)| {
-                            (hotel, room_id) == (override_hotel, override_room)
-                        },
-                    );
                 let fixed_pizza_mpu = hotel == HotelName::Es
                     && room_id == 125_599_603
                     && addition.class == "ads_background";
                 align_to_surface(
                     addition,
                     Room.height((addition.x, addition.y)),
-                    custom_position || fixed_pizza_mpu,
+                    fixed_pizza_mpu,
                 )
             })
             .collect()
     }
 
-    fn diagnostics(&self) -> String {
-        let current = self.current_room;
-        let info = Room.info();
-        let info_room = info
-            .as_ref()
-            .and_then(|room| Hotel.name().map(|hotel| (hotel, room.id)));
-        let room = info_room.or(current);
-        let mut report = format!(
-            "room={room:?}; cached={current:?}; info={}",
-            info.as_ref().map_or_else(
-                || "none".to_owned(),
-                |room| format!("{}x{}", room.width, room.length)
-            )
-        );
-        if let Some((hotel, room_id)) = room {
-            let tiles = Room.tiles();
-            let has_tile = |x, y| tiles.iter().any(|tile| tile.x == x && tile.y == y);
-            let (teleport_tile, mpu_tile, configured_mpu) = match (hotel, room_id) {
-                (HotelName::Es, 106_298_941) => ((9, 14), (9, 16), (9, 16, 0)),
-                (HotelName::Es, 125_599_603) => {
-                    let position = self
-                        .position_override
-                        .filter(|(override_hotel, override_room, _, _, _)| {
-                            (*override_hotel, *override_room) == (hotel, room_id)
-                        })
-                        .map(|(_, _, x, y, z)| (x, y, z))
-                        .unwrap_or((15, 53, 4));
-                    ((8, 41), (position.0, position.1), position)
-                }
-                _ => ((-1, -1), (-1, -1), (-1, -1, -1)),
-            };
-            report.push_str(&format!(
-                "; floor_tiles={}; teleport_tile={:?}; teleport_floor={}; teleport_surface={:?}; mpu_position={:?}; mpu_floor={}; mpu_surface={:?}",
-                tiles.len(),
-                teleport_tile,
-                has_tile(teleport_tile.0, teleport_tile.1),
-                Room.height(Tile::from(teleport_tile)),
-                configured_mpu,
-                has_tile(mpu_tile.0, mpu_tile.1),
-                Room.height(Tile::from(mpu_tile))
-            ));
+    fn apply_spoofed_setting(&mut self, reload_when_changed: bool) {
+        let Some((hotel, room_id)) = Room
+            .info()
+            .and_then(|room| Hotel.name().map(|hotel| (hotel, room.id)))
+        else {
+            return;
+        };
+        let enabled = self.spoofed.0;
+        if self.applied_spoofed == Some(enabled) {
+            return;
         }
-        let fake_teleport = Furniture.with_id(FAKE_ID.into());
-        report.push_str(&format!(
-            "; fake_teleport={:?}",
-            fake_teleport.map(|furni| (furni.tile, furni.height, furni.direction, furni.state))
-        ));
-        report.push_str(&format!(
-            "; Objects_seen={}; last_packet={}",
-            self.objects_packets,
-            if self.last_packet.is_empty() {
-                "none"
-            } else {
-                &self.last_packet
-            }
-        ));
-        report
+        self.applied_spoofed = Some(enabled);
+        if reload_when_changed && !additions(Some(hotel), room_id).is_empty() {
+            Room.reload();
+        }
     }
 }
 
 #[events]
 impl Events for RoomAdditions {
+    fn settings_changed(&mut self) {
+        self.apply_spoofed_setting(true);
+    }
+
     #[packets(Incoming::Objects)]
     fn packet_in(&mut self, packet: &mut PacketIn) {
-        self.objects_packets = self.objects_packets.saturating_add(1);
         let current_room = self.room_for_packet();
         let Some((hotel, room_id)) = current_room else {
-            self.last_packet = "no_room".to_owned();
             return;
         };
         let key = (hotel, room_id);
-        let additions = self.additions_at(hotel, room_id);
-        if additions.is_empty() {
-            self.last_packet = format!("{hotel:?}:{room_id},not_target");
+        if !self.spoofed.0 {
             return;
         }
-        let original_count = count_at(packet)
-            .and_then(|at| packet.body.get(at..at + 4))
-            .and_then(|bytes| bytes.try_into().ok())
-            .map(i32::from_be_bytes);
+        let additions = self.additions_at(hotel, room_id);
+        if additions.is_empty() {
+            return;
+        }
         for (index, addition) in additions.iter().copied().enumerate() {
             let Some(id) = FAKE_ID.checked_add(index as i32) else {
-                self.last_packet = "fake_id_overflow".to_owned();
                 return;
             };
             if append(packet, id, addition).is_none() {
-                self.last_packet = format!("{hotel:?}:{room_id},malformed_packet");
                 return;
             }
         }
         self.last_room = Some(key);
-        self.last_packet = format!(
-            "{hotel:?}:{room_id},injected={},before={original_count:?},after={}",
-            additions.len(),
-            original_count
-                .map(|count| count + additions.len() as i32)
-                .unwrap_or_default()
-        );
-    }
-
-    fn moved(&mut self, moved: &Moved) {
-        self.teleport(moved.to);
     }
 
     fn arrived(&mut self, arrived: &Arrived) {
         self.teleport(arrived.tile);
     }
 
+    fn moved(&mut self, moved: &Moved) {
+        self.teleport(moved.to);
+    }
+
     fn room_entered(&mut self, entered: &RoomEntered) {
         self.current_room = Hotel.name().map(|hotel| (hotel, entered.room.id));
         self.last_room = None;
         self.pending_destination = None;
+        self.apply_spoofed_setting(entered.was_here);
     }
 
     fn room_left(&mut self) {
@@ -378,38 +339,9 @@ impl Events for RoomAdditions {
     }
 }
 
-#[actions]
 impl RoomAdditions {
-    /// Repositions this room's injected background and reloads the room.
-    #[command("mpupos")]
-    fn move_injected_background(&mut self, x: i32, y: i32, z: i32) {
-        let Some((hotel, room_id)) = Room
-            .info()
-            .and_then(|room| Hotel.name().map(|hotel| (hotel, room.id)))
-            .or(self.current_room)
-        else {
-            Chat.notice("You are not in a room");
-            return;
-        };
-        if !additions(Some(hotel), room_id)
-            .iter()
-            .any(|addition| addition.class == "ads_background")
-        {
-            Chat.notice("There is no injected background in this room");
-            return;
-        }
-        self.position_override = Some((hotel, room_id, x, y, z));
-        self.last_room = None;
-        self.last_packet.clear();
-        Chat.notice("Reloading room to move injected background");
-        Room.reload();
-    }
-
-    /// Copies diagnostics about the room and injected objects.
-    #[command("mpudebug")]
-    fn debug_injected_objects(&mut self) {
-        Clipboard.write(self.diagnostics());
-        Chat.notice("Room injection diagnostics copied");
+    pub fn draw_spoofed(&mut self, ui: &mut Ui) {
+        ui.toggle("Show spoofed furni and MPUs", &mut self.spoofed.0);
     }
 }
 
@@ -431,6 +363,36 @@ mod tests {
     }
 
     #[test]
+    fn spoofed_objects_are_enabled_by_default() {
+        assert!(RoomAdditions::default().spoofed.0);
+        assert_eq!(
+            spoofed_additions(
+                RoomAdditions::default().spoofed.0,
+                Some(HotelName::Es),
+                106_298_941
+            )
+            .len(),
+            HALL_ADDITIONS.len()
+        );
+    }
+
+    #[test]
+    fn spoofed_objects_and_teleports_can_be_disabled_without_affecting_the_definitions() {
+        assert_eq!(
+            spoofed_additions(false, Some(HotelName::Es), 106_298_941).len(),
+            0
+        );
+        assert_eq!(
+            spoofed_additions(true, Some(HotelName::Es), 106_298_941).len(),
+            HALL_ADDITIONS.len()
+        );
+        assert_eq!(
+            spoofed_additions(false, Some(HotelName::Es), 125_599_603).len(),
+            0
+        );
+    }
+
+    #[test]
     fn object_packets_use_the_new_room_info_if_the_cached_room_was_already_injected() {
         let old_room = (HotelName::Es, 106_298_941);
         let new_room = (HotelName::Es, 125_599_603);
@@ -441,20 +403,6 @@ mod tests {
         assert_eq!(
             room_for_packet(Some(new_room), Some(old_room), None),
             Some(new_room)
-        );
-    }
-
-    #[test]
-    fn injected_background_position_override_only_applies_in_its_room() {
-        let background = PIZZA_PLACE_ADDITIONS[1];
-        let override_position = Some((HotelName::Es, 125_599_603, 2, 3, 4));
-        let moved = with_position(background, (HotelName::Es, 125_599_603), override_position);
-        assert_eq!((moved.x, moved.y, moved.z), (2, 3, 4.0));
-
-        let other_room = with_position(background, (HotelName::Es, 106_298_941), override_position);
-        assert_eq!(
-            (other_room.x, other_room.y, other_room.z),
-            (background.x, background.y, background.z)
         );
     }
 

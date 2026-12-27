@@ -23,9 +23,13 @@ pub struct Arrivals {
     friends_to_alert: FriendsToAlert,
     #[default(Sound::CuckooClock)]
     sound: Sound,
-    names_friends: bool,
+    hide_friend_names: bool,
     #[skip]
     arrived: Vec<User>,
+    #[skip]
+    applied_playing: Option<bool>,
+    #[skip]
+    applied_friend_name_visibility: Option<bool>,
 }
 
 impl Area for Arrivals {
@@ -35,8 +39,8 @@ impl Area for Arrivals {
             ("Alert when friends enter", &mut self.alert_friends),
             ("Friends to alert", &mut self.friends_to_alert),
             (
-                "Show the name of a friend who comes in",
-                &mut self.names_friends,
+                "Do not show the name of a friend who comes in",
+                &mut self.hide_friend_names,
             ),
         ]
     }
@@ -62,7 +66,8 @@ impl Events for Arrivals {
             );
         }
 
-        if self.names_friends && user.is_friend {
+        if user.is_friend && !self.hide_friend_names && !ClientSetting::ClickThroughAvatars.is_on()
+        {
             let index = user.index;
             self.arrived.push(user.clone());
             Clock.after(SHOWN_FOR, move |arrivals: &mut Self| {
@@ -86,6 +91,44 @@ fn color_of(friend: &User) -> Color {
 }
 
 impl Arrivals {
+    fn set_playing_cursor(cursor: Cursor) {
+        Things::Me.cursor(cursor);
+        Things::Users.cursor(cursor);
+        Things::Friends.cursor(cursor);
+        Things::Bots.cursor(cursor);
+        Things::Pets.cursor(cursor);
+        Things::Furni.cursor(cursor);
+        Things::Adverts.cursor(cursor);
+    }
+
+    fn sync_room_display(&mut self) {
+        let playing = ClientSetting::ClickThroughAvatars.is_on();
+        if self.applied_playing != Some(playing) {
+            if playing {
+                Things::Users.hide_name();
+                Things::Pets.hide_name();
+            } else if self.applied_playing == Some(true) {
+                Things::Users.show_name();
+                Things::Pets.show_name();
+                Self::set_playing_cursor(Cursor::Usual);
+            }
+            self.applied_playing = Some(playing);
+        }
+        if playing {
+            Self::set_playing_cursor(Cursor::Arrow);
+        }
+
+        let show_friend_name = !(self.hide_friend_names || playing);
+        if self.applied_friend_name_visibility != Some(show_friend_name) {
+            if show_friend_name {
+                Things::Friends.show_friend_name();
+            } else {
+                Things::Friends.hide_friend_name();
+            }
+            self.applied_friend_name_visibility = Some(show_friend_name);
+        }
+    }
+
     pub fn draw(&mut self, ui: &mut Ui) {
         ui.group("Room arrival alerts", |ui| {
             ui.input("Users to alert on arrival", &mut self.alert_users)
@@ -102,10 +145,10 @@ impl Arrivals {
 
     pub fn draw_in_room(&mut self, ui: &mut Ui) {
         ui.toggle(
-            "Show the name of a friend who comes in",
-            &mut self.names_friends,
+            "Do not show the name of a friend who comes in",
+            &mut self.hide_friend_names,
         )
-        .tip("Over their head, for some seconds");
+        .tip("The name HPlus shows over their head, for some seconds");
     }
 }
 
@@ -113,6 +156,13 @@ impl Arrivals {
 impl Arrivals {
     #[overlay]
     fn names(&mut self, over: &mut Overlay) {
+        self.sync_room_display();
+        if self.arrived.is_empty()
+            || self.hide_friend_names
+            || ClientSetting::ClickThroughAvatars.is_on()
+        {
+            return;
+        }
         for user in &self.arrived {
             over.user(user)
                 .text(&user.name)
@@ -121,12 +171,12 @@ impl Arrivals {
         }
     }
 
-    /// Shows the names of friends who enter, or stops.
+    /// Hides the names the client shows over friends who enter, or shows them again.
     #[command("friendhl")]
-    fn name_friends(&mut self) {
+    fn hide_friend_names(&mut self) {
         switch(
-            "Show the name of a friend who comes in",
-            &mut self.names_friends,
+            "Do not show the name of a friend who comes in",
+            &mut self.hide_friend_names,
         );
     }
 }

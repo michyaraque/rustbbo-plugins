@@ -10,6 +10,7 @@ pub struct Clicks {
     ctrl_uses: bool,
     never_uses: bool,
     shift_stays: bool,
+    block_wired_user_clicks: bool,
 }
 
 /// What to do with a click on a furni.
@@ -61,6 +62,31 @@ impl Events for Clicks {
             step.cancel();
         }
     }
+
+    fn turn(&mut self, turn: &mut Turn) {
+        let is_user_tile = Users
+            .all()
+            .iter()
+            .any(|user| !user.is_me && user.spot().is_some_and(|spot| spot.tile == turn.tile));
+        stop_turning_in_playing_mode(
+            turn,
+            ClientSetting::ClickThroughAvatars.is_on(),
+            is_user_tile,
+        );
+    }
+
+    #[packets(Outgoing::WiredClickUser)]
+    fn packet_out(&mut self, packet: &mut PacketOut) {
+        if self.block_wired_user_clicks {
+            packet.cancel();
+        }
+    }
+}
+
+fn stop_turning_in_playing_mode(turn: &mut Turn, is_playing: bool, is_user_tile: bool) {
+    if is_playing && is_user_tile {
+        turn.cancel();
+    }
 }
 
 impl Clicks {
@@ -92,6 +118,10 @@ impl Clicks {
                     setting.turn_off();
                 }
             }
+            ui.toggle(
+                "Block wired clicks on users",
+                &mut self.block_wired_user_clicks,
+            );
             ui.toggle("Do not walk while Shift is held", &mut self.shift_stays);
         });
     }
@@ -121,6 +151,15 @@ impl Clicks {
     #[command("nodc")]
     fn never_use(&mut self) {
         switch("Do not use the furni with two clicks", &mut self.never_uses);
+    }
+
+    /// Blocks outgoing wired click messages for users, or allows them again.
+    #[command("wcublock")]
+    fn block_wired_user_clicks(&mut self) {
+        switch(
+            "Block wired clicks on users",
+            &mut self.block_wired_user_clicks,
+        );
     }
 
     /// Clicks through people to reach what is behind, or clicks them again.
@@ -161,5 +200,31 @@ mod tests {
         );
         assert_eq!(clicks.use_for(Held { alt: true, ..none }), Use::No);
         assert_eq!(Clicks::default().use_for(ctrl), Use::No);
+    }
+
+    #[test]
+    fn playing_mode_stops_turning_but_does_not_change_other_turns() {
+        let (mut playing, mut ordinary) = (Turn::new((4, 5)), Turn::new((4, 5)));
+        stop_turning_in_playing_mode(&mut playing, true, true);
+        stop_turning_in_playing_mode(&mut ordinary, true, false);
+        assert!(playing.is_cancelled());
+        assert!(!ordinary.is_cancelled());
+    }
+
+    #[test]
+    fn wired_user_clicks_are_cancelled_only_when_blocking_is_enabled() {
+        let mut blocked = Clicks {
+            block_wired_user_clicks: true,
+            ..Clicks::default()
+        };
+        let mut allowed = Clicks::default();
+        let mut blocked_packet = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+        let mut allowed_packet = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+
+        blocked.packet_out(&mut blocked_packet);
+        allowed.packet_out(&mut allowed_packet);
+
+        assert!(blocked_packet.is_cancelled());
+        assert!(!allowed_packet.is_cancelled());
     }
 }

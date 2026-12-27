@@ -1,6 +1,6 @@
 [package]
 name = "hplus"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 authors = ["LilithRainbows"]
 publish = false
@@ -27,15 +27,15 @@ Por ejemplo, puedes personalizar los colores del cliente, asignar atajos a frase
 Los cambios realizados pueden exportarse, importarse o restablecerse con un solo clic."""
 
 [package.metadata.plugin.permissions]
-automation = { en = "To repeat :flood, :totem and :tplants. They stop when you leave the room, or with :flood alone or :totem again", es = "Para repetir :flood, :totem y :tplants. Se detienen al salir de la sala, o con :flood sin texto o :totem otra vez" }
+automation = { en = "For :flood, :totem, :tplants and :afk; :afk stops when leaving a room or with :afk again.", es = "Para :flood, :totem, :tplants y :afk; se detiene al salir de la sala o al decir :afk otra vez." }
 chat = { en = "To silence who you choose and ring when somebody says a word", es = "Para silenciar a quien elijas y sonar cuando alguien dice una palabra" }
 click = { en = "For :clickuser and :clickfurni, which click what you say", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas" }
-clipboard = { en = "To copy your settings, a look or a number when you ask for it", es = "Para copiar tus ajustes, un look o un número cuando lo pidas" }
+clipboard = { en = "To copy your settings, a look, a number or diagnostic information such as :mpudebug", es = "Para copiar tus ajustes, un look, un número o información de diagnóstico como :mpudebug" }
 external_variables = { en = "To change the seasonal reception background and restore it when disabled", es = "Para cambiar el fondo estacional de la recepción y restaurarlo al desactivarlo" }
 furni = { en = "To use a furni with one click, if you turn it on, and for :usefurni", es = "Para usar un furni con un clic, si lo activas, y para :usefurni" }
 interact = { en = "To give respect or what you have in your hand with a command", es = "Para dar respetos o lo que llevas en la mano con un comando" }
 look = { en = "To put on the looks of your wardrobe, and dance with :dance", es = "Para ponerte los looks de tu vestuario y bailar con :dance" }
-packets = { en = "For :tplants and claiming the requested rewards", es = "Para :tplants y reclamar las recompensas solicitadas" }
+packets = { en = "For :tplants, :afk, :wcublock and claiming the requested rewards", es = "Para :tplants, :afk, :wcublock y reclamar las recompensas solicitadas" }
 moderator_alerts = { en = "To hide moderator warnings when you turn it on", es = "Para ocultar los avisos de moderadores cuando lo activas" }
 navigator = { en = "To take out of the lists the rooms you do not want to find", es = "Para quitar de las listas las salas que no quieres encontrar" }
 progress = { en = "To list the quests with their numbers", es = "Para hacer la lista de misiones con sus números" }

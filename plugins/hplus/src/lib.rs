@@ -79,9 +79,9 @@ struct Toolbox {
     #[part]
     furnimarks: Furnimarks,
     #[part]
-    mpu: Mpu,
-    #[part]
     room_additions: RoomAdditions,
+    #[part]
+    mpu: Mpu,
     #[part]
     rewards: Rewards,
     #[skip]
@@ -89,7 +89,7 @@ struct Toolbox {
 }
 
 impl Toolbox {
-    fn areas(&mut self) -> [&mut dyn Area; 9] {
+    fn areas(&mut self) -> [&mut dyn Area; 10] {
         [
             &mut self.appearance,
             &mut self.room,
@@ -100,6 +100,7 @@ impl Toolbox {
             &mut self.arrivals,
             &mut self.filter,
             &mut self.numbers,
+            &mut self.room_additions,
         ]
     }
 }
@@ -116,7 +117,8 @@ impl Toolbox {
         }
         ui.tab("Client", |ui| self.appearance.draw(ui));
         ui.tab("Room", |ui| {
-            self.room.draw(ui);
+            self.room
+                .draw(ui, |ui| self.room_additions.draw_spoofed(ui));
             self.arrivals.draw(ui);
             ui.group("In the room", |ui| {
                 self.arrivals.draw_in_room(ui);
@@ -148,6 +150,20 @@ impl Toolbox {
     #[command("bcfloor")]
     fn floor_editor(&mut self) {
         Page::FloorEditor.open();
+    }
+
+    /// Opens the furni chooser in any room.
+    #[command("furni")]
+    fn open_furni_chooser(&mut self) {
+        Page::FurniList.unlock();
+        Page::FurniList.open();
+    }
+
+    /// Opens the user chooser in any room.
+    #[command("chooser")]
+    fn open_user_chooser(&mut self) {
+        Page::UserList.unlock();
+        Page::UserList.open();
     }
 
     /// Opens the safety book.

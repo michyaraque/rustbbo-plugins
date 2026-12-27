@@ -44,7 +44,7 @@ impl Area for RoomView {
             ("Always this size", &mut self.size),
             ("The wheel does not change the size", &mut self.no_wheel),
             ("Keep the room as it is", &mut self.is_kept),
-            ("Hide the billboards", &mut self.no_adverts),
+            ("Hide advertisements", &mut self.no_adverts),
             ("Hide the information panel", &mut self.no_information),
             (
                 "Hide the mark of those you ignore",
@@ -78,7 +78,12 @@ impl Events for RoomView {
     }
 
     fn room_entered(&mut self) {
+        self.is_kept = false;
         self.fit();
+    }
+
+    fn room_left(&mut self) {
+        self.is_kept = false;
     }
 
     fn zoom(&mut self, zoom: &mut ZoomChange) {
@@ -87,9 +92,15 @@ impl Events for RoomView {
         }
     }
 
-    fn room_change(&mut self, change: &mut RoomChange) {
-        if self.is_kept && change.part != RoomPart::Settings {
-            change.cancel();
+    #[packets(
+        Incoming::HeightMapUpdate,
+        Incoming::AreaHide,
+        Incoming::ObjectRemoveMultiple,
+        Incoming::ItemRemoveMultiple
+    )]
+    fn packet_in(&mut self, packet: &mut PacketIn) {
+        if self.is_kept {
+            packet.cancel();
         }
     }
 }
@@ -108,9 +119,20 @@ impl RoomView {
         self.fitted = self.size;
     }
 
-    pub fn draw(&mut self, ui: &mut Ui) {
+    pub fn draw(&mut self, ui: &mut Ui, draw_extra: impl FnOnce(&mut Ui)) {
         ui.group("Light and background", |ui| self.draw_light(ui));
-        ui.group("The view", |ui| self.draw_view(ui));
+        ui.group("The view", |ui| {
+            self.draw_view(ui);
+            draw_extra(ui);
+            ui.row(|ui| {
+                if ui.button("Centre the room").clicked() {
+                    Camera.reset();
+                }
+                if ui.button("Spin the room").clicked() {
+                    RoomShow::Spin.play();
+                }
+            });
+        });
     }
 
     pub fn draw_in_room(&mut self, ui: &mut Ui) {
@@ -155,15 +177,7 @@ impl RoomView {
         ui.toggle("The wheel does not change the size", &mut self.no_wheel);
         ui.toggle("Keep the room as it is", &mut self.is_kept)
             .tip("The floor, the walls and the hidden parts stay as you see them now");
-        ui.toggle("Hide the billboards", &mut self.no_adverts);
-        ui.row(|ui| {
-            if ui.button("Centre the room").clicked() {
-                Camera.reset();
-            }
-            if ui.button("Spin the room").clicked() {
-                RoomShow::Spin.play();
-            }
-        });
+        ui.toggle("Hide advertisements", &mut self.no_adverts);
     }
 
     fn draw_ghost_controls(&mut self, ui: &mut Ui) {
@@ -188,6 +202,46 @@ impl RoomView {
             Some(class) => class.show_ghost(spot.tile, spot.direction, self.state),
             None => tell("There is nothing with that name"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ROOM_UPDATES: [Incoming; 4] = [
+        Incoming::HeightMapUpdate,
+        Incoming::AreaHide,
+        Incoming::ObjectRemoveMultiple,
+        Incoming::ItemRemoveMultiple,
+    ];
+
+    #[test]
+    fn keep_room_blocks_room_updates_and_unblocks_them_when_disabled() {
+        for name in ROOM_UPDATES {
+            let mut view = RoomView {
+                is_kept: true,
+                ..RoomView::default()
+            };
+            let mut packet = PacketIn::new(name, Vec::new());
+            view.packet_in(&mut packet);
+            assert!(packet.is_cancelled(), "{name:?} should be blocked");
+
+            view.is_kept = false;
+            let mut packet = PacketIn::new(name, Vec::new());
+            view.packet_in(&mut packet);
+            assert!(!packet.is_cancelled(), "{name:?} should pass through");
+        }
+    }
+
+    #[test]
+    fn keeping_a_room_resets_when_leaving_a_room() {
+        let mut view = RoomView {
+            is_kept: true,
+            ..RoomView::default()
+        };
+        view.room_left(&RoomLeft { id: 1 });
+        assert!(!view.is_kept);
     }
 }
 
@@ -235,10 +289,10 @@ impl RoomView {
         switch("Keep the room as it is", &mut self.is_kept);
     }
 
-    /// Hides the billboards, or shows them.
+    /// Hides the advertisements, or shows them.
     #[command("adblock")]
     fn hide_adverts(&mut self) {
-        switch("Hide the billboards", &mut self.no_adverts);
+        switch("Hide advertisements", &mut self.no_adverts);
     }
 
     /// Hides the information panel on the right, or shows it.

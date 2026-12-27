@@ -59,24 +59,68 @@ impl Numbers {
     }
 }
 
+fn z_axis(height: f32) -> String {
+    let rounded = format!("{height:.2}");
+    rounded
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_owned()
+}
+
+fn rotation(direction: Direction) -> String {
+    let (number, compass) = match direction {
+        Direction::North => (0, "N"),
+        Direction::NorthEast => (1, "NE"),
+        Direction::East => (2, "E"),
+        Direction::SouthEast => (3, "SE"),
+        Direction::South => (4, "S"),
+        Direction::SouthWest => (5, "SW"),
+        Direction::West => (6, "W"),
+        Direction::NorthWest => (7, "NW"),
+        _ => (0, "?"),
+    };
+    format!("{number} ({compass})")
+}
+
 fn user_details(user: &User) -> (Option<String>, Option<String>, Option<String>) {
     let Some(spot) = user.spot() else {
         return (None, None, None);
     };
     (
-        Some(format!("{}, {}, {}", spot.tile.x, spot.tile.y, spot.height)),
-        Some(format!("{:?}", spot.direction)),
+        Some(format!(
+            "{}, {}, {}",
+            spot.tile.x,
+            spot.tile.y,
+            z_axis(spot.height)
+        )),
+        Some(rotation(spot.direction)),
         Some(format!("{:?}", spot.pose)),
     )
 }
 
 fn furni_position(furni: &Furni) -> Option<String> {
     let tile = furni.tile?;
-    Some(format!("{}, {}, {}", tile.x, tile.y, furni.height))
+    Some(format!("{}, {}, {}", tile.x, tile.y, z_axis(furni.height)))
 }
 
 fn furni_rotation(furni: &Furni) -> String {
-    format!("{:?}", furni.direction)
+    rotation(furni.direction)
+}
+
+fn pet_details(pet: &Pet) -> (Option<String>, Option<String>, Option<String>) {
+    let Some(spot) = pet.spot() else {
+        return (None, None, None);
+    };
+    (
+        Some(format!(
+            "{}, {}, {}",
+            spot.tile.x,
+            spot.tile.y,
+            z_axis(spot.height)
+        )),
+        Some(rotation(spot.direction)),
+        Some(format!("{:?}", spot.pose)),
+    )
 }
 
 #[cfg(test)]
@@ -87,10 +131,38 @@ mod tests {
     fn furni_position_uses_the_furnis_actual_z_instead_of_the_tile_surface() {
         let furni = Furni {
             tile: Some((8, 41).into()),
-            height: 2.0,
+            height: 2.126,
             ..Furni::default()
         };
-        assert_eq!(furni_position(&furni).as_deref(), Some("8, 41, 2"));
+        assert_eq!(furni_position(&furni).as_deref(), Some("8, 41, 2.13"));
+    }
+
+    #[test]
+    fn z_axis_is_rounded_to_two_decimals_and_trims_trailing_zeroes() {
+        assert_eq!(
+            ["2.0", "2.1", "2.13", "0.0"].map(|height| z_axis(height.parse().unwrap())),
+            ["2", "2.1", "2.13", "0"]
+        );
+    }
+
+    #[test]
+    fn rotations_use_the_clients_numeric_order_and_compass_names() {
+        assert_eq!(
+            [
+                Direction::North,
+                Direction::NorthEast,
+                Direction::East,
+                Direction::SouthEast,
+                Direction::South,
+                Direction::SouthWest,
+                Direction::West,
+                Direction::NorthWest,
+            ]
+            .map(rotation),
+            [
+                "0 (N)", "1 (NE)", "2 (E)", "3 (SE)", "4 (S)", "5 (SW)", "6 (W)", "7 (NW)"
+            ]
+        );
     }
 }
 
@@ -113,13 +185,10 @@ impl Numbers {
         );
     }
 
-    #[menu(Menu::Pet, "Show ID and position", if self.is_shown)]
-    fn of_pet(&mut self, pet: Pet) {
-        let position = pet.spot().map_or_else(
-            || "not available".to_owned(),
-            |spot| format!("{}, {}, {}", spot.tile.x, spot.tile.y, spot.height),
-        );
-        Chat.notice(format!("ID: {}; Position (X, Y, Z): {}", pet.id, position));
+    #[panel(Panel::Pet, "Info", if self.is_shown)]
+    fn of_pet(&mut self, ui: &mut Ui, pet: Pet) {
+        let (position, rotation, state) = pet_details(&pet);
+        draw(ui, pet.id, position, rotation, state);
     }
 
     /// Shows IDs, positions, rotation and state in user and furni information, or stops.

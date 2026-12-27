@@ -33,7 +33,7 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:rescam` — Centres the room again.
 - `:rotate` — Plays the room rotation effect.
 - `:changes` — Toggles keeping the floor and walls as they currently look or allowing them to change normally.
-- `:adblock` — Hides or shows room billboards.
+- `:adblock` — Hides or shows room advertisements.
 - `:spawn` — Prompts for a furni name and shows that furni in your current position, only for you.
 - `:cspawn` — Removes the furni you created with `:spawn`.
 - `:furnimark [targets]` — Marks furni with an outline and label visible to you. Without targets, marks the selected furni; also accepts one or more IDs or technical codes. `all` marks every furni with the selected furni's technical code. Base codes also match colour variants, such as `present_wrap*8` and `present_wrap*10`; providing a specific `*n` variant matches only that colour.
@@ -41,11 +41,12 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:furnirem [targets]` — Hides furni only for you. Uses the same target syntax as `:furnimark`, including `all` and colour variants.
 - `:frclear` — Shows again the furni hidden with `:furnirem`.
 - `:totem` — Starts or stops automatically using, picking up, and replacing the selected totem; each step is 500 ms apart.
-- `:mpu <URL>` — Places a custom background at your current tile and reloads the room to apply it.
-- `:mpuoffset <x> <y> <z>` — Changes the custom background image offsets and reloads the room.
-- `:nompu` — Removes your custom background; re-enter the room to apply the change.
-- `:mpupos <x> <y> <z>` — Changes the injected background position in supported rooms and reloads the room.
-- `:mpudebug` — Copies diagnostic information about the room and injected objects to the clipboard.
+- `:mpu <URL>` — Adds a custom background at your current tile in this room and reloads it. Multiple backgrounds can be added; they stay configured for this room until the client closes.
+- `:mpuoffset <x> <y> <z>` — Changes the image offsets of the latest manually added background in this room and reloads it.
+- `:nompu` — Removes all manually added backgrounds in this room and reloads it.
+- `:mpupos <x> <y> <z>` — Repositions the latest manually added background in this room and reloads it.
+- `:mpudebug` — Copies the full image URL, offsets and position of every detected `ads_background` to the clipboard, one per line.
+- The Room > The view option `Show spoofed furni and MPUs` controls the fake teleports and preset backgrounds in the two supported Spanish rooms; it is on by default.
 
 ### Click actions and protections
 
@@ -54,10 +55,14 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:dc` — Toggles using furni with one click.
 - `:nodc` — Toggles preventing furni use with a double-click.
 - `:playing` — Toggles the client's native click-through-avatars setting.
-- `:walkblock` — Blocks or allows walking.
+- `:afk` — Toggles periodic activity every 60 seconds while in a room. If you are not dancing, sends avatar expression `0`; while dancing, attempts to walk one tile beyond the room's maximum X and Y coordinates. Stops when you leave the room. `:afkdebug` toggles local action notices, off by default.
+- `:walkblock` — Blocks or allows walking until you leave the room.
+- `:changes` — Keeps the current room's floor and walls as they are until you leave.
 - `:turnblock` — Blocks or allows your avatar to turn toward what you click.
 - `:tradeblock` — Refuses all trades or allows them again.
-- `:wcublock` — Reports that hiding wired clicks is currently unavailable.
+- `:wcublock` — Toggles blocking wired click messages sent for users.
+- `:furni` — Forces the furni chooser to open in the current room.
+- `:chooser` — Forces the user chooser to open in the current room.
 - `:clickuser [user]` — Clicks the named user or, without a name, the selected user.
 - `:clickfurni [furni]` — Clicks a furni by name, code, or ID; without a target, uses the selected furni.
 - `:usefurni [furni]` — Uses a furni by name, code, or ID; without a target, uses the selected furni.
@@ -82,7 +87,7 @@ This extension was developed with AI assistance, based on the original ideas beh
 
 ### Arrival alerts
 
-- `:friendhl` — Turns showing the names of friends who enter the room above their heads for a short time on or off.
+- `:friendhl` — Hides or shows the name the client places over friends who enter the room for a short time.
 
 ### Wardrobe and user interactions
 
@@ -118,7 +123,7 @@ This extension was developed with AI assistance, based on the original ideas beh
 ### Navigator, information, and quests
 
 - `:navfilter` — Turns the navigator filter on or off, using the lists configured in the interface.
-- `:showinfo` — Toggles showing IDs, positions, rotation, and state in user and furni information.
+- `:showinfo` — Toggles showing IDs, positions, rotation, and state in user, pet, and furni information.
 - `:copyid` — Copies the ID of the selected user or furni.
 - `:questsids` — Opens the quest viewer with quest IDs.
 - `:acceptquest <number>` — Starts the quest with the given ID.

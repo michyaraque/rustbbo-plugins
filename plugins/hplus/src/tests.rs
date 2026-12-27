@@ -87,7 +87,11 @@ fn hiding_parts_of_the_room_does_not_depend_on_the_official_design() {
     let mut client = client();
     let mut window = client.open(Toolbox::PANEL);
     assert!(!window.tab("Client").shows("Hide the information panel"));
-    assert!(!window.tab("Client").shows("Hide the mark of those you ignore"));
+    assert!(
+        !window
+            .tab("Client")
+            .shows("Hide the mark of those you ignore")
+    );
     window.tab("Client").toggle("Official design");
 
     let room = window.tab("Room");
@@ -127,10 +131,125 @@ fn avatar_and_ghost_furni_controls_are_in_actions() {
 }
 
 #[test]
+fn spoofed_furni_and_mpu_toggle_is_in_room_view() {
+    let mut client = client();
+    let mut window = client.open(Toolbox::PANEL);
+    assert!(window.tab("Room").shows("The view"));
+    assert!(window.tab("Room").shows("Hide advertisements"));
+    assert!(window.tab("Room").shows("Centre the room"));
+    assert!(window.tab("Room").shows("Spin the room"));
+    assert!(window.tab("Room").shows("Show spoofed furni and MPUs"));
+}
+
+#[test]
+fn afk_sends_activity_for_still_and_dancing_avatars_and_stops_when_disabled() {
+    let mut client = client();
+    let mut window = client.open(Toolbox::PANEL);
+    assert!(window.tab("Actions").shows("Stay active while away"));
+    drop(window);
+
+    client.command("afkdebug");
+    client.command("afk");
+    client.wait(Duration::from_secs(60));
+    assert!(client.did(|| Outgoing::AvatarExpression.send(0)));
+    assert!(client.did(|| Chat.notice("[AfkDebug] Sent avatar expression 0")));
+
+    client.dances("Me", Dance::Normal);
+    client.wait(Duration::from_secs(60));
+    assert!(client.did(|| Outgoing::MoveAvatar.send((12, 12))));
+    assert!(client.did(|| Chat.notice("[AfkDebug] Moved avatar to 12, 12")));
+
+    client.command("afk");
+    let done = client.done();
+    client.wait(Duration::from_secs(120));
+    assert_eq!(client.done(), done);
+}
+
+#[test]
+fn afk_is_off_by_default() {
+    let mut client = client();
+    client.enter_room("Another room");
+    client.wait(Duration::from_secs(60));
+
+    assert!(!client.did(|| Outgoing::AvatarExpression.send(0)));
+    assert!(!client.did(|| Outgoing::MoveAvatar.send((12, 12))));
+}
+
+#[test]
+fn room_scoped_toggles_reset_when_changing_rooms() {
+    let mut client = client();
+    client.enter_room("First room");
+    client.command("walkblock");
+    client.command("changes");
+    assert!(client.walk((4, 5)).is_cancelled());
+
+    client.enter_room("Second room");
+
+    assert!(!client.walk((4, 5)).is_cancelled());
+    let mut window = client.open(Toolbox::PANEL);
+    assert!(!window.tab("General").shows("Do not walk"));
+    assert!(!window.tab("General").shows("Keep the room as it is"));
+}
+
+#[test]
+fn afk_debug_is_off_by_default_and_can_be_toggled() {
+    let mut client = client();
+    client.command("afk");
+    let debug_notices = count_calls(
+        &client,
+        "Chat.notice(\"[AfkDebug] Sent avatar expression 0\")",
+    );
+    client.wait(Duration::from_secs(60));
+    assert!(client.did(|| Outgoing::AvatarExpression.send(0)));
+    assert_eq!(
+        count_calls(
+            &client,
+            "Chat.notice(\"[AfkDebug] Sent avatar expression 0\")"
+        ),
+        debug_notices
+    );
+
+    client.command("afkdebug");
+    client.wait(Duration::from_secs(60));
+    assert!(client.did(|| Chat.notice("[AfkDebug] Sent avatar expression 0")));
+
+    client.command("afkdebug");
+    let debug_notices = count_calls(
+        &client,
+        "Chat.notice(\"[AfkDebug] Sent avatar expression 0\")",
+    );
+    client.wait(Duration::from_secs(60));
+    assert_eq!(
+        count_calls(
+            &client,
+            "Chat.notice(\"[AfkDebug] Sent avatar expression 0\")"
+        ),
+        debug_notices
+    );
+}
+
+#[test]
+fn afk_ui_toggle_starts_a_fresh_interval_after_entering_a_room() {
+    let mut client = client();
+    let mut window = client.open(Toolbox::PANEL);
+    window.tab("Actions").toggle("Stay active while away");
+    drop(window);
+
+    client.wait(Duration::from_secs(30));
+    client.enter_room("Another room");
+    client.wait(Duration::from_secs(59));
+    assert!(!client.did(|| Outgoing::AvatarExpression.send(0)));
+    client.wait(Duration::from_secs(1));
+    assert!(client.did(|| Outgoing::AvatarExpression.send(0)));
+}
+
+#[test]
 fn what_is_changed_is_listed_and_can_be_undone() {
     let mut client = client();
     client.command("walkblock");
+    client.command("afk");
     client.command("seasonal");
+    client.command("changes");
     assert!(client.walk((4, 5)).is_cancelled());
     client.command("wincolor pink");
     assert!(client.did(|| Theme.window_color(Some(Color::PINK))));
@@ -138,9 +257,13 @@ fn what_is_changed_is_listed_and_can_be_undone() {
     let mut window = client.open(Toolbox::PANEL);
     assert!(window.tab("General").shows("Colours of the season"));
     assert!(window.tab("General").shows("Do not walk"));
+    assert!(window.tab("General").shows("Stay active while away"));
+    assert!(window.tab("General").shows("Keep the room as it is"));
     window.row("Colours of the season").click("Undo");
     window.row("Another colour for the windows").click("Undo");
     window.row("Do not walk").click("Undo");
+    window.row("Stay active while away").click("Undo");
+    window.row("Keep the room as it is").click("Undo");
     assert!(window.shows("Nothing: everything is as always."));
     assert!(!client.walk((4, 5)).is_cancelled());
     let window = seasons::colors(Clock.today()).map_or(Color::rgb(193, 50, 112), |colors| colors.0);
@@ -227,19 +350,67 @@ fn click_through_toggles_the_native_client_setting() {
 }
 
 #[test]
-fn pet_menu_shows_its_id_when_the_info_viewer_is_enabled() {
+fn pet_information_shows_id_and_position_in_its_infostand_panel() {
     let mut client = client();
     let pet = client.room_has_pet("Mochi");
     client.command("showinfo");
     assert!(
         client
-            .menu_of(&pet)
-            .contains(&"Show ID and position".to_owned())
+            .open_on(Numbers::OF_PET, &pet)
+            .shows(&format!("ID: {}", pet.id))
     );
-    client.choose("Show ID and position", &pet);
     assert!(
-        client.did(|| Chat.notice(format!("ID: {}; Position (X, Y, Z): not available", pet.id)))
+        client
+            .open_on(Numbers::OF_PET, &pet)
+            .shows("Position (X, Y, Z): not available")
     );
+}
+
+#[test]
+fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
+    let mut client = client();
+    let first = client.enters(User {
+        name: "Rin".into(),
+        is_friend: true,
+        ..User::default()
+    });
+    assert!(client.draws(&first.name));
+
+    client.command("friendhl");
+    client.drawn();
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
+    assert!(!client.draws(&first.name));
+    client.command("friendhl");
+    client.drawn();
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
+    assert!(client.draws(&first.name));
+
+    client.command("playing");
+    client.drawn();
+    assert!(!client.draws(&first.name));
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
+    assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, false)));
+    assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, false)));
+    assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Pets, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Furni, Cursor::Arrow)));
+    assert!(client.did(|| Scenery.cursor(&Things::Adverts, Cursor::Arrow)));
+
+    client.command("playing");
+    client.drawn();
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
+    assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, true)));
+    assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, true)));
+    assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Furni, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Adverts, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Usual)));
+    assert!(client.did(|| Scenery.cursor(&Things::Pets, Cursor::Usual)));
 }
 
 #[test]
@@ -745,23 +916,38 @@ fn copying_settings_from_the_gui_uses_an_interface_alert() {
 }
 
 #[test]
-fn wired_click_block_is_hidden_and_command_reports_unavailability() {
+fn wired_click_block_option_and_command_are_available() {
     let mut client = client();
     assert!(
-        !client
+        client
             .open(Toolbox::PANEL)
             .tab("Actions")
-            .shows("The wired does not know who I click")
+            .shows("Block wired clicks on users")
     );
     client.command("wcublock");
-    assert!(client.did(|| Chat.notice("This feature is temporarily unavailable.")));
+    assert!(client.did(|| Chat.notice("Block wired clicks on users: on")));
+    client.command("wcublock");
+    assert!(client.did(|| Chat.notice("Block wired clicks on users: off")));
 }
 
 #[test]
-fn mpu_debug_command_copies_diagnostics_and_announces_it() {
+fn chooser_commands_unlock_and_open_their_chooser() {
+    let mut client = client();
+
+    client.command("furni");
+    assert!(client.did(|| Page::FurniList.unlock()));
+    assert!(client.did(|| Page::FurniList.open()));
+
+    client.command("chooser");
+    assert!(client.did(|| Page::UserList.unlock()));
+    assert!(client.did(|| Page::UserList.open()));
+}
+
+#[test]
+fn mpu_debug_without_detected_backgrounds_stays_private() {
     let mut client = client();
     client.command("mpudebug");
-    assert!(client.did(|| Chat.notice("Room injection diagnostics copied")));
+    assert!(client.did(|| Chat.notice("No ads_background MPUs were found in this room")));
 }
 
 #[test]
@@ -783,16 +969,13 @@ fn rewards_require_confirmation_and_throttle_the_badge_pair() {
 #[test]
 fn reward_product_buttons_send_the_selected_claim() {
     let mut client = client();
-    for (button, claim, option) in [
-        ("Starter chest", "chests", 0),
-        ("Blue cursed dragon", "cursed_dragon_adoption", 0),
-        ("Purple cursed dragon", "cursed_dragon_adoption", 1),
-    ] {
-        client.open(Toolbox::PANEL).tab("Rewards").click(button);
-        assert!(client.question().is_some());
-        client.say_yes();
-        assert!(client.did(|| Outgoing::ClaimProduct.send((claim, option))));
-    }
+    let mut window = client.open(Toolbox::PANEL);
+    assert!(!window.tab("Rewards").shows("Blue cursed dragon"));
+    assert!(!window.tab("Rewards").shows("Purple cursed dragon"));
+    window.tab("Rewards").click("Starter chest");
+    assert!(client.question().is_some());
+    client.say_yes();
+    assert!(client.did(|| Outgoing::ClaimProduct.send(("chests", 0))));
 }
 
 #[test]
@@ -808,10 +991,11 @@ fn furni_commands_accept_numeric_ids() {
 #[test]
 fn a_friend_who_comes_in_has_their_name_for_a_while() {
     let mut client = client();
-    client.command("friendhl");
     client.has_friend("Lou");
     client.enters("Lou");
     assert!(client.draws("Lou"));
+    client.command("friendhl");
+    assert!(!client.draws("Lou"));
     client.wait(Duration::from_secs(7));
     assert!(client.drawn().is_empty());
 }

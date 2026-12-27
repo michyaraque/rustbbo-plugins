@@ -41,11 +41,12 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:furnirem [objetivos]` — Oculta furnis solo para ti. Usa la misma selección y sintaxis de objetivos que `:furnimark`, incluido `all` y las variantes de color.
 - `:frclear` — Vuelve a mostrar los furnis ocultados con `:furnirem`.
 - `:totem` — Inicia o detiene el ciclo automático de usar, recoger y volver a colocar el totem seleccionado; cada paso ocurre cada 500 ms.
-- `:mpu <URL>` — Coloca un fondo personalizado en tu casilla actual y recarga la sala para aplicarlo.
-- `:mpuoffset <x> <y> <z>` — Cambia los desplazamientos de imagen del fondo personalizado y recarga la sala.
-- `:nompu` — Quita tu fondo personalizado; vuelve a entrar a la sala para aplicar el cambio.
-- `:mpupos <x> <y> <z>` — Cambia la posición del fondo inyectado en las salas compatibles y recarga la sala.
-- `:mpudebug` — Copia al portapapeles información de diagnóstico sobre la sala y los objetos inyectados.
+- `:mpu <URL>` — Añade un fondo personalizado en tu casilla actual de esta sala y la recarga. Puedes añadir varios; quedan configurados para esta sala hasta que cierres el cliente.
+- `:mpuoffset <x> <y> <z>` — Cambia los desplazamientos de imagen del último fondo añadido manualmente en esta sala y la recarga.
+- `:nompu` — Quita todos los fondos añadidos manualmente en esta sala y la recarga.
+- `:mpupos <x> <y> <z>` — Cambia la posición del último fondo añadido manualmente en esta sala y la recarga.
+- `:mpudebug` — Copia al portapapeles el URL completo, los desplazamientos y la posición de cada `ads_background` detectado, uno por línea.
+- La opción Sala > Visualización `Mostrar furnis y MPUs spoofeados` controla los teleports falsos y fondos predefinidos de las dos salas compatibles del hotel español; viene activada.
 
 ### Acciones con clics y protecciones
 
@@ -54,10 +55,14 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:dc` — Activa o desactiva el uso de furnis con un clic.
 - `:nodc` — Activa o desactiva la opción de no usar furnis con doble clic.
 - `:playing` — Activa o desactiva la opción nativa del cliente para hacer clic a través de avatares.
-- `:walkblock` — Bloquea o permite caminar.
+- `:afk` — Activa o desactiva la actividad periódica cada 60 segundos mientras estás en una sala. Si no estás bailando, envía la expresión de avatar `0`; mientras bailas, intenta caminar una casilla más allá de las coordenadas máximas X e Y de la sala. Se detiene al salir de la sala. `:afkdebug` activa o desactiva avisos locales sobre esas acciones; está desactivado por defecto.
+- `:walkblock` — Bloquea o permite caminar hasta que salgas de la sala.
+- `:changes` — Mantiene el suelo y las paredes de la sala como están hasta que salgas.
 - `:turnblock` — Bloquea o permite que tu avatar se gire para mirar al hacer clic.
 - `:tradeblock` — Rechaza todos los intercambios o vuelve a permitirlos.
-- `:wcublock` — Informa que ocultar los clics de wired no está disponible actualmente.
+- `:wcublock` — Activa o desactiva el bloqueo de los clics wired a usuarios.
+- `:furni` — Fuerza la apertura del selector de furnis en la sala actual.
+- `:chooser` — Fuerza la apertura del selector de usuarios en la sala actual.
 - `:clickuser [usuario]` — Hace clic en el usuario indicado o, si se omite, en el seleccionado.
 - `:clickfurni [furni]` — Hace clic en un furni por nombre, código o ID; sin argumento, usa el seleccionado.
 - `:usefurni [furni]` — Usa un furni por nombre, código o ID; sin argumento, usa el seleccionado.
@@ -82,7 +87,7 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 
 ### Avisos de llegada
 
-- `:friendhl` — Activa o desactiva mostrar temporalmente sobre la cabeza el nombre de los amigos que entren a la sala.
+- `:friendhl` — Oculta o vuelve a mostrar el nombre que el cliente coloca temporalmente sobre los amigos que entran a la sala.
 
 ### Vestuario e interacción con usuarios
 
@@ -118,7 +123,7 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 ### Navegador, información y misiones
 
 - `:navfilter` — Activa o desactiva el filtro del navegador según las listas configuradas en la interfaz.
-- `:showinfo` — Activa o desactiva mostrar IDs, posiciones, rotación y estado en la información de usuarios y furnis.
+- `:showinfo` — Activa o desactiva mostrar IDs, posiciones, rotación y estado en la información de usuarios, mascotas y furnis.
 - `:copyid` — Copia el ID del usuario o furni seleccionado.
 - `:questsids` — Abre el visor de misiones con sus números.
 - `:acceptquest <número>` — Inicia la misión indicada por su número.

@@ -1,0 +1,34 @@
+[package]
+name = "visits"
+version = "1.0.0"
+edition = "2024"
+authors = ["cebolla1"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "rooms"
+name = { en = "Visits", es = "Visitas" }
+description = { en = "A chart of how many people there are in the room", es = "Una gráfica de cuánta gente hay en la sala" }
+permissions = ["users"]
+
+[package.metadata.plugin.details]
+en = """
+Write :visits. It counts the people of the room every ten seconds, and starts again when you go to another one."""
+es = """
+Escribe :visitas. Cuenta la gente de la sala cada diez segundos y empieza de nuevo cuando vas a otra."""
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

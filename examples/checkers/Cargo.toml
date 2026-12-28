@@ -1,0 +1,37 @@
+[package]
+name = "checkers"
+version = "1.0.0"
+edition = "2024"
+authors = ["cebolla1"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "games"
+name = { en = "Checkers", es = "Damas" }
+description = { en = "A board to play checkers for two on the same computer", es = "Un tablero para jugar a las damas, dos en el mismo ordenador" }
+
+[package.metadata.plugin.details]
+en = """
+Write :checkers and drag your pieces. Red moves first.
+
+A piece moves one square forward, or jumps over one of the other player and takes it. The one that gets to the end moves backwards too. The game is there when you come back."""
+es = """
+Escribe :damas y arrastra tus fichas. Empiezan las rojas.
+
+Una ficha avanza una casilla, o salta sobre una del otro jugador y se la lleva. La que llega al final también va hacia atrás. La partida sigue ahí cuando vuelves."""
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

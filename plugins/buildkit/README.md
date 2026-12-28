@@ -2,7 +2,7 @@
 
 Tools to build rooms: exact values for each furni, and a bar with the ones you use most.
 
-Version 1.1.0 needs Rustbbo 1.4.0 or later.
+Version 1.1.1 needs Rustbbo 1.4.0 or later.
 
 ## Furni information
 
@@ -13,7 +13,8 @@ value there. With Shift, the height changes by 0.01 instead of 0.1.
 
 Click the ID to copy it.
 
-X, Y and the state only have buttons when the hotel says that the room has a variable for them.
+X, Y and the state only have buttons when the hotel says that the room has a variable for them. The state is the `@state` of the wired, the
+same as in the wired inspector. Where you may not see the wired, it is the number of what the furni draws, which can be another one.
 
 ## Bar
 

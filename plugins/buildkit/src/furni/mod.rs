@@ -4,6 +4,7 @@ use std::ops::RangeInclusive;
 
 use plugins::prelude::*;
 
+use traits::state_of;
 pub use traits::{SMALL_STEP, STEP, Trait};
 
 /// The numbers of the selected furni, to write where the player may edit the wired.
@@ -13,22 +14,35 @@ pub struct FurniInfo {
     is_shown: bool,
     #[skip]
     has_asked: bool,
+    /// Whether the player could edit the wired when it asked. With other rights the hotel may answer more.
+    #[skip]
+    could_edit: bool,
     /// Whether the hotel has said the variables of the room.
     #[skip]
     is_known: bool,
+    /// The furni whose values were asked for, with what it drew then.
+    #[skip]
+    asked: Option<(FurniId, i32)>,
+    /// Whether the hotel has said the values of that furni.
+    #[skip]
+    is_answered: bool,
 }
 
 #[events]
 impl Events for FurniInfo {
     fn room_entered(&mut self) {
-        (self.has_asked, self.is_known) = (false, false);
-        if Wired.can_edit() {
+        *self = Self { is_shown: self.is_shown, ..Self::default() };
+        if self.can_edit() {
             self.ask_variables_once();
         }
     }
 
     fn wired_variables(&mut self, _: &WiredVariables) {
         self.is_known = true;
+    }
+
+    fn wired_values(&mut self, values: &WiredValues) {
+        self.is_answered |= self.asked.is_some_and(|(id, _)| values.owner == WiredOwner::Furni(id));
     }
 }
 
@@ -37,10 +51,28 @@ impl FurniInfo {
         ui.toggle("Position and state of the furni", &mut self.is_shown);
     }
 
+    fn can_edit(&mut self) -> bool {
+        let can_edit = Wired.can_edit();
+        if can_edit != self.could_edit {
+            (self.could_edit, self.has_asked, self.asked) = (can_edit, false, None);
+        }
+        can_edit
+    }
+
     fn ask_variables_once(&mut self) {
         if !self.has_asked {
             self.has_asked = true;
             Wired.ask_variables();
+        }
+    }
+
+    /// Asks for the values of a furni when it is selected, and again when it draws something else.
+    fn ask_values_of(&mut self, furni: &Furni) {
+        let now = (furni.id, furni.state);
+        if self.asked != Some(now) {
+            self.is_answered &= self.asked.is_some_and(|(id, _)| id == furni.id);
+            self.asked = Some(now);
+            furni.ask_wired_values();
         }
     }
 }
@@ -49,26 +81,33 @@ impl FurniInfo {
 impl FurniInfo {
     #[panel(Panel::Furni, "BuildKit", if self.is_shown)]
     fn info(&mut self, ui: &mut Ui, furni: Furni) {
-        let can_edit = Wired.can_edit();
-        if can_edit {
-            self.ask_variables_once();
-        }
+        let can_edit = self.can_edit();
+        self.ask_variables_once();
+        self.ask_values_of(&furni);
         let variables = if can_edit { Wired.variables() } else { Vec::new() };
         let is_known = self.is_known || !can_edit || !variables.is_empty();
         ui.grid(2, |ui| {
             for part in Trait::ALL {
+                let is_read = part != Trait::State || state_of(&furni).is_some();
                 let variable = part.variable(&variables).filter(|_| can_edit);
-                ui.id((furni.id, part.label()), |ui| draw_trait(ui, &furni, part, (variable, is_known)));
+                let is_known = is_known && (is_read || self.is_answered || variable.is_none());
+                let variable = variable.filter(|_| is_read);
+                let is_written = ui.id((furni.id, part.label()), |ui| draw_trait(ui, &furni, part, (variable, is_known)));
+                if is_written && part == Trait::State {
+                    self.asked = None;
+                }
             }
         });
     }
 }
 
-fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (variable, is_known): (Option<&str>, bool)) {
+/// Draws a number, and says whether the player has just written another one.
+fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (variable, is_known): (Option<&str>, bool)) -> bool {
+    let mut is_written = false;
     ui.row(|ui| {
         ui.image(part.icon()).tip(part.label());
         match variable.zip(part.range()) {
-            Some((variable, range)) => draw_number(ui, furni, part, (variable, range)),
+            Some((variable, range)) => is_written = draw_number(ui, furni, part, (variable, range)),
             None if !is_known && let Some(range) = part.range() => {
                 ui.enabled(false, |ui| _ = ui.number("", &mut part.number(furni), range).decimals(part.decimals()).step(1.0).tip(part.label()));
             }
@@ -81,15 +120,16 @@ fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (variable, is_known): (Op
             None => _ = ui.text(part.text(furni)),
         }
     });
+    is_written
 }
 
-fn draw_number(ui: &mut Ui, furni: &Furni, part: Trait, (variable, range): (&str, RangeInclusive<f64>)) {
+fn draw_number(ui: &mut Ui, furni: &Furni, part: Trait, (variable, range): (&str, RangeInclusive<f64>)) -> bool {
     let mut number = part.number(furni);
     let field = ui.number("", &mut number, range).decimals(part.decimals()).step(part.step(furni));
-    let is_written = field.tip(part.label()).changed();
-    if is_written && let Some(value) = part.written(furni, number) {
-        furni.set_wired_value(variable, value);
-    }
+    let is_changed = field.tip(part.label()).changed();
+    let Some(value) = part.written(furni, number).filter(|_| is_changed) else { return false };
+    furni.set_wired_value(variable, value);
+    true
 }
 
 #[cfg(test)]

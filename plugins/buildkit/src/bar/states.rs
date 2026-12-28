@@ -57,9 +57,11 @@ impl States {
         let Some(variable) = Trait::State.variable(&known) else { return };
         self.wanting.retain_mut(|wanting| {
             let Some(furni) = Furniture.with_id(wanting.id) else { return false };
-            let Some(value) = Trait::State.written(&furni, f64::from(wanting.state)) else { return false };
+            if furni.state == wanting.state {
+                return false;
+            }
             if wanting.tries < MOST_TRIES {
-                furni.set_wired_value(variable, value);
+                furni.set_wired_value(variable, wanting.state);
             }
             wanting.tries += 1;
             wanting.tries < MOST_TRIES

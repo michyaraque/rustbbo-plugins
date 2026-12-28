@@ -28,6 +28,7 @@ fn everybody_sees_the_numbers_and_only_who_edits_the_wired_has_buttons() {
 fn a_number_is_written() {
     let (mut client, furni) = client(&["@position.x", "@position.y", "@state"]);
     client.room_is_mine();
+    client.wired_value(&furni, "@state", 5);
     let mut info = client.open_on(FurniInfo::INFO, &furni);
     assert_eq!((info.value("X"), info.value("Height")), ("3".into(), "1.50".into()));
     info.number("X", 9).number("Y", 400).number("Height", 2.25).number("Rotation", 0).number("State", 12);
@@ -49,6 +50,46 @@ fn what_cannot_be_changed_is_only_read() {
     let mut info = client.open_on(FurniInfo::INFO, &furni);
     assert!(info.shows("3") && info.shows("5") && info.shows(&furni.id.to_string()));
     assert_eq!(info.value("Rotation"), "2");
+}
+
+#[test]
+fn the_state_is_the_one_of_the_wired_and_not_what_the_furni_draws() {
+    let (mut client, furni) = client(&["@state"]);
+    client.room_is_mine();
+    client.happens(WiredVariables { variables: vec![variable("@state", Holder::Furni)] });
+    assert!(!client.open_on(FurniInfo::INFO, &furni).is_enabled("State"), "the hotel has not said it");
+    assert!(client.did(|| furni.ask_wired_values()));
+    client.wired_value(&furni, "@state", 0);
+    client.forget();
+    let mut info = client.open_on(FurniInfo::INFO, &furni);
+    assert_eq!((info.is_enabled("State"), info.value("State")), (true, "0".into()));
+    info.number("State", 5);
+    drop(info);
+    assert!(client.did(|| furni.set_wired_value("@state", 5)), "it draws the number five, and its state is another");
+    client.open_on(FurniInfo::INFO, &furni);
+    assert!(client.did(|| furni.ask_wired_values()), "it looks at how it ended");
+}
+
+#[test]
+fn it_asks_again_when_the_player_gets_rights() {
+    let (mut client, furni) = client(&["@state"]);
+    client.open_on(FurniInfo::INFO, &furni);
+    client.forget();
+    client.open_on(FurniInfo::INFO, &furni);
+    assert!(!client.did(|| furni.ask_wired_values()));
+    client.room_is_mine();
+    client.open_on(FurniInfo::INFO, &furni);
+    assert!(client.did(|| Wired.ask_variables()) && client.did(|| furni.ask_wired_values()));
+}
+
+#[test]
+fn a_furni_without_a_state_only_shows_what_it_draws() {
+    let (mut client, furni) = client(&["@state"]);
+    client.room_is_mine();
+    client.happens(WiredVariables { variables: vec![variable("@state", Holder::Furni)] });
+    client.open_on(FurniInfo::INFO, &furni);
+    client.happens(WiredValues { owner: (&furni).into(), values: Vec::new() });
+    assert!(client.open_on(FurniInfo::INFO, &furni).shows("5"));
 }
 
 #[test]

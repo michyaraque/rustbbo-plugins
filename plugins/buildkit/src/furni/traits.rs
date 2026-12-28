@@ -4,6 +4,7 @@ use plugins::prelude::*;
 
 const ROTATION: &str = "-122";
 const ALTITUDE: &str = "-123";
+const STATE: &str = "@state";
 const HUNDREDTHS: f32 = 100.0;
 const HIGHEST: i32 = 8_000;
 const DIRECTIONS: f64 = 8.0;
@@ -20,6 +21,12 @@ pub enum Trait {
     Rotation,
     State,
     Id,
+}
+
+/// The state the wired read and change, once the hotel has said it. It is not always the number of what the furni draws: a water, for
+/// one, draws how it joins the others around it.
+pub fn state_of(furni: &Furni) -> Option<i64> {
+    furni.wired_values().into_iter().find(|known| known.name == STATE).map(|known| known.value)
 }
 
 fn between_sides(furni: &Furni) -> f64 {
@@ -73,7 +80,7 @@ impl Trait {
             Self::Y => at(|tile| tile.y),
             Self::Height => format!("{:.2}", furni.height),
             Self::Rotation => (furni.direction as i32).to_string(),
-            Self::State => furni.state.to_string(),
+            Self::State => state_of(furni).unwrap_or_else(|| furni.state.into()).to_string(),
             Self::Id => furni.id.to_string(),
         }
     }
@@ -87,7 +94,7 @@ impl Trait {
             Self::Id => return None,
             Self::X => "@position.x",
             Self::Y => "@position.y",
-            Self::State => "@state",
+            Self::State => STATE,
         };
         let is_one = |variable: &&WiredVariable| variable.holder == Holder::Furni && variable.name == name;
         known.iter().find(is_one).map(|variable| variable.name.as_str())

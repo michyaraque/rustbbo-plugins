@@ -1,0 +1,70 @@
+[package]
+name = "message-logger"
+version = "1.1.0"
+edition = "2024"
+authors = ["Thauan"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "chat"
+name = { en = "Message Logger" }
+description = { en = "Logs the chat of the room and your whispers, sends them to Discord and lets you search them by day", es = "Registra el chat de la sala y tus susurros, los envía a Discord y te deja buscarlos por día", pt = "Registra o chat do quarto e os seus sussurros, envia para o Discord e deixa você buscar por dia" }
+
+[package.metadata.plugin.details]
+en = """
+Keeps what is said around you and your whispers, with three tabs:
+- Discord: a short guide to connect a channel through a webhook, or a bot of yours with a channel for each person you whisper with
+- Logs: search by words, by people, by kind and by room, and pick days in a calendar
+- Settings: what it keeps, where messages go, and the logs saved on this computer, with a button to clear them
+With a bot, what you write in Discord reaches the hotel: in the logs channel you speak, shout or whisper, and in the channel of a person you whisper to them. Only you, the owner of the bot, are heard.
+The webhook and the token of the bot are kept in the folder of the plugin on this computer, apart from its settings, and only go to Discord."""
+es = """
+Guarda lo que se dice a tu alrededor y tus susurros, con tres pestañas:
+- Discord: una guía corta para conectar un canal mediante un webhook, o un bot tuyo con un canal para cada persona a la que susurras
+- Registros: busca por palabras, personas, tipo y sala, y elige días en un calendario
+- Ajustes: qué guarda, adónde van los mensajes y los registros guardados en este ordenador, con un botón para borrarlos
+Con un bot, lo que escribes en Discord llega al hotel: en el canal de registros hablas, gritas o susurras, y en el canal de una persona le susurras. Solo se te oye a ti, el dueño del bot.
+El webhook y el token del bot se guardan en la carpeta del plugin en este ordenador, aparte de sus ajustes, y solo van a Discord."""
+pt = """
+Guarda o que é dito ao seu redor e os seus sussurros, com três abas:
+- Discord: um guia curto para conectar um canal por um webhook, ou um bot seu com um canal para cada pessoa com quem você sussurra
+- Registros: busque por palavras, pessoas, tipo e quarto, e escolha dias em um calendário
+- Configurações: o que guarda, para onde vão as mensagens e os registros salvos neste computador, com um botão para apagar
+Com um bot, o que você escreve no Discord chega ao hotel: no canal de registros você fala, grita ou sussurra, e no canal de uma pessoa você sussurra para ela. Só você, o dono do bot, é ouvido.
+O webhook e o token do bot ficam na pasta do plugin neste computador, separados das configurações dele, e só vão para o Discord."""
+
+[package.metadata.plugin.permissions]
+chat = { en = "To keep and send what is said in the room", es = "Para guardar y enviar lo que se dice en la sala", pt = "Para guardar e enviar o que é dito no quarto" }
+speak = { en = "To know who you whisper to, and to say what you write in Discord", es = "Para saber a quién susurras y decir lo que escribes en Discord", pt = "Para saber para quem você sussurra e dizer o que você escreve no Discord" }
+users = { en = "To keep who enters and leaves the room", es = "Para guardar quién entra y sale de la sala", pt = "Para guardar quem entra e sai do quarto" }
+automation = { en = "To read your Discord bot every few seconds, also while you are away", es = "Para leer tu bot de Discord cada pocos segundos, también cuando no estás", pt = "Para ler o seu bot do Discord a cada poucos segundos, também quando você não está" }
+
+[package.metadata.plugin.permissions.web]
+hosts = ["discord.com", "canary.discord.com", "ptb.discord.com", "discordapp.com"]
+methods = ["GET", "POST", "PUT", "DELETE"]
+headers = ["Authorization"]
+en = "To send the log to the webhook or the bot you choose"
+es = "Para enviar el registro al webhook o al bot que elijas"
+pt = "Para enviar o registro ao webhook ou ao bot que você escolher"
+does = { en = "Posts what is said around you in your Discord channel. With a bot, it makes a channel for each person you whisper with, reads what you write there and deletes it once it reaches the hotel", es = "Publica lo que se dice a tu alrededor en tu canal de Discord. Con un bot, crea un canal para cada persona a la que susurras, lee lo que escribes ahí y lo borra cuando llega al hotel", pt = "Publica o que é dito ao seu redor no seu canal do Discord. Com um bot, cria um canal para cada pessoa com quem você sussurra, lê o que você escreve lá e apaga quando chega ao hotel" }
+
+[package.metadata.plugin.news]
+"1.0.0" = { en = "First version: Discord through a webhook with a setup guide, logs by day with a calendar and a rich search, and where messages go.", es = "Primera versión: Discord mediante un webhook con una guía, registros por día con calendario y búsqueda completa, y adónde van los mensajes.", pt = "Primeira versão: Discord por um webhook com um guia, registros por dia com calendário e busca completa, e para onde vão as mensagens." }
+"1.1.0" = { en = "A Discord bot of yours: a channel for each person you whisper with, and what you write there reaches the hotel. The webhook and the token are kept in the folder of the plugin, apart from its settings. The logs open at the newest line and follow the new ones, with simpler filters.", es = "Un bot de Discord tuyo: un canal para cada persona a la que susurras, y lo que escribes ahí llega al hotel. El webhook y el token se guardan en la carpeta del plugin, aparte de sus ajustes. Los registros se abren en la última línea y siguen las nuevas, con filtros más simples.", pt = "Um bot do Discord seu: um canal para cada pessoa com quem você sussurra, e o que você escreve lá chega ao hotel. O webhook e o token ficam na pasta do plugin, separados das configurações. Os registros abrem na linha mais nova e seguem as novas, com filtros mais simples." }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -53,16 +53,19 @@ and paste the token. Then:
   their topic (`target:<person>`) after a restart. Channels made by version 1.1 are not hidden: delete them in Discord and
   they are made again, hidden.
 - Discord to the hotel: in the logs channel a line speaks in the room, `:shout text` shouts and `:w name text` whispers; in
-  the channel of a person every line is whispered to them. The line is then deleted in Discord, since the log shows it. Only the
-  owner of the bot, or the admins and developers of its team, are heard: anybody else in the server is ignored. With Only Logs
-  or Nowhere the bot is stopped, and nothing written in Discord reaches the hotel.
-- The channels with a whisper in the last ten minutes are read every 2 seconds, the logs channel every 30, the others never.
+  the channel of a person every line is whispered to them. Once the line reaches the hotel it is deleted in Discord, since the log
+  shows it; one that cannot, out of a room or to somebody who is not there, stays with a ❌. Only the owner of the bot, or the
+  admins and developers of its team, are heard: anybody else in the server is ignored. With Only Logs or Nowhere the bot is
+  stopped, and nothing written in Discord reaches the hotel.
+- A channel with a whisper or a line written in it in the last ten minutes is read every 2 seconds for the first minute and
+  every 10 after that. Otherwise the logs channel is read every 30 seconds and the others never.
   A channel that wakes up starts from its newest message, so what was written there while it slept is not said. This needs
   the permission `automation`, whose reason tells the player that the avatar speaks by itself and how to stop it.
 
 Lines go in groups every 2.5 seconds, up to 10 with the face of each avatar, or about 60 joined as text when more wait. When
-Discord asks to wait, the plugin waits what it says, up to a minute. A webhook kept in the settings by version 1.0 moves to
-`avatars.json` the first time the plugin starts.
+Discord asks to wait, the plugin waits what it says, up to a minute. A request of the bot that gets no answer or a server error
+goes again up to 3 more times, after 2, 4 and 8 seconds. A webhook kept in the settings by version 1.0 moves to `avatars.json`
+the first time the plugin starts.
 
 ## Where messages go
 
@@ -73,8 +76,9 @@ the Logs tab says how many lines are kept and whether Discord is connected.
 
 Each avatar has its own settings: what it keeps, where its messages go and its Discord, webhook or bot. They are kept in
 `avatars.json` in the plugin's folder. An avatar seen for the first time keeps and sends like the one played before, but has
-no Discord until you set one, or press Use the Discord of in the Discord tab to share another avatar's. Use one client for each
-plugins folder: two clients on the same folder write over each other's settings and logs.
+no Discord until you set one, or press Use the Discord of in the Discord tab to share another avatar's. The same name in two
+hotels is two avatars. When another avatar logs in, the lines still waiting go to the Discord of the one before. Use one client
+for each plugins folder: two clients on the same folder write over each other's settings and logs.
 
 - What it keeps: chat, shouts, whispers, bots and pets, who enters and leaves.
 - **Save the logs when the client closes**: they are written to the plugin's folder (`message-logger.data`, beside the plugin in

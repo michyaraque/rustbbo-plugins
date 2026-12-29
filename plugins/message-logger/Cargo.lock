@@ -37,15 +37,15 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "message-logger"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "plugins",
 ]
 
 [[package]]
 name = "plugin_macros"
-version = "1.5.1"
-source = "git+https://github.com/michyaraque/rustbbo#d552912289fa602baf84d1b655d5ff57c7df5d18"
+version = "1.6.0"
+source = "git+https://github.com/michyaraque/rustbbo#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -54,8 +54,8 @@ dependencies = [
 
 [[package]]
 name = "plugins"
-version = "1.5.1"
-source = "git+https://github.com/michyaraque/rustbbo#d552912289fa602baf84d1b655d5ff57c7df5d18"
+version = "1.6.0"
+source = "git+https://github.com/michyaraque/rustbbo#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
 dependencies = [
  "plugin_macros",
  "postcard",

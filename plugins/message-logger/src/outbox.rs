@@ -9,6 +9,7 @@ pub const MOST_WAITING: usize = 2_000;
 pub const PAUSE_BETWEEN_SENDS_MS: u64 = 2_500;
 pub const FIRST_RETRY_MS: u64 = 5_000;
 pub const TAG: &str = "outbox";
+pub const PARTING_TAG: &str = "outbox of the avatar before";
 const LONGEST_RETRY_MS: u64 = 60_000;
 const LONGEST_ANSWER_WAIT_MS: u64 = 45_000;
 const MOST_FAILED_TRIES: u32 = 5;
@@ -77,8 +78,8 @@ impl Outbox {
         self.waiting.is_empty() && self.sending.is_none()
     }
 
-    pub fn is_waiting_for(&self, reply: &WebReply) -> bool {
-        self.sending.is_some() && reply.tag == TAG
+    pub fn is_waiting_for(&self, reply: &WebReply, tag: &str) -> bool {
+        self.sending.is_some() && reply.tag == tag
     }
 
     pub fn stop_waiting_for_silence(&mut self, now: u64) -> Option<Outcome> {

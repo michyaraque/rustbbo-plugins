@@ -23,7 +23,7 @@ use crate::discord::{Bot, Keys, Order, Stage};
 use crate::entry::{Entry, Kind};
 use crate::journal::Journal;
 use crate::message::{Message, NoMentions, one_embed_each};
-use crate::outbox::{Outbox, Outcome, TAG, has_test};
+use crate::outbox::{Outbox, Outcome, PARTING_TAG, TAG, has_test};
 use crate::tabs::discord::Step;
 use crate::tabs::logs::LogsView;
 use crate::time::LocalTime;
@@ -78,6 +78,12 @@ enum Check {
     Failed(String),
 }
 
+struct Parting {
+    outbox: Outbox,
+    webhook: String,
+    logs: Option<(String, String)>,
+}
+
 #[plugin]
 struct MessageLogger {
     route: Route,
@@ -110,6 +116,8 @@ struct MessageLogger {
     #[skip]
     playing: String,
     #[skip]
+    playing_hotel: String,
+    #[skip]
     typed_avatar: String,
     #[skip]
     keys: Keys,
@@ -117,6 +125,8 @@ struct MessageLogger {
     typed: String,
     #[skip]
     outbox: Outbox,
+    #[skip]
+    parting: Option<Parting>,
     #[skip]
     bot: Bot,
     #[skip]
@@ -147,6 +157,10 @@ struct MessageLogger {
 
 fn now_ms() -> u64 {
     Clock.open_for().as_millis() as u64
+}
+
+fn hotel_code() -> String {
+    api::hotel_code(Hotel.name()).to_owned()
 }
 
 fn my_name() -> String {
@@ -245,9 +259,15 @@ impl Events for MessageLogger {
     }
 
     fn web_reply(&mut self, reply: &WebReply) {
-        if self.outbox.is_waiting_for(reply) {
+        let parting =
+            self.parting.as_mut().filter(|parting| [PARTING_TAG, TAG].iter().any(|tag| parting.outbox.is_waiting_for(reply, tag)));
+        if self.outbox.is_waiting_for(reply, TAG) {
             let outcome = self.outbox.answered(now_ms(), reply);
             self.answered(outcome);
+        } else if let Some(parting) = parting {
+            if let Outcome::Rejected { .. } = parting.outbox.answered(now_ms(), reply) {
+                self.parting = None;
+            }
         } else if discord::is_ours(reply) {
             let orders = self.bot.heard(reply, now_ms());
             self.obey(orders);
@@ -270,6 +290,7 @@ impl MessageLogger {
     fn mine(&self) -> Avatar {
         Avatar {
             name: self.playing.clone(),
+            hotel: self.playing_hotel.clone(),
             route: self.route,
             logs_chat: self.logs_chat,
             logs_shouts: self.logs_shouts,
@@ -300,20 +321,20 @@ impl MessageLogger {
     }
 
     fn follow_me(&mut self) {
-        let me = my_name();
-        if me.is_empty() || avatars::is_named(&me, &self.playing) {
+        let (me, hotel) = (my_name(), hotel_code());
+        if me.is_empty() || (avatars::is_named(&me, &self.playing) && hotel == self.playing_hotel) {
             return;
         }
+        self.part();
         self.avatars = avatars::load();
-        match avatars::find(&self.avatars, &me).cloned() {
+        match avatars::find(&self.avatars, &me, &hotel).cloned() {
             Some(avatar) => self.wear(avatar),
             None if self.avatars.is_empty() => (self.category, self.logs_channel) = (String::new(), String::new()),
             None => self.forget_discord(),
         }
-        self.playing = me;
+        (self.playing, self.playing_hotel) = (me, hotel);
         self.save_mine();
         Keys::default().save();
-        self.outbox.clear();
         self.problem = None;
         self.check = Check::NotYet;
         self.bot.stop();
@@ -350,8 +371,8 @@ impl MessageLogger {
         self.avatars = avatars;
     }
 
-    fn take_the_discord_of(&mut self, name: &str) {
-        let Some(other) = avatars::find(&self.avatars, name).cloned() else { return };
+    fn take_the_discord_of(&mut self, at: usize) {
+        let Some(other) = self.avatars.get(at).cloned() else { return };
         self.method = other.method;
         (self.guild, self.guild_name) = (other.guild, other.guild_name);
         self.keys = Keys { webhook: other.webhook, token: other.token };
@@ -410,7 +431,36 @@ impl MessageLogger {
     }
 
     fn has_work(&self) -> bool {
-        !self.outbox.is_idle() || self.journal.is_dirty()
+        !self.outbox.is_idle() || self.journal.is_dirty() || self.parting.is_some()
+    }
+
+    fn part(&mut self) {
+        let outbox = std::mem::take(&mut self.outbox);
+        if outbox.is_idle() || !self.reaches_discord() {
+            return;
+        }
+        let logs =
+            self.bot.logs_channel().filter(|_| self.method == Method::Bot).map(|channel| (channel.to_owned(), self.keys.token.clone()));
+        self.parting = Some(Parting { outbox, webhook: self.keys.webhook.clone(), logs });
+    }
+
+    fn send_parting(&mut self, now: u64) {
+        let imager = self.imager();
+        let Some(parting) = self.parting.as_mut() else { return };
+        _ = parting.outbox.stop_waiting_for_silence(now);
+        if parting.outbox.is_idle() {
+            self.parting = None;
+            return;
+        }
+        if !parting.outbox.is_ready(now) {
+            return;
+        }
+        let message = parting.outbox.send(now, &imager);
+        let request = match &parting.logs {
+            Some((channel, token)) => api::signed(api::post(channel, &message), token),
+            None => api::to_webhook(&parting.webhook, &message),
+        };
+        Web.request(&request.tag(PARTING_TAG));
     }
 
     fn keep_ticking(&mut self) {
@@ -427,6 +477,7 @@ impl MessageLogger {
         if let Some(outcome) = self.outbox.stop_waiting_for_silence(now) {
             self.answered(outcome);
         }
+        self.send_parting(now);
         self.send_next(now);
         if now >= self.entries_saved_at + SAVE_ENTRIES_EVERY_MS {
             self.journal.save_entries();
@@ -446,7 +497,7 @@ impl MessageLogger {
             self.outbox.clear();
             return;
         }
-        if !self.outbox.is_ready(now) {
+        if self.parting.is_some() || !self.outbox.is_ready(now) {
             return;
         }
         let message = self.outbox.send(now, &self.imager());
@@ -556,13 +607,23 @@ impl MessageLogger {
     }
 
     fn obey(&mut self, orders: Vec<Order>) {
-        let speaks = self.route.reaches_discord();
+        let speaks = self.route.reaches_discord() && Room.info().is_some();
+        let is_here = |name: &str| Users.all().iter().any(|user| user.name.eq_ignore_ascii_case(name));
         for order in orders {
             match order {
-                Order::Say(text) if speaks => Chat.say(text),
-                Order::Shout(text) if speaks => Chat.shout(text),
-                Order::Whisper { to, text } if speaks => Chat.whisper(to, text),
-                Order::Say(_) | Order::Shout(_) | Order::Whisper { .. } => {}
+                Order::Say(text) if speaks => {
+                    Chat.say(text);
+                    self.bot.delivered(true, now_ms());
+                }
+                Order::Shout(text) if speaks => {
+                    Chat.shout(text);
+                    self.bot.delivered(true, now_ms());
+                }
+                Order::Whisper { to, text } if speaks && is_here(&to) => {
+                    Chat.whisper(to, text);
+                    self.bot.delivered(true, now_ms());
+                }
+                Order::Say(_) | Order::Shout(_) | Order::Whisper { .. } => self.bot.delivered(false, now_ms()),
                 Order::Saved => {
                     let place = self.bot.place.clone();
                     (self.guild, self.guild_name, self.category, self.logs_channel) =

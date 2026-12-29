@@ -40,10 +40,11 @@ impl MessageLogger {
         let before = self.avatars.clone();
         let (mut raised, mut forgotten) = (None, None);
         for (at, avatar) in self.avatars.iter_mut().enumerate() {
-            let is_me = avatars::is_named(&avatar.name, &self.playing);
-            let name = if is_me { format!("{} ({})", avatar.name, Hotel.translate("playing now")) } else { avatar.name.clone() };
+            let is_me = avatar.is(&self.playing, &self.playing_hotel);
+            let shown = avatars::shown(avatar, &self.playing_hotel);
+            let name = if is_me { format!("{shown} ({})", Hotel.translate("playing now")) } else { shown };
             let route = if is_me { &mut self.route } else { &mut avatar.route };
-            ui.id(avatar.name.to_lowercase(), |ui| {
+            ui.id((avatar.name.to_lowercase(), avatar.hotel.clone()), |ui| {
                 ui.row(|ui| {
                     ui.text(name).bold();
                     ui.choice("Where messages go", route);

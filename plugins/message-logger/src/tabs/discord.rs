@@ -150,18 +150,19 @@ impl MessageLogger {
     }
 
     fn draw_method(&mut self, ui: &mut Ui) {
-        let others: Vec<String> = self
+        let others: Vec<(usize, String)> = self
             .avatars
             .iter()
-            .filter(|avatar| !avatars::is_named(&avatar.name, &self.playing) && avatar.method != Method::Nothing)
-            .map(|avatar| avatar.name.clone())
+            .enumerate()
+            .filter(|(_, avatar)| !avatar.is(&self.playing, &self.playing_hotel) && avatar.method != Method::Nothing)
+            .map(|(at, avatar)| (at, avatars::shown(avatar, &self.playing_hotel)))
             .collect();
         if !others.is_empty() {
             ui.group("Like another avatar", |ui| {
                 ui.text("Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.").small();
-                for name in &others {
-                    if ui.id(name, |ui| ui.button(format!("{} {name}", Hotel.translate("Use the Discord of")))).clicked() {
-                        self.take_the_discord_of(name);
+                for (at, name) in &others {
+                    if ui.id(at, |ui| ui.button(format!("{} {name}", Hotel.translate("Use the Discord of")))).clicked() {
+                        self.take_the_discord_of(*at);
                     }
                 }
             });

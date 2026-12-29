@@ -9,6 +9,7 @@ const FILE: &str = "avatars.json";
 #[derive(Eq)]
 pub struct Avatar {
     pub name: String,
+    pub hotel: String,
     pub route: Route,
     #[default(true)]
     pub logs_chat: bool,
@@ -40,12 +41,22 @@ pub fn save(avatars: &[Avatar]) {
     Storage.save(FILE, avatars);
 }
 
-pub fn find<'a>(avatars: &'a [Avatar], name: &str) -> Option<&'a Avatar> {
-    avatars.iter().find(|avatar| is_named(&avatar.name, name))
+impl Avatar {
+    pub fn is(&self, name: &str, hotel: &str) -> bool {
+        is_named(&self.name, name) && (self.hotel.is_empty() || self.hotel == hotel)
+    }
+}
+
+pub fn shown(avatar: &Avatar, hotel: &str) -> String {
+    if avatar.hotel.is_empty() || avatar.hotel == hotel { avatar.name.clone() } else { format!("{} ({})", avatar.name, avatar.hotel) }
+}
+
+pub fn find<'a>(avatars: &'a [Avatar], name: &str, hotel: &str) -> Option<&'a Avatar> {
+    avatars.iter().find(|avatar| avatar.is(name, hotel))
 }
 
 pub fn put(avatars: &mut Vec<Avatar>, avatar: Avatar) {
-    match avatars.iter_mut().find(|known| is_named(&known.name, &avatar.name)) {
+    match avatars.iter_mut().find(|known| known.is(&avatar.name, &avatar.hotel)) {
         Some(known) => *known = avatar,
         None => avatars.push(avatar),
     }
@@ -53,7 +64,7 @@ pub fn put(avatars: &mut Vec<Avatar>, avatar: Avatar) {
 
 pub fn add(avatars: &mut Vec<Avatar>, typed: &str, like: &Avatar) -> bool {
     let name = typed.trim();
-    let is_new = !name.is_empty() && find(avatars, name).is_none();
+    let is_new = !name.is_empty() && find(avatars, name, &like.hotel).is_none();
     if is_new {
         avatars.push(Avatar { name: name.to_owned(), category: String::new(), logs_channel: String::new(), ..like.clone() });
     }
@@ -103,7 +114,7 @@ pub fn sends(avatars: &[Avatar], me: &Avatar, in_the_room: &[String], entry: &En
     if entry.kind == Kind::Test {
         return true;
     }
-    let Some(at) = avatars.iter().position(|avatar| is_named(&avatar.name, &me.name)) else { return true };
+    let Some(at) = avatars.iter().position(|avatar| avatar.is(&me.name, &me.hotel)) else { return true };
     let shares =
         |other: &&Avatar| other.route.reaches_discord() && other.keeps(entry.kind) && place(other).is_some() && place(other) == place(me);
     let first: Vec<&str> = avatars[..at].iter().filter(shares).map(|avatar| avatar.name.as_str()).collect();

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use plugins::prelude::*;
 
@@ -8,6 +8,8 @@ use crate::message::Message;
 
 const ACTIVE_FOR_MS: u64 = 10 * 60 * 1_000;
 const ACTIVE_EVERY_MS: u64 = 2_000;
+const LIVELY_FOR_MS: u64 = 60_000;
+const CALM_EVERY_MS: u64 = 10_000;
 const LOGS_EVERY_MS: u64 = 30_000;
 const LONGEST_LINE: usize = 100;
 const MOST_IN_CATEGORY: usize = 50;
@@ -75,10 +77,18 @@ impl Watch {
         !self.is_reading && now >= self.next_at && (is_active || is_logs)
     }
 
+    fn every(&self, now: u64, is_logs: bool) -> u64 {
+        let since = (now + ACTIVE_FOR_MS).saturating_sub(self.active_until);
+        match (now < self.active_until, is_logs) {
+            (true, _) if since < LIVELY_FOR_MS => ACTIVE_EVERY_MS,
+            (true, _) | (false, false) => CALM_EVERY_MS,
+            (false, true) => LOGS_EVERY_MS,
+        }
+    }
+
     fn read(&mut self, now: u64, is_logs: bool) -> Job {
         self.is_reading = true;
-        let every = if now < self.active_until || !is_logs { ACTIVE_EVERY_MS } else { LOGS_EVERY_MS };
-        self.next_at = now + every;
+        self.next_at = now + self.every(now, is_logs);
         match &self.after {
             Some(_) => Job::Read(self.id.clone()),
             None => Job::Latest(self.id.clone()),
@@ -118,6 +128,7 @@ pub struct Bot {
     homeless: Vec<String>,
     people: BTreeMap<String, (String, Watch)>,
     waiting: BTreeMap<String, Vec<Message>>,
+    told: VecDeque<(String, String)>,
     pub problem: Option<String>,
     pub sent: usize,
 }
@@ -165,6 +176,16 @@ impl Bot {
     fn private(&self) -> Vec<Overwrite> {
         let owners = self.application.as_ref().map(Application::owners).filter(|_| !self.without_owners).unwrap_or_default();
         api::private(&self.place.guild, &self.bot_id, &owners)
+    }
+
+    pub fn delivered(&mut self, is_delivered: bool, now: u64) {
+        let Some((channel, message)) = self.told.pop_front() else { return };
+        if is_delivered {
+            self.push(Job::Remove { channel: channel.clone(), message: message.clone() }, api::remove(&channel, &message));
+        } else {
+            self.push(Job::React { channel: channel.clone(), message: message.clone() }, api::react(&channel, &message, api::UNSENT));
+        }
+        self.rest.send(now, &self.token);
     }
 
     pub fn logs_lost(&mut self) {
@@ -423,7 +444,7 @@ impl Bot {
                 }
             }
             Job::Remove { channel, message } if code == 403 => {
-                self.push(Job::React { channel: channel.clone(), message: message.clone() }, api::react(&channel, &message))
+                self.push(Job::React { channel: channel.clone(), message: message.clone() }, api::react(&channel, &message, api::SENT))
             }
             Job::Post(_) | Job::Remove { .. } | Job::React { .. } => {}
         }
@@ -543,7 +564,7 @@ impl Bot {
             };
             if let Some(order) = order {
                 orders.push(order);
-                self.push(Job::Remove { channel: channel.to_owned(), message: message.id.clone() }, api::remove(channel, &message.id));
+                self.told.push_back((channel.to_owned(), message.id.clone()));
             }
         }
         orders
@@ -603,6 +624,14 @@ mod tests {
         assert_eq!(bot.people["pip"].1.after, None, "asleep, it starts again from the newest message");
     }
 
+    #[test]
+    fn a_quiet_conversation_is_read_less_often() {
+        let mut watch = Watch::new("200", None);
+        watch.active_until = ACTIVE_FOR_MS;
+        assert_eq!(watch.every(0, false), ACTIVE_EVERY_MS, "right after a whisper");
+        assert_eq!(watch.every(LIVELY_FOR_MS, false), CALM_EVERY_MS, "after the first minute");
+        assert_eq!(watch.every(ACTIVE_FOR_MS, true), LOGS_EVERY_MS, "a logs channel nobody wrote in for a while");
+    }
     #[test]
     fn a_full_category_opens_another_for_the_next_people() {
         let mut bot = ready();

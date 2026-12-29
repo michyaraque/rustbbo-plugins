@@ -192,8 +192,11 @@ pub fn remove(channel: &str, message: &str) -> Request {
     with_bot(Request::delete(format!("{API}/channels/{channel}/messages/{message}")).header("X-Audit-Log-Reason", "Sent to the hotel"))
 }
 
-pub fn react(channel: &str, message: &str) -> Request {
-    with_bot(Request::put(format!("{API}/channels/{channel}/messages/{message}/reactions/%E2%9C%85/@me")))
+pub const SENT: &str = "%E2%9C%85";
+pub const UNSENT: &str = "%E2%9D%8C";
+
+pub fn react(channel: &str, message: &str, emoji: &str) -> Request {
+    with_bot(Request::put(format!("{API}/channels/{channel}/messages/{message}/reactions/{emoji}/@me")))
 }
 
 pub fn to_webhook(address: &str, message: &Message) -> Request {

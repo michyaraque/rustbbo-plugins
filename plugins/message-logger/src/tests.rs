@@ -383,16 +383,20 @@ fn a_wrong_token_is_told_asked_for_again_and_forgotten() {
 fn a_bot_that_did_not_reach_discord_connects_again_with_its_saved_token() {
     let mut client = Client::with(MessageLogger { method: Method::Bot, has_seen_discord: true, ..MessageLogger::default() });
     with_token(&mut client, TOKEN);
-    client.page_replies_json(&format!("{API}/oauth2/applications/@me"), 503, "{}");
+    for _ in 0..4 {
+        client.page_replies_json(&format!("{API}/oauth2/applications/@me"), 503, "{}");
+        client.wait(Duration::from_secs(20));
+    }
+    assert_eq!(asked(&client, &format!("{API}/oauth2/applications/@me")), 4, "it tries again a few times by itself");
     let mut window = client.open(MessageLogger::PANEL);
     window.tab("Discord");
     assert!(window.shows("A token is saved") && window.is_enabled("Connect the bot"));
     window.write("Token of the bot", "two words");
     assert!(window.shows("This is not a token") && !window.is_enabled("Connect the bot"));
     window.write("Token of the bot", "").click("Connect the bot");
-    assert_eq!(asked(&client, &format!("{API}/oauth2/applications/@me")), 2);
+    assert_eq!(asked(&client, &format!("{API}/oauth2/applications/@me")), 5);
     let signed = format!(r#"("Authorization", "Bot {TOKEN}")"#);
-    assert_eq!(client.done().iter().filter(|done| done.contains(&signed)).count(), 2, "{:?}", client.done());
+    assert_eq!(client.done().iter().filter(|done| done.contains(&signed)).count(), 5, "{:?}", client.done());
 }
 
 #[test]
@@ -435,6 +439,7 @@ fn a_disconnected_bot_forgets_its_token() {
 #[test]
 fn a_whisper_gets_its_own_channel_and_the_answer_in_discord_reaches_the_hotel() {
     let mut server = Server::connected();
+    server.client.is_here("Pip");
     server.client.whispers("Pip", "hey you");
     server.client.wait(Duration::from_secs(2));
     let made = bodies_tagged(&server.client, "bot:", &format!("{API}/guilds/9/channels"));
@@ -453,8 +458,24 @@ fn a_whisper_gets_its_own_channel_and_the_answer_in_discord_reaches_the_hotel() 
 }
 
 #[test]
+fn an_answer_that_cannot_reach_the_hotel_stays_in_discord_with_a_cross() {
+    let mut server = Server::connected();
+    server.client.is_here("Pip");
+    server.client.whispers("Pip", "hey you");
+    server.client.wait(Duration::from_secs(2));
+    server.reply("/guilds/9/channels", r#"{"id": "200", "type": 0, "name": "me-pip-us", "parent_id": "100", "topic": "target:Pip"}"#);
+    server.reply("/channels/200/messages", r#"{"id": "201"}"#);
+    server.client.leaves("Pip");
+    server.client.wait(Duration::from_secs(2));
+    server.reply("/channels/200/messages", &format!(r#"[{{"id": "300", "author": {{"id": "{OWNER}"}}, "content": "still there?"}}]"#));
+    assert!(!server.client.did(|| Chat.whisper("Pip", "still there?")));
+    assert_eq!(asked(&server.client, &format!("{API}/channels/200/messages/300")), 0, "it is not removed");
+    assert_eq!(asked(&server.client, &format!("{API}/channels/200/messages/300/reactions/%E2%9D%8C/@me")), 1, "{:?}", server.client.done());
+}
+#[test]
 fn the_logs_channel_speaks_shouts_and_whispers_in_the_room() {
     let mut server = Server::connected();
+    server.client.is_here("Bob");
     server.client.wait(Duration::from_secs(31));
     let said = format!(
         r#"[{{"id": "500", "author": {{"id": "{OWNER}"}}, "content": "hello room"}}, {{"id": "501", "author": {{"id": "{OWNER}"}}, "content": ":shout HEY"}}, {{"id": "502", "author": {{"id": "{OWNER}"}}, "content": ":w Bob psst"}}, {{"id": "503", "author": {{"id": "1", "bot": true}}, "content": "from a bot"}}]"#
@@ -606,6 +627,38 @@ fn each_avatar_keeps_its_own_settings_and_discord() {
     assert_eq!(client.plugin().route, Route::Both, "it comes back as the avatar playing now");
 }
 
+#[test]
+fn the_same_name_in_another_hotel_is_another_avatar() {
+    let mut client = with_webhook(connected());
+    let in_hotel = |client: &mut Client<MessageLogger>, hotel: HotelName| {
+        client.when(|| Hotel.name(), Some(hotel));
+        client.wait(Duration::from_millis(300));
+    };
+    client.open(MessageLogger::PANEL).tab("Settings").pick("Where messages go", "Only Logs");
+    in_hotel(&mut client, HotelName::ComBr);
+    assert_eq!(client.plugin().keys.webhook, "", "the one in Brazil has no Discord yet");
+    client.open(MessageLogger::PANEL).tab("Settings").row("Me (playing now)").pick("Where messages go", "Nowhere");
+    in_hotel(&mut client, HotelName::Com);
+    assert_eq!((client.plugin().route, client.plugin().keys.webhook.as_str()), (Route::OnlyLogs, HOOK));
+    in_hotel(&mut client, HotelName::ComBr);
+    assert_eq!(client.plugin().route, Route::Nowhere);
+    assert_eq!(client.plugin().avatars.len(), 2, "{:?}", client.plugin().avatars);
+}
+
+#[test]
+fn lines_still_waiting_go_with_the_avatar_before_when_another_logs_in() {
+    let mut client = with_webhook(connected());
+    client.says("Pip", "first");
+    client.wait(Duration::from_secs(1));
+    client.says("Pip", "second");
+    client.when(|| Me.about(), Some(Myself { name: "Ann".to_owned(), ..Myself::default() }));
+    client.wait(Duration::from_millis(300));
+    client.page_replies_json(HOOK, 204, "");
+    client.says("Pip", "said to Ann");
+    client.wait(Duration::from_secs(5));
+    assert!(bodies_tagged(&client, outbox::PARTING_TAG, HOOK).concat().contains("second"), "{:?}", client.done());
+    assert!(!posts(&client).concat().contains("said to Ann"), "Ann has no Discord yet");
+}
 #[test]
 fn the_list_grows_upward_through_every_line_and_comes_back_to_the_newest() {
     let mut client = Client::with(only_logs());

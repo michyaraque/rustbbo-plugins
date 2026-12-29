@@ -69,18 +69,53 @@ fn place(avatar: &Avatar) -> Option<&str> {
     Some(place.as_str()).filter(|place| !place.is_empty())
 }
 
+impl Avatar {
+    fn keeps(&self, kind: Kind) -> bool {
+        match kind {
+            Kind::Say => self.logs_chat,
+            Kind::Shout => self.logs_shouts,
+            Kind::Whisper => self.logs_whispers,
+            Kind::Bot | Kind::Pet => self.logs_bots,
+            Kind::Arrived | Kind::Left => self.logs_arrivals,
+            Kind::Test => true,
+        }
+    }
+}
+
+pub fn forget_keys(avatars: &mut [Avatar], token: &str, webhook: &str) {
+    for avatar in avatars {
+        if !token.is_empty() && avatar.token == token {
+            avatar.token.clear();
+            if avatar.method == Method::Bot {
+                avatar.method = Method::Nothing;
+            }
+        }
+        if !webhook.is_empty() && avatar.webhook == webhook {
+            avatar.webhook.clear();
+            if avatar.method == Method::Webhook {
+                avatar.method = Method::Nothing;
+            }
+        }
+    }
+}
+
 pub fn sends(avatars: &[Avatar], me: &Avatar, in_the_room: &[String], entry: &Entry) -> bool {
     if entry.kind == Kind::Test {
         return true;
     }
     let Some(at) = avatars.iter().position(|avatar| is_named(&avatar.name, &me.name)) else { return true };
-    let shares = |other: &&Avatar| other.route.reaches_discord() && place(other).is_some() && place(other) == place(me);
+    let shares =
+        |other: &&Avatar| other.route.reaches_discord() && other.keeps(entry.kind) && place(other).is_some() && place(other) == place(me);
     let first: Vec<&str> = avatars[..at].iter().filter(shares).map(|avatar| avatar.name.as_str()).collect();
     let is_first = |name: &str| first.iter().any(|known| is_named(known, name));
     if !in_the_room.iter().any(|name| is_first(name)) {
         return true;
     }
-    entry.kind == Kind::Whisper && !is_first(&entry.who) && !is_first(&entry.to)
+    match entry.kind {
+        Kind::Arrived | Kind::Left => is_first(&entry.who),
+        Kind::Whisper => !is_first(&entry.who) && !is_first(&entry.to),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -130,6 +165,11 @@ mod tests {
         assert!(sends(&avatars, &avatars[1], &here, &said), "another webhook is another channel");
         avatars[0] = Avatar { route: Route::Nowhere, ..named("Pip") };
         assert!(sends(&avatars, &avatars[1], &here, &said), "an avatar that is off does not count as the first");
+        avatars[0] = Avatar { logs_chat: false, ..named("Pip") };
+        assert!(sends(&avatars, &avatars[1], &here, &said), "the first does not keep the chat, so it does not send it");
+        let arrived = Entry::new(0, Kind::Arrived, "Pip", "entered the room");
+        assert!(sends(&avatars, &avatars[1], &here, &arrived), "the first never logs itself coming in");
+        assert!(!sends(&avatars, &avatars[1], &here, &Entry::new(0, Kind::Arrived, "Kim", "entered the room")));
         avatars[0] = Avatar { method: Method::Bot, guild: "1".to_owned(), ..named("Pip") };
         avatars[1] = Avatar { method: Method::Bot, guild: "1".to_owned(), ..named("Ann") };
         assert!(!sends(&avatars, &avatars[1], &here, &said), "a bot in the same server");

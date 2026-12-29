@@ -9,9 +9,16 @@ pub const CATEGORY_NAME: &str = "Message Logger";
 pub const TEXT: u8 = 0;
 pub const CATEGORY: u8 = 4;
 const PERMISSIONS: u64 = (1 << 4) | (1 << 6) | (1 << 10) | (1 << 11) | (1 << 13) | (1 << 14) | (1 << 16);
-const AGENT: &str = "DiscordBot (https://github.com/michyaraque/rustbbo-plugins, 1.1)";
+const AGENT: &str = concat!("DiscordBot (https://github.com/michyaraque/rustbbo-plugins, ", env!("CARGO_PKG_VERSION"), ")");
 const LONGEST_CHANNEL_NAME: usize = 100;
 const TARGET: &str = "target:";
+const VIEW_CHANNEL: u64 = 1 << 10;
+const OWNER_ALLOWS: u64 = VIEW_CHANNEL | (1 << 11) | (1 << 16);
+const BOT_ALLOWS: u64 = (1 << 6) | VIEW_CHANNEL | (1 << 11) | (1 << 13) | (1 << 14) | (1 << 16);
+const ROLE: u8 = 0;
+const MEMBER: u8 = 1;
+const ACCEPTED: u8 = 2;
+const TRUSTED_ROLES: [&str; 2] = ["admin", "developer"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(crate = "plugins::serde", default)]
@@ -24,6 +31,8 @@ pub struct User {
 #[serde(crate = "plugins::serde", default)]
 pub struct Member {
     pub user: User,
+    pub membership_state: u8,
+    pub role: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -43,8 +52,9 @@ pub struct Application {
 
 impl Application {
     pub fn owners(&self) -> Vec<String> {
-        let team = self.team.iter().flat_map(|team| team.members.iter().map(|member| member.user.id.clone()));
-        std::iter::once(self.owner.id.clone()).chain(team).filter(|id| !id.is_empty()).collect()
+        let Some(team) = &self.team else { return Some(self.owner.id.clone()).filter(|id| !id.is_empty()).into_iter().collect() };
+        let trusted = |member: &&Member| member.membership_state == ACCEPTED && TRUSTED_ROLES.contains(&member.role.as_str());
+        team.members.iter().filter(trusted).map(|member| member.user.id.clone()).filter(|id| !id.is_empty()).collect()
     }
 
     pub fn invite(&self) -> String {
@@ -74,7 +84,7 @@ pub struct Channel {
 impl Channel {
     pub fn target(&self) -> Option<String> {
         let topic = self.topic.as_deref()?;
-        let at = topic.find(TARGET)?;
+        let at = topic.rfind(TARGET)?;
         let target = topic[at + TARGET.len()..].trim();
         (!target.is_empty()).then(|| target.to_owned())
     }
@@ -84,9 +94,18 @@ impl Channel {
 #[serde(crate = "plugins::serde", default)]
 pub struct Posted {
     pub id: String,
+    #[serde(rename = "type")]
+    pub kind: u8,
     pub author: User,
     pub content: String,
     pub webhook_id: Option<String>,
+    pub attachments: Vec<Attachment>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(crate = "plugins::serde", default)]
+pub struct Attachment {
+    pub id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -99,6 +118,24 @@ struct NewChannel<'a> {
     parent_id: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     topic: Option<&'a str>,
+    permission_overwrites: Vec<Overwrite>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(crate = "plugins::serde")]
+pub struct Overwrite {
+    id: String,
+    #[serde(rename = "type")]
+    kind: u8,
+    allow: String,
+    deny: String,
+}
+
+pub fn private(guild: &str, bot: &str, owners: &[String]) -> Vec<Overwrite> {
+    let member = |id: &str, allow: u64| Overwrite { id: id.to_owned(), kind: MEMBER, allow: allow.to_string(), deny: "0".to_owned() };
+    let everyone = Overwrite { id: guild.to_owned(), kind: ROLE, allow: "0".to_owned(), deny: VIEW_CHANNEL.to_string() };
+    let people = owners.iter().filter(|owner| !owner.is_empty() && *owner != bot).map(|owner| member(owner, OWNER_ALLOWS));
+    std::iter::once(everyone).chain((!bot.is_empty()).then(|| member(bot, BOT_ALLOWS))).chain(people).collect()
 }
 
 fn with_bot(request: Request) -> Request {
@@ -125,13 +162,17 @@ pub fn category_name(me: &str, hotel: &str) -> String {
     format!("{CATEGORY_NAME} · {me} ({hotel})").chars().take(LONGEST_CHANNEL_NAME).collect()
 }
 
-pub fn new_category(guild: &str, name: &str) -> Request {
-    let channel = NewChannel { name, kind: CATEGORY, parent_id: None, topic: None };
+pub fn bot_user() -> Request {
+    with_bot(Request::get(format!("{API}/users/@me")))
+}
+
+pub fn new_category(guild: &str, name: &str, private: &[Overwrite]) -> Request {
+    let channel = NewChannel { name, kind: CATEGORY, parent_id: None, topic: None, permission_overwrites: private.to_vec() };
     with_bot(Request::post(format!("{API}/guilds/{guild}/channels")).json(&channel))
 }
 
-pub fn new_channel(guild: &str, category: &str, name: &str, topic: &str) -> Request {
-    let channel = NewChannel { name, kind: TEXT, parent_id: Some(category), topic: Some(topic) };
+pub fn new_channel(guild: &str, category: &str, name: &str, topic: &str, private: &[Overwrite]) -> Request {
+    let channel = NewChannel { name, kind: TEXT, parent_id: Some(category), topic: Some(topic), permission_overwrites: private.to_vec() };
     with_bot(Request::post(format!("{API}/guilds/{guild}/channels")).json(&channel))
 }
 

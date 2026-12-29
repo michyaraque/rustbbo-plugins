@@ -103,7 +103,7 @@
   "Who enters and leaves": "Quem entra e sai",
   "Logs on this computer": "Registros neste computador",
   "Save the logs when the client closes": "Salvar os registros ao fechar o cliente",
-  "They are written to the folder of the plugin, in the plugins folder of Rustbbo, every few seconds and when the client closes. When they reach 7 MB the oldest are deleted.": "Eles são gravados na pasta do plugin, dentro da pasta de plugins do Rustbbo, a cada poucos segundos e ao fechar o cliente. Ao chegar a 7 MB os mais antigos são apagados.",
+  "They are written to the folder of the plugin, in the plugins folder of Rustbbo, every few seconds and when the client closes. Past 6 MB or 180 days the oldest are deleted.": "Eles são gravados na pasta do plugin, dentro da pasta de plugins do Rustbbo, a cada poucos segundos e ao fechar o cliente. Passados 6 MB ou 180 dias os mais antigos são apagados.",
   "They are only kept while the client is open, the last 6,000 lines.": "Eles só ficam enquanto o cliente está aberto, as últimas 6.000 linhas.",
   "lines": "linhas",
   "days": "dias",
@@ -199,5 +199,12 @@
   "Bottom bar": "Barra inferior",
   "Show its icon in the bottom bar": "Mostrar o ícone dele na barra inferior",
   "Open it with :logger, or from its settings in the plugins.": "Abra com :logger, ou pelas configurações dele nos plugins.",
-  "Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with.": "Cada avatar ganha a sua própria categoria lá, Message Logger · nome, com um canal para os registros dele e um para cada pessoa com quem ele sussurra."
+  "Like another avatar": "Como outro avatar",
+  "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Envie para o mesmo webhook ou bot de outro dos seus avatares. Com um bot, este ganha os próprios canais.",
+  "Use the Discord of": "Usar o Discord de",
+  "Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with. Only you and the bot can see them.": "Cada avatar ganha a sua própria categoria lá, Message Logger · nome, com um canal para os registros dele e um para cada pessoa com quem ele sussurra. Só você e o bot podem vê-los.",
+  "Like another avatar": "Como outro avatar",
+  "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Envie para o mesmo webhook ou bot de outro dos seus avatares. Com um bot, este ganha os próprios canais.",
+  "Use the Discord of": "Usar o Discord de",
+  "Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with. Only you and the bot can see them.": "Cada avatar ganha a sua própria categoria lá, Message Logger · nome, com um canal para os registros dele e um para cada pessoa com quem ele sussurra. Só você e o bot podem vê-los."
 }

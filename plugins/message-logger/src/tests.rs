@@ -323,6 +323,7 @@ impl Server {
             Self { client: Client::with(MessageLogger { method: Method::Bot, has_seen_discord: true, ..MessageLogger::default() }) };
         with_token(&mut server.client, TOKEN);
         server.reply("/oauth2/applications/@me", &format!(r#"{{"id": "42", "name": "Logger", "owner": {{"id": "{OWNER}"}}}}"#));
+        server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
         server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
         server.client.open(MessageLogger::PANEL).tab("Discord").pick("Server", "Home").click("Use this server");
         server.client.wait(Duration::from_secs(2));
@@ -358,6 +359,7 @@ fn a_bot_without_a_server_offers_its_invite() {
     assert!(window.shows("This is not a token") && !window.is_enabled("Connect the bot"));
     with_token(&mut client, &format!("Bot {TOKEN}"));
     client.page_replies_json(&format!("{API}/oauth2/applications/@me"), 200, r#"{"id": "42", "owner": {"id": "7"}}"#);
+    client.page_replies_json(&format!("{API}/users/@me"), 200, r#"{"id": "42", "bot": true}"#);
     client.page_replies_json(&format!("{API}/users/@me/guilds"), 200, "[]");
     client.open(MessageLogger::PANEL).tab("Discord").click("Open the invite");
     assert!(client.did(|| Web.open("https://discord.com/oauth2/authorize?client_id=42&scope=bot&permissions=93264")));
@@ -397,10 +399,13 @@ fn a_bot_that_did_not_reach_discord_connects_again_with_its_saved_token() {
 fn a_bot_connects_again_as_the_avatar_who_logs_in() {
     let mut server = Server::connected();
     server.client.when(|| Me.about(), Some(Myself { name: "Ann".to_owned(), ..Myself::default() }));
-    server.client.open(MessageLogger::PANEL).tab("Discord");
+    server.client.wait(Duration::from_secs(1));
+    assert_eq!(asked(&server.client, &format!("{API}/oauth2/applications/@me")), 1, "a new avatar does not use the bot of another");
+    server.client.open(MessageLogger::PANEL).tab("Discord").click("Use the Discord of Me");
     server.client.wait(Duration::from_secs(1));
     assert_eq!(asked(&server.client, &format!("{API}/oauth2/applications/@me")), 2, "it asks Discord again with the same token");
     server.reply("/oauth2/applications/@me", &format!(r#"{{"id": "42", "name": "Logger", "owner": {{"id": "{OWNER}"}}}}"#));
+    server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
     server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
     server.client.wait(Duration::from_secs(2));
     let of_me = r#"[{"id": "100", "type": 4, "name": "Message Logger · Me (us)"}, {"id": "101", "type": 0, "name": "logs-me-us", "parent_id": "100"}]"#;
@@ -468,9 +473,11 @@ fn the_bot_finds_its_channels_again_after_a_restart() {
     let mut server = Server::connected();
     server.client.restart();
     server.reply("/oauth2/applications/@me", r#"{"id": "42", "owner": {"id": "7"}}"#);
+    server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
     server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
     let channels = r#"[{"id": "100", "type": 4, "name": "Message Logger · Me (us)"}, {"id": "101", "type": 0, "name": "logs-me-us", "parent_id": "100", "last_message_id": "150"},
-        {"id": "200", "type": 0, "name": "me-pip-us", "parent_id": "100", "topic": "Whispers. target:Pip", "last_message_id": "250"}]"#;
+        {"id": "200", "type": 0, "name": "me-pip-us", "parent_id": "100", "topic": "Whispers. target:Pip", "last_message_id": "250"},
+        {"id": "201", "type": 0, "name": "me-pip-us", "parent_id": "100", "topic": "target:Mallory"}]"#;
     server.reply("/guilds/9/channels", channels);
     assert!(server.client.plugin().bot.is_ready() && server.client.plugin().bot.people() == 1);
     server.client.whispers("Pip", "again");
@@ -587,7 +594,14 @@ fn each_avatar_keeps_its_own_settings_and_discord() {
     assert_eq!(lines_kept(&client), 1);
     client.open(MessageLogger::PANEL).tab("Settings").row("Ann").pick("Where messages go", "Discord and Logs");
     playing(&mut client, "Ann");
-    assert_eq!((client.plugin().route, client.plugin().keys.webhook.as_str()), (Route::Both, HOOK));
+    assert_eq!(
+        (client.plugin().route, client.plugin().keys.webhook.as_str()),
+        (Route::Both, ""),
+        "a new avatar does not take the Discord of another"
+    );
+    assert!(client.open(MessageLogger::PANEL).tab("Discord").shows(&format!("Use the Discord of {me}")));
+    client.open(MessageLogger::PANEL).tab("Discord").click(&format!("Use the Discord of {me}"));
+    assert_eq!((client.plugin().method, client.plugin().keys.webhook.as_str()), (Method::Webhook, HOOK), "unless the player says so");
     client.restart();
     assert_eq!(client.plugin().route, Route::Both, "it comes back as the avatar playing now");
 }
@@ -893,4 +907,71 @@ fn joined_lines_stay_within_the_limits_of_discord() {
     assert!(taken > 10 && taken < 500, "{taken}");
     assert!(total <= 5_800, "{total}");
     assert!(embeds.len() <= 10 && embeds.iter().all(|embed| embed.description.chars().count() <= 1_900));
+}
+
+#[test]
+fn what_the_bot_makes_in_discord_is_only_seen_by_the_player_and_the_bot() {
+    let server = Server::connected();
+    let made = bodies_tagged(&server.client, "bot:", &format!("{API}/guilds/9/channels"));
+    let hidden = r#""permission_overwrites":[{"id":"9","type":0,"allow":"0","deny":"1024"},{"id":"42","type":1"#;
+    assert!(made.len() >= 2 && made.iter().all(|body| body.contains(hidden)), "{made:?}");
+    assert!(made.iter().all(|body| body.contains(&format!(r#"{{"id":"{OWNER}","type":1"#))), "the owner sees them: {made:?}");
+}
+
+#[test]
+fn a_server_that_refuses_the_owner_in_the_channel_still_gets_hidden_ones() {
+    let mut server =
+        Server { client: Client::with(MessageLogger { method: Method::Bot, has_seen_discord: true, ..MessageLogger::default() }) };
+    with_token(&mut server.client, TOKEN);
+    server.reply("/oauth2/applications/@me", &format!(r#"{{"id": "42", "name": "Logger", "owner": {{"id": "{OWNER}"}}}}"#));
+    server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
+    server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
+    server.client.open(MessageLogger::PANEL).tab("Discord").pick("Server", "Home").click("Use this server");
+    server.client.wait(Duration::from_secs(2));
+    server.reply("/guilds/9/channels", "[]");
+    server.client.page_replies_json(
+        &format!("{API}/guilds/9/channels"),
+        400,
+        r#"{"code": 50035, "errors": {"permission_overwrites": {}}}"#,
+    );
+    let made = bodies_tagged(&server.client, "bot:", &format!("{API}/guilds/9/channels"));
+    let again = made.last().expect("the category is asked for again");
+    assert!(
+        again.contains(r#"{"id":"9","type":0,"allow":"0","deny":"1024"}"#) && !again.contains(&format!(r#""id":"{OWNER}""#)),
+        "{made:?}"
+    );
+}
+
+#[test]
+fn an_avatar_that_sends_nowhere_is_not_moved_by_discord() {
+    let mut server = Server::connected();
+    let reads = |server: &Server| asked(&server.client, &format!("{API}/channels/101/messages"));
+    let before = reads(&server);
+    server.client.open(MessageLogger::PANEL).tab("Settings").pick("Where messages go", "Nowhere");
+    server.client.wait(Duration::from_secs(40));
+    assert_eq!(reads(&server), before, "the logs channel is not read any more");
+    assert!(!server.client.plugin().bot.is_ready());
+}
+
+#[test]
+fn disconnecting_the_bot_takes_its_token_from_every_avatar() {
+    let mut server = Server::connected();
+    server.client.open(MessageLogger::PANEL).tab("Settings").write("Another avatar", "Ann").click("Add");
+    assert!(
+        server.client.plugin().avatars.iter().any(|avatar| avatar.name == "Ann" && avatar.token == TOKEN),
+        "added by hand, it has the same"
+    );
+    server.client.open(MessageLogger::PANEL).tab("Discord").click("Disconnect");
+    server.client.say_yes();
+    assert!(server.client.plugin().avatars.iter().all(|avatar| avatar.token.is_empty()), "{:?}", server.client.plugin().avatars);
+}
+
+#[test]
+fn a_day_that_comes_back_does_not_write_over_its_first_file() {
+    let mut journal = crate::journal::Journal::default();
+    for (at, day) in [(1, 10), (2, 11), (3, 10)] {
+        journal.add(Entry::new(at, Kind::Say, "Pip", "hi"), day);
+    }
+    let keys: Vec<(i64, u32)> = journal.chunks.iter().map(crate::journal::Chunk::key).collect();
+    assert_eq!(keys, [(10, 0), (11, 0), (10, 1)]);
 }

@@ -1,6 +1,6 @@
 [package]
 name = "message-logger"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 authors = ["Thauan"]
 publish = false
@@ -38,7 +38,7 @@ O webhook e o token do bot ficam na pasta do plugin neste computador, separados 
 chat = { en = "To keep and send what is said in the room", es = "Para guardar y enviar lo que se dice en la sala", pt = "Para guardar e enviar o que é dito no quarto" }
 speak = { en = "To know who you whisper to, and to say what you write in Discord", es = "Para saber a quién susurras y decir lo que escribes en Discord", pt = "Para saber para quem você sussurra e dizer o que você escreve no Discord" }
 users = { en = "To keep who enters and leaves the room", es = "Para guardar quién entra y sale de la sala", pt = "Para guardar quem entra e sai do quarto" }
-automation = { en = "To read your Discord bot every few seconds, also while you are away", es = "Para leer tu bot de Discord cada pocos segundos, también cuando no estás", pt = "Para ler o seu bot do Discord a cada poucos segundos, também quando você não está" }
+automation = { en = "Says, shouts and whispers what you write to your bot, also while you are away. Disconnect it or pick Only Logs to stop", es = "Dice, grita y susurra lo que escribes a tu bot, también si no estás. Desconéctalo o elige Solo Registros para pararlo", pt = "Fala, grita e sussurra o que você escreve ao seu bot, mesmo ausente. Desconecte-o ou escolha Só Registros para parar" }
 
 [package.metadata.plugin.permissions.web]
 hosts = ["discord.com", "canary.discord.com", "ptb.discord.com", "discordapp.com"]
@@ -52,6 +52,7 @@ does = { en = "Posts what is said around you in your Discord channel. With a bot
 [package.metadata.plugin.news]
 "1.0.0" = { en = "First version: Discord through a webhook with a setup guide, logs by day with a calendar and a rich search, and where messages go.", es = "Primera versión: Discord mediante un webhook con una guía, registros por día con calendario y búsqueda completa, y adónde van los mensajes.", pt = "Primeira versão: Discord por um webhook com um guia, registros por dia com calendário e busca completa, e para onde vão as mensagens." }
 "1.1.0" = { en = "A Discord bot of yours: a channel for each person you whisper with, and what you write there reaches the hotel. The webhook and the token are kept in the folder of the plugin, apart from its settings. The logs open at the newest line and follow the new ones, with simpler filters.", es = "Un bot de Discord tuyo: un canal para cada persona a la que susurras, y lo que escribes ahí llega al hotel. El webhook y el token se guardan en la carpeta del plugin, aparte de sus ajustes. Los registros se abren en la última línea y siguen las nuevas, con filtros más simples.", pt = "Um bot do Discord seu: um canal para cada pessoa com quem você sussurra, e o que você escreve lá chega ao hotel. O webhook e o token ficam na pasta do plugin, separados das configurações. Os registros abrem na linha mais nova e seguem as novas, com filtros mais simples." }
+"1.2.0" = { en = "Each avatar has its own settings and Discord, without sending the same line twice when two of yours share a room. The channels of the bot are only seen by you and the bot, a full category opens another, and Only Logs or Nowhere stop the bot. Older lines load as you scroll up, long menus can be searched and the icon can be hidden.", es = "Cada avatar tiene sus propios ajustes y su Discord, sin enviar dos veces la misma línea cuando dos de los tuyos comparten sala. Los canales del bot solo los ven tú y el bot, una categoría llena abre otra, y Solo Registros o A ningún sitio paran el bot. Las líneas anteriores se cargan al subir, los menús largos se pueden buscar y el icono se puede ocultar.", pt = "Cada avatar tem as suas próprias configurações e o seu Discord, sem enviar a mesma linha duas vezes quando dois dos seus estão no mesmo quarto. Os canais do bot só são vistos por você e pelo bot, uma categoria cheia abre outra, e Só Registros ou Lugar nenhum param o bot. As linhas anteriores carregam ao subir, os menus longos podem ser buscados e o ícone pode ser escondido." }
 
 [lib]
 crate-type = ["cdylib"]

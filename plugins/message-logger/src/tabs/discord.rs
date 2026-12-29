@@ -3,7 +3,7 @@ use plugins::prelude::*;
 use crate::discord::Stage;
 use crate::discord::api::PORTAL;
 use crate::discord::keys::{token_of, webhook_of};
-use crate::{Check, MessageLogger, Method, now_ms};
+use crate::{Check, MessageLogger, Method, avatars, now_ms};
 
 const WEBHOOKS_HELP: &str = "https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks";
 
@@ -150,6 +150,22 @@ impl MessageLogger {
     }
 
     fn draw_method(&mut self, ui: &mut Ui) {
+        let others: Vec<String> = self
+            .avatars
+            .iter()
+            .filter(|avatar| !avatars::is_named(&avatar.name, &self.playing) && avatar.method != Method::Nothing)
+            .map(|avatar| avatar.name.clone())
+            .collect();
+        if !others.is_empty() {
+            ui.group("Like another avatar", |ui| {
+                ui.text("Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.").small();
+                for name in &others {
+                    if ui.id(name, |ui| ui.button(format!("{} {name}", Hotel.translate("Use the Discord of")))).clicked() {
+                        self.take_the_discord_of(name);
+                    }
+                }
+            });
+        }
         ui.group("Webhook", |ui| {
             ui.text("Everything goes to one channel of your server, in order, with the face of each avatar.");
             ui.text("Takes two minutes. You need to be able to manage that channel.").small();
@@ -244,7 +260,7 @@ impl MessageLogger {
 
     fn draw_servers(&mut self, ui: &mut Ui) {
         ui.title("Choose the server");
-        ui.text("Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with.");
+        ui.text("Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with. Only you and the bot can see them.");
         let names: Vec<String> = self.bot.guilds.iter().map(|guild| guild.name.clone()).collect();
         ui.pick_text("Server", &mut self.chosen_server, &names);
         let chosen = self.bot.guilds.iter().find(|guild| guild.name == self.chosen_server).cloned();

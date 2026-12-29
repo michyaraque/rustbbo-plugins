@@ -6,11 +6,11 @@ use crate::entry::Entry;
 use crate::time::{date_text, day_of_text};
 
 pub const CHUNK: usize = 200;
-pub const MOST_BYTES: usize = 7 << 20;
+pub const MOST_BYTES: usize = 6 << 20;
 pub const MOST_FILES: usize = 180;
 pub const MOST_IN_MEMORY: usize = 6_000;
 pub const MOST_NAMES_PER_CHUNK: usize = 30;
-const BYTES_AROUND_AN_ENTRY: usize = 90;
+const BYTES_AROUND_AN_ENTRY: usize = 120;
 const INDEX: &str = "index.json";
 const PREFIX: &str = "log-";
 const SUFFIX: &str = ".json";
@@ -176,7 +176,7 @@ impl Journal {
     pub fn add(&mut self, entry: Entry, day: i64) {
         let is_full = |chunk: &Chunk| chunk.day != day || chunk.count as usize >= CHUNK;
         if self.chunks.last().is_none_or(is_full) {
-            let part = self.chunks.last().filter(|last| last.day == day).map_or(0, |last| last.part + 1);
+            let part = self.chunks.iter().filter(|chunk| chunk.day == day).map(|chunk| chunk.part + 1).max().unwrap_or(0);
             self.chunks.push(Chunk { day, part, ..Chunk::default() });
             self.cache.insert((day, part), Vec::new());
             self.is_index_stale = true;
@@ -204,10 +204,24 @@ impl Journal {
             return;
         }
         for key in std::mem::take(&mut self.unsaved) {
-            if let Some(entries) = self.cache.get(&key) {
-                Storage.save(file_of(key), entries);
+            let Some(entries) = self.cache.get(&key) else { continue };
+            if !Storage.save(file_of(key), entries) {
+                self.unsaved.insert(key);
+                self.drop_oldest();
             }
         }
+    }
+
+    fn drop_oldest(&mut self) {
+        if self.chunks.len() < 2 {
+            return;
+        }
+        let oldest = self.chunks.remove(0);
+        self.cache.remove(&oldest.key());
+        self.unsaved.remove(&oldest.key());
+        Storage.delete(file_of(oldest.key()));
+        self.is_index_stale = true;
+        self.changes += 1;
     }
 
     pub fn save_index(&mut self) {

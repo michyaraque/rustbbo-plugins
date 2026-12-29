@@ -33,7 +33,7 @@ const POLL: Duration = Duration::from_secs(2);
 const SAVE_ENTRIES_EVERY_MS: u64 = 2_000;
 const SAVE_INDEX_EVERY_MS: u64 = 15_000;
 const BAD_REQUEST: u16 = 400;
-const READ_AVATARS_EVERY_MS: u64 = 3_000;
+const NOT_FOUND: u16 = 404;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Choice)]
 enum Route {
@@ -83,9 +83,13 @@ struct MessageLogger {
     route: Route,
     method: Method,
     webhook: String,
+    #[skip]
     guild: String,
+    #[skip]
     guild_name: String,
+    #[skip]
     category: String,
+    #[skip]
     logs_channel: String,
     #[default(true)]
     logs_chat: bool,
@@ -105,8 +109,6 @@ struct MessageLogger {
     avatars: Vec<Avatar>,
     #[skip]
     playing: String,
-    #[skip]
-    avatars_read_at: u64,
     #[skip]
     typed_avatar: String,
     #[skip]
@@ -180,9 +182,6 @@ impl Events for MessageLogger {
             Self::PANEL.open();
         }
         self.follow_me();
-        if self.playing.is_empty() {
-            self.connect_bot();
-        }
     }
 
     fn room_entered(&mut self, _: &RoomEntered) {
@@ -196,6 +195,10 @@ impl Events for MessageLogger {
         self.journal.persists(self.keeps_logs);
         if !self.route.reaches_discord() {
             self.outbox.clear();
+            self.bot.stop();
+            self.poller.stop();
+        } else if self.poller.is_stopped() && self.bot.stage == Stage::NoToken {
+            self.connect_bot();
         }
         self.keep_ticking();
     }
@@ -304,7 +307,8 @@ impl MessageLogger {
         self.avatars = avatars::load();
         match avatars::find(&self.avatars, &me).cloned() {
             Some(avatar) => self.wear(avatar),
-            None => (self.category, self.logs_channel) = (String::new(), String::new()),
+            None if self.avatars.is_empty() => (self.category, self.logs_channel) = (String::new(), String::new()),
+            None => self.forget_discord(),
         }
         self.playing = me;
         self.save_mine();
@@ -317,12 +321,17 @@ impl MessageLogger {
         self.connect_bot();
     }
 
+    fn forget_discord(&mut self) {
+        self.method = Method::Nothing;
+        self.keys = Keys::default();
+        (self.guild, self.guild_name, self.category, self.logs_channel) = Default::default();
+    }
+
     fn save_mine(&mut self) {
         let mut avatars = avatars::load();
         avatars::put(&mut avatars, self.mine());
         avatars::save(&avatars);
         self.avatars = avatars;
-        self.avatars_read_at = now_ms();
     }
 
     fn save_keys(&mut self) {
@@ -333,12 +342,24 @@ impl MessageLogger {
         }
     }
 
-    fn refresh_avatars(&mut self) {
-        let now = now_ms();
-        if now >= self.avatars_read_at + READ_AVATARS_EVERY_MS {
-            self.avatars = avatars::load();
-            self.avatars_read_at = now;
-        }
+    fn forget_everywhere(&mut self, token: &str, webhook: &str) {
+        self.save_keys();
+        let mut avatars = avatars::load();
+        avatars::forget_keys(&mut avatars, token, webhook);
+        avatars::save(&avatars);
+        self.avatars = avatars;
+    }
+
+    fn take_the_discord_of(&mut self, name: &str) {
+        let Some(other) = avatars::find(&self.avatars, name).cloned() else { return };
+        self.method = other.method;
+        (self.guild, self.guild_name) = (other.guild, other.guild_name);
+        self.keys = Keys { webhook: other.webhook, token: other.token };
+        self.has_seen_discord = true;
+        self.problem = None;
+        self.check = Check::NotYet;
+        self.save_keys();
+        self.connect_bot();
     }
 
     fn reaches_discord(&self) -> bool {
@@ -374,7 +395,6 @@ impl MessageLogger {
         if self.problem.is_some() || !self.reaches_discord() {
             return;
         }
-        self.refresh_avatars();
         let here: Vec<String> = Users.all().into_iter().map(|user| user.name).collect();
         if !avatars::sends(&self.avatars, &self.mine(), &here, &entry) {
             return;
@@ -440,6 +460,8 @@ impl MessageLogger {
     fn answered(&mut self, outcome: Outcome) {
         match outcome {
             Outcome::Delivered { entries } if has_test(&entries) => self.check = Check::Passed,
+            Outcome::Rejected { code: NOT_FOUND, .. } if self.method == Method::Bot => self.bot.logs_lost(),
+            Outcome::Rejected { code: BAD_REQUEST, entries } if self.method == Method::Bot => self.outbox.skipped += entries.len(),
             Outcome::Rejected { code, .. } => {
                 let problem = problem_of(self.method, code);
                 self.outbox.clear();
@@ -493,8 +515,8 @@ impl MessageLogger {
     }
 
     fn forget_webhook(&mut self) {
-        self.keys.webhook.clear();
-        self.save_keys();
+        let webhook = std::mem::take(&mut self.keys.webhook);
+        self.forget_everywhere("", &webhook);
         self.outbox.clear();
         self.problem = None;
         self.check = Check::NotYet;
@@ -508,18 +530,17 @@ impl MessageLogger {
     }
 
     fn forget_token(&mut self) {
-        self.keys.token.clear();
-        self.save_keys();
+        let token = std::mem::take(&mut self.keys.token);
+        self.forget_everywhere(&token, "");
         self.bot.stop();
         self.poller.stop();
     }
 
     fn connect_bot(&mut self) {
-        if self.method != Method::Bot || self.keys.token.is_empty() {
+        if self.method != Method::Bot || self.keys.token.is_empty() || self.playing.is_empty() || !self.route.reaches_discord() {
             return;
         }
-        let me = my_name();
-        let me = if me.is_empty() { "me".to_owned() } else { me };
+        let me = self.playing.clone();
         self.bot.start(self.place(), &me, api::hotel_code(Hotel.name()), &self.keys.token);
         if self.poller.is_stopped() {
             self.poller.automate(POLL, Self::poll);
@@ -535,20 +556,23 @@ impl MessageLogger {
     }
 
     fn obey(&mut self, orders: Vec<Order>) {
+        let speaks = self.route.reaches_discord();
         for order in orders {
             match order {
-                Order::Say(text) => Chat.say(text),
-                Order::Shout(text) => Chat.shout(text),
-                Order::Whisper { to, text } => Chat.whisper(to, text),
+                Order::Say(text) if speaks => Chat.say(text),
+                Order::Shout(text) if speaks => Chat.shout(text),
+                Order::Whisper { to, text } if speaks => Chat.whisper(to, text),
+                Order::Say(_) | Order::Shout(_) | Order::Whisper { .. } => {}
                 Order::Saved => {
                     let place = self.bot.place.clone();
                     (self.guild, self.guild_name, self.category, self.logs_channel) =
                         (place.guild, place.guild_name, place.category, place.logs);
                     self.has_seen_discord = true;
+                    self.save_keys();
                 }
                 Order::ForgetToken => {
-                    self.keys.token.clear();
-                    self.save_keys();
+                    let token = std::mem::take(&mut self.keys.token);
+                    self.forget_everywhere(&token, "");
                 }
             }
         }

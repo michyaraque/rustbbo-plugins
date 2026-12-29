@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use plugins::prelude::*;
 
@@ -14,6 +14,7 @@ const LONGEST_WAIT_MS: u64 = 60_000;
 pub struct Rest<J> {
     waiting: VecDeque<(J, Request)>,
     flying: BTreeMap<u32, (J, Request)>,
+    stale: BTreeSet<u32>,
     next: u32,
     held_until: u64,
     pub dropped: usize,
@@ -21,7 +22,7 @@ pub struct Rest<J> {
 
 impl<J> Default for Rest<J> {
     fn default() -> Self {
-        Self { waiting: VecDeque::new(), flying: BTreeMap::new(), next: 0, held_until: 0, dropped: 0 }
+        Self { waiting: VecDeque::new(), flying: BTreeMap::new(), stale: BTreeSet::new(), next: 0, held_until: 0, dropped: 0 }
     }
 }
 
@@ -36,16 +37,16 @@ pub fn is_ours(reply: &WebReply) -> bool {
 }
 
 impl<J> Rest<J> {
-    pub fn push(&mut self, job: J, request: Request) {
-        if self.waiting.len() >= MOST_WAITING {
-            self.waiting.pop_front();
-            self.dropped += 1;
-        }
+    pub fn push(&mut self, job: J, request: Request) -> Option<J> {
+        let dropped = (self.waiting.len() >= MOST_WAITING).then(|| self.waiting.pop_front()).flatten().map(|(job, _)| job);
+        self.dropped += usize::from(dropped.is_some());
         self.waiting.push_back((job, request));
+        dropped
     }
 
     pub fn clear(&mut self) {
         self.waiting.clear();
+        self.stale.extend(self.flying.keys().copied());
         self.flying.clear();
     }
 
@@ -58,7 +59,7 @@ impl<J> Rest<J> {
     }
 
     pub fn send(&mut self, now: u64, token: &str) {
-        while now >= self.held_until && self.flying.len() < MOST_FLYING {
+        while now >= self.held_until && self.flying.len() + self.stale.len() < MOST_FLYING {
             let Some((job, request)) = self.waiting.pop_front() else { return };
             self.next = self.next.wrapping_add(1);
             Web.request(&signed(request.clone(), token).tag(format!("{TAG}{}", self.next)));
@@ -68,6 +69,9 @@ impl<J> Rest<J> {
 
     pub fn heard(&mut self, reply: &WebReply, now: u64) -> Option<J> {
         let number = reply.tag.strip_prefix(TAG)?.parse::<u32>().ok()?;
+        if self.stale.remove(&number) {
+            return None;
+        }
         let (job, request) = self.flying.remove(&number)?;
         if reply.status == TOO_MANY_REQUESTS {
             self.held_until = self.held_until.max(now + wait_of(reply));

@@ -17,7 +17,7 @@ impl MessageLogger {
         ui.title("Logs on this computer");
         ui.toggle("Save the logs when the client closes", &mut self.keeps_logs);
         if self.keeps_logs {
-            ui.text("They are written to the folder of the plugin, in the plugins folder of Rustbbo, every few seconds and when the client closes. When they reach 7 MB the oldest are deleted.").small();
+            ui.text("They are written to the folder of the plugin, in the plugins folder of Rustbbo, every few seconds and when the client closes. Past 6 MB or 180 days the oldest are deleted.").small();
         } else {
             ui.text("They are only kept while the client is open, the last 6,000 lines.").small();
         }
@@ -35,7 +35,6 @@ impl MessageLogger {
     }
 
     fn draw_avatars(&mut self, ui: &mut Ui) {
-        self.refresh_avatars();
         ui.title("Your avatars");
         ui.text("Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.").small();
         let before = self.avatars.clone();

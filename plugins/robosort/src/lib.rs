@@ -98,7 +98,7 @@ impl Robosort {
     fn arrange(&mut self, tile: Tile, goal: Goal, plan: Plan) {
         self.worker.arrange(tile, goal, plan);
         if self.timer.is_stopped() {
-            self.timer.every(PACE, Self::work);
+            self.timer.automate(PACE, Self::work);
         }
     }
 

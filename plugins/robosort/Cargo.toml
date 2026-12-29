@@ -1,6 +1,6 @@
 [package]
 name = "robosort"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 authors = ["Roboroads"]
 publish = false
@@ -40,6 +40,7 @@ Necesitas permiso sobre los wired de la sala, pero no un apilador."""
 [package.metadata.plugin.permissions]
 wired = { en = "To put each box at its height and turn it", es = "Para poner cada caja a su altura y girarla" }
 furni = { en = "To know which boxes you move yourself, and sort only those stacks", es = "Para saber qué cajas mueves tú y ordenar solo esas pilas" }
+automation = { en = "To move the boxes one by one until they are in order. Stop, :abort or leaving the room ends it", es = "Para mover las cajas una a una hasta ordenarlas. Se detiene con Parar, :abort o al salir de la sala" }
 
 [lib]
 crate-type = ["cdylib"]

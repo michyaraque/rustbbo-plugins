@@ -64,7 +64,7 @@ This extension was developed with AI assistance, based on the original ideas beh
 - Room > In the room `Block wired clicks when the user chooser is open but the room owner disabled it` is on by default and enforces the room's restriction while that chooser is open.
 - `:furni` — Forces the furni chooser to open in the current room.
 - `:chooser` — Forces the user chooser to open in the current room.
-- `:clickuser [user]` — Clicks the named or selected user even when `:wcublock` is on or the room-owner chooser restriction is active.
+- `:clickuser [user]` — Clicks the named or selected user.
 - `:clickfurni [furni]` — Clicks a furni by name, code, or ID; without a target, uses the selected furni.
 - `:usefurni [furni]` — Uses a furni by name, code, or ID; without a target, uses the selected furni.
 - `:movetofurni [furni]` — Walks to a furni by name, code, or ID; without a target, uses the selected furni.
@@ -86,9 +86,9 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:flood <text or command>` — Repeats a phrase in the room every second or repeatedly runs a command. Without text, stops the repetition.
 - `:flooddelay <milliseconds>` — Changes the `:flood` interval; the minimum is 100 ms. If no value is given, prompts for one.
 
-### Arrival alerts
+### Friend name display
 
-- `:friendhl` — Hides or shows the name the client places over friends who enter the room for a short time.
+- `:friendhl` — Hides or shows the temporary name label the client displays over friends who enter the room.
 
 ### Wardrobe and user interactions
 

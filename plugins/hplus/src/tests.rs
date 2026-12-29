@@ -367,27 +367,22 @@ fn pet_information_shows_id_and_position_in_its_infostand_panel() {
 }
 
 #[test]
-fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
+fn native_friend_name_labels_are_hidden_by_friendhl_or_playing() {
     let mut client = client();
-    let first = client.enters(User {
+    client.enters(User {
         name: "Rin".into(),
         is_friend: true,
         ..User::default()
     });
-    assert!(client.draws(&first.name));
-
     client.command("friendhl");
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
-    assert!(!client.draws(&first.name));
     client.command("friendhl");
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
-    assert!(client.draws(&first.name));
 
     client.command("playing");
     client.drawn();
-    assert!(!client.draws(&first.name));
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Hover, false)));
@@ -1065,15 +1060,11 @@ fn furni_commands_accept_numeric_ids() {
 }
 
 #[test]
-fn a_friend_who_comes_in_has_their_name_for_a_while() {
+fn a_friend_arrival_does_not_add_a_duplicate_name_overlay() {
     let mut client = client();
     client.has_friend("Lou");
-    client.enters("Lou");
-    assert!(client.draws("Lou"));
-    client.command("friendhl");
-    assert!(!client.draws("Lou"));
-    client.wait(Duration::from_secs(7));
-    assert!(client.drawn().is_empty());
+    let lou = client.enters("Lou");
+    assert!(!client.draws(&lou.name));
 }
 
 #[test]

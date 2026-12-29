@@ -43,7 +43,7 @@ automation = { en = "To read your Discord bot every few seconds, also while you 
 [package.metadata.plugin.permissions.web]
 hosts = ["discord.com", "canary.discord.com", "ptb.discord.com", "discordapp.com"]
 methods = ["GET", "POST", "PUT", "DELETE"]
-headers = ["Authorization"]
+headers = ["Authorization", "X-Audit-Log-Reason"]
 en = "To send the log to the webhook or the bot you choose"
 es = "Para enviar el registro al webhook o al bot que elijas"
 pt = "Para enviar o registro ao webhook ou ao bot que você escolher"

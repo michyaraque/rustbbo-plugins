@@ -61,9 +61,10 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:turnblock` — Bloquea o permite que tu avatar se gire para mirar al hacer clic.
 - `:tradeblock` — Rechaza todos los intercambios o vuelve a permitirlos.
 - `:wcublock` — Activa o desactiva el bloqueo de los clics wired a usuarios.
+- Sala > En la sala `Bloquear clics wired si el user chooser está abierto pero el dueño de la sala lo deshabilitó` viene activado y respeta la restricción del dueño mientras el selector está abierto.
+- `:clickuser [usuario]` — Hace clic en el usuario indicado o seleccionado aunque `:wcublock` esté activo o el dueño de la sala haya deshabilitado el user chooser.
 - `:furni` — Fuerza la apertura del selector de furnis en la sala actual.
 - `:chooser` — Fuerza la apertura del selector de usuarios en la sala actual.
-- `:clickuser [usuario]` — Hace clic en el usuario indicado o, si se omite, en el seleccionado.
 - `:clickfurni [furni]` — Hace clic en un furni por nombre, código o ID; sin argumento, usa el seleccionado.
 - `:usefurni [furni]` — Usa un furni por nombre, código o ID; sin argumento, usa el seleccionado.
 - `:movetofurni [furni]` — Camina hasta un furni por nombre, código o ID; sin argumento, usa el seleccionado.

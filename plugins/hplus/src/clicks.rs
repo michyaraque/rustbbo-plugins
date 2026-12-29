@@ -3,6 +3,15 @@ use plugins::prelude::*;
 use crate::area::{Area, Named};
 use crate::feedback::switch;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Choice)]
+enum DisabledChooserPolicy {
+    #[default]
+    #[label("Block")]
+    Block,
+    #[label("Allow")]
+    Allow,
+}
+
 /// What a click of the room does.
 #[part]
 pub struct Clicks {
@@ -11,6 +20,13 @@ pub struct Clicks {
     never_uses: bool,
     shift_stays: bool,
     block_wired_user_clicks: bool,
+    block_wired_when_chooser_disabled: DisabledChooserPolicy,
+    #[skip]
+    chooser_disabled: Option<bool>,
+    #[skip]
+    manual_user_click: Option<(i32, u64)>,
+    #[skip]
+    manual_click_sequence: u64,
 }
 
 /// What to do with a click on a furni.
@@ -30,6 +46,10 @@ impl Area for Clicks {
             ("Use the furni with Ctrl and a click", &mut self.ctrl_uses),
             ("Do not use the furni with two clicks", &mut self.never_uses),
             ("Do not walk while Shift is held", &mut self.shift_stays),
+            (
+                "Block wired clicks when the user chooser is open but the room owner disabled it",
+                &mut self.block_wired_when_chooser_disabled,
+            ),
         ]
     }
 }
@@ -75,12 +95,60 @@ impl Events for Clicks {
         );
     }
 
+    #[packets(Incoming::ConfigurationItemStates)]
+    fn packet_in(&mut self, packet: &mut PacketIn) {
+        if let Some((_, chooser_disabled)) = packet.read::<(bool, bool)>() {
+            self.chooser_disabled = Some(chooser_disabled);
+        }
+    }
+
     #[packets(Outgoing::WiredClickUser)]
     fn packet_out(&mut self, packet: &mut PacketOut) {
-        if self.block_wired_user_clicks {
+        let manual_user_click = packet
+            .read::<i32>()
+            .is_some_and(|index| take_manual_user_click(index, &mut self.manual_user_click));
+        if manual_user_click {
+            return;
+        }
+        if blocks_wired_user_click(
+            self.block_wired_user_clicks,
+            self.block_wired_when_chooser_disabled == DisabledChooserPolicy::Block,
+            Page::UserList.is_open(),
+            self.chooser_disabled,
+            false,
+        ) {
             packet.cancel();
         }
     }
+
+    fn room_left(&mut self, _: &RoomLeft) {
+        self.chooser_disabled = None;
+        self.manual_user_click = None;
+    }
+}
+
+fn take_manual_user_click(index: i32, pending: &mut Option<(i32, u64)>) -> bool {
+    if pending.is_some_and(|(user, _)| user == index) {
+        *pending = None;
+        true
+    } else {
+        false
+    }
+}
+
+fn blocks_wired_user_click(
+    block_all: bool,
+    block_for_disabled_chooser: bool,
+    chooser_open: bool,
+    chooser_disabled: Option<bool>,
+    manual_user_click: bool,
+) -> bool {
+    if manual_user_click {
+        return false;
+    }
+    let owner_policy_blocks =
+        block_for_disabled_chooser && chooser_open && chooser_disabled.unwrap_or(true);
+    owner_policy_blocks || block_all
 }
 
 fn stop_turning_in_playing_mode(turn: &mut Turn, is_playing: bool, is_user_tile: bool) {
@@ -123,6 +191,35 @@ impl Clicks {
                 &mut self.block_wired_user_clicks,
             );
             ui.toggle("Do not walk while Shift is held", &mut self.shift_stays);
+        });
+    }
+
+    pub fn draw_in_room(&mut self, ui: &mut Ui) {
+        let mut block = self.block_wired_when_chooser_disabled == DisabledChooserPolicy::Block;
+        if ui
+            .toggle(
+                "Block wired clicks when the user chooser is open but the room owner disabled it",
+                &mut block,
+            )
+            .changed()
+        {
+            self.block_wired_when_chooser_disabled = if block {
+                DisabledChooserPolicy::Block
+            } else {
+                DisabledChooserPolicy::Allow
+            };
+        }
+    }
+
+    pub fn click_user(&mut self, user: User) {
+        self.manual_click_sequence = self.manual_click_sequence.wrapping_add(1);
+        let request = (user.index, self.manual_click_sequence);
+        self.manual_user_click = Some(request);
+        user.click();
+        Clock.after(Duration::from_secs(2), move |clicks: &mut Self| {
+            if clicks.manual_user_click == Some(request) {
+                clicks.manual_user_click = None;
+            }
         });
     }
 }
@@ -213,18 +310,56 @@ mod tests {
 
     #[test]
     fn wired_user_clicks_are_cancelled_only_when_blocking_is_enabled() {
-        let mut blocked = Clicks {
-            block_wired_user_clicks: true,
-            ..Clicks::default()
-        };
-        let mut allowed = Clicks::default();
-        let mut blocked_packet = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
-        let mut allowed_packet = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+        assert!(blocks_wired_user_click(true, false, false, None, false));
+        assert!(!blocks_wired_user_click(false, false, false, None, false));
+    }
 
-        blocked.packet_out(&mut blocked_packet);
-        allowed.packet_out(&mut allowed_packet);
+    #[test]
+    fn chooser_policy_blocks_only_while_open_and_unknown_is_disabled() {
+        assert!(blocks_wired_user_click(false, true, true, None, false));
+        assert!(blocks_wired_user_click(
+            false,
+            true,
+            true,
+            Some(true),
+            false
+        ));
+        assert!(!blocks_wired_user_click(
+            false,
+            true,
+            true,
+            Some(false),
+            false
+        ));
+        assert!(!blocks_wired_user_click(
+            false,
+            true,
+            false,
+            Some(true),
+            false
+        ));
+        assert!(!blocks_wired_user_click(
+            false,
+            false,
+            true,
+            Some(true),
+            false
+        ));
+    }
 
-        assert!(blocked_packet.is_cancelled());
-        assert!(!allowed_packet.is_cancelled());
+    #[test]
+    fn explicit_user_click_overrides_both_wired_click_blocks() {
+        assert!(!blocks_wired_user_click(true, true, true, Some(true), true));
+    }
+
+    #[test]
+    fn manual_click_marker_only_matches_its_target_user() {
+        let mut pending = Some((42, 1));
+        assert!(take_manual_user_click(42, &mut pending));
+        assert_eq!(pending, None);
+
+        pending = Some((42, 2));
+        assert!(!take_manual_user_click(43, &mut pending));
+        assert_eq!(pending, Some((42, 2)));
     }
 }

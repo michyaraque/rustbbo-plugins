@@ -61,9 +61,10 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:turnblock` — Blocks or allows your avatar to turn toward what you click.
 - `:tradeblock` — Refuses all trades or allows them again.
 - `:wcublock` — Toggles blocking wired click messages sent for users.
+- Room > In the room `Block wired clicks when the user chooser is open but the room owner disabled it` is on by default and enforces the room's restriction while that chooser is open.
 - `:furni` — Forces the furni chooser to open in the current room.
 - `:chooser` — Forces the user chooser to open in the current room.
-- `:clickuser [user]` — Clicks the named user or, without a name, the selected user.
+- `:clickuser [user]` — Clicks the named or selected user even when `:wcublock` is on or the room-owner chooser restriction is active.
 - `:clickfurni [furni]` — Clicks a furni by name, code, or ID; without a target, uses the selected furni.
 - `:usefurni [furni]` — Uses a furni by name, code, or ID; without a target, uses the selected furni.
 - `:movetofurni [furni]` — Walks to a furni by name, code, or ID; without a target, uses the selected furni.

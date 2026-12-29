@@ -106,10 +106,16 @@ impl Arrivals {
         if self.applied_playing != Some(playing) {
             if playing {
                 Things::Users.hide_name();
+                Things::Friends.hide_name();
+                Things::Bots.hide_name();
                 Things::Pets.hide_name();
+                Things::Me.hide_name();
             } else if self.applied_playing == Some(true) {
                 Things::Users.show_name();
+                Things::Friends.show_name();
+                Things::Bots.show_name();
                 Things::Pets.show_name();
+                Things::Me.show_name();
                 Self::set_playing_cursor(Cursor::Usual);
             }
             self.applied_playing = Some(playing);

@@ -390,7 +390,10 @@ fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
     assert!(!client.draws(&first.name));
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, false)));
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Hover, false)));
+    assert!(client.did(|| Scenery.show_name(&Things::Bots, NameTag::Hover, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, false)));
+    assert!(client.did(|| Scenery.show_name(&Things::Me, NameTag::Hover, false)));
     assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Arrow)));
     assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Arrow)));
     assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Arrow)));
@@ -403,7 +406,10 @@ fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
     assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, true)));
+    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Hover, true)));
+    assert!(client.did(|| Scenery.show_name(&Things::Bots, NameTag::Hover, true)));
     assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, true)));
+    assert!(client.did(|| Scenery.show_name(&Things::Me, NameTag::Hover, true)));
     assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Usual)));
     assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Usual)));
     assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Usual)));
@@ -928,6 +934,76 @@ fn wired_click_block_option_and_command_are_available() {
     assert!(client.did(|| Chat.notice("Block wired clicks on users: on")));
     client.command("wcublock");
     assert!(client.did(|| Chat.notice("Block wired clicks on users: off")));
+}
+
+#[test]
+fn chooser_restriction_updates_while_open_and_wcublock_remains_independent() {
+    let mut client = client();
+    let mut window = client.open(Toolbox::PANEL);
+    assert!(
+        window.tab("Room").shows(
+            "Block wired clicks when the user chooser is open but the room owner disabled it"
+        )
+    );
+    drop(window);
+
+    client.command("chooser");
+    let initial = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
+    assert!(initial.is_cancelled());
+
+    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
+    config.write((false, false));
+    client.happens(config);
+    let allowed = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
+    assert!(!allowed.is_cancelled());
+
+    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
+    config.write((false, true));
+    client.happens(config);
+    let blocked = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
+    assert!(blocked.is_cancelled());
+
+    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
+    config.write((false, false));
+    client.happens(config);
+    client.command("wcublock");
+    let explicit_block = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
+    assert!(explicit_block.is_cancelled());
+}
+
+#[test]
+fn chooser_state_received_before_room_entered_is_kept() {
+    let mut client = client();
+    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
+    config.write((false, false));
+    client.happens(config);
+    client.happens(RoomEntered {
+        room: RoomInfo::default(),
+        was_here: false,
+    });
+
+    client.command("chooser");
+    let allowed = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
+    assert!(!allowed.is_cancelled());
+}
+
+#[test]
+fn clickuser_command_targets_the_requested_user() {
+    let mut client = client();
+    let user = client.enters("Pip");
+    client.command("wcublock");
+    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
+    config.write((false, true));
+    client.happens(config);
+    client.command("chooser");
+
+    client.command("clickuser Pip");
+
+    assert!(client.did(|| Avatar.click(user.index)));
+    let mut manual_click = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+    manual_click.write(user.index);
+    let manual_click = client.happens(manual_click);
+    assert!(!manual_click.is_cancelled());
 }
 
 #[test]

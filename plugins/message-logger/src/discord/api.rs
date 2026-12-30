@@ -239,7 +239,8 @@ pub fn logs_channel(me: &str, hotel: &str) -> String {
 }
 
 pub fn person_topic(me: &str, other: &str) -> String {
-    format!("Whispers of {me} and {other}. Write here to whisper to them. {TARGET}{other}")
+    let about = Hotel.translate(format!("Whispers of {me} and {other}. Write here to whisper to them."));
+    format!("{about} {TARGET}{other}")
 }
 
 pub fn is_later(id: &str, than: &str) -> bool {

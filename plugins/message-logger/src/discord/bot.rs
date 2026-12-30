@@ -517,10 +517,10 @@ impl Bot {
 
     fn make_logs(&mut self) -> Vec<Order> {
         let name = api::logs_channel(&self.me, &self.hotel);
-        let topic = format!(
+        let topic = Hotel.translate(format!(
             "What is said around {} in the hotel. Write here to speak in the room, :shout to shout, :w name text to whisper.",
             self.me
-        );
+        ));
         let request = api::new_channel(&self.place.guild, &self.place.category, &name, &topic, &self.private());
         self.push(Job::Logs, request);
         Vec::new()
@@ -638,6 +638,7 @@ mod tests {
     }
     #[test]
     fn a_full_category_opens_another_for_the_next_people() {
+        let _client = plugins::testing::Client::with(crate::MessageLogger::default());
         let mut bot = ready();
         bot.rooms[0].count = MOST_IN_CATEGORY;
         bot.whispered("Pip", message(), 0);
@@ -668,6 +669,7 @@ mod tests {
 
     #[test]
     fn a_channel_is_found_again_by_its_topic() {
+        let _client = plugins::testing::Client::with(crate::MessageLogger::default());
         let channel = Channel { topic: Some(api::person_topic("Me", "Pip.Pop")), ..Channel::default() };
         assert_eq!(channel.target().as_deref(), Some("Pip.Pop"));
         assert_eq!(api::person_channel("Me", "Pip.Pop", "br"), "me-pippop-br");

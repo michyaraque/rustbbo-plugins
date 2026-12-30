@@ -474,6 +474,27 @@ fn an_answer_that_cannot_reach_the_hotel_stays_in_discord_with_a_cross() {
     assert_eq!(asked(&server.client, &format!("{API}/channels/200/messages/300/reactions/%E2%9D%8C/@me")), 1, "{:?}", server.client.done());
 }
 #[test]
+fn what_goes_to_discord_is_in_the_language_of_the_hotel() {
+    let mut client = with_webhook(connected());
+    client.hotel_speaks("pt");
+    client.enters("Pip");
+    client.whispers("Pip", "oi");
+    client.wait(Duration::from_secs(3));
+    let sent = posts(&client).concat();
+    assert!(sent.contains("[Entrou] Pip") && sent.contains("entrou no quarto") && sent.contains("[Sussurro] Pip"), "{sent}");
+}
+
+#[test]
+fn the_channels_of_the_bot_explain_themselves_in_the_language_of_the_hotel() {
+    let mut server = Server::connected();
+    server.client.hotel_speaks("pt");
+    server.client.is_here("Pip");
+    server.client.whispers("Pip", "oi");
+    server.client.wait(Duration::from_secs(2));
+    let made = bodies_tagged(&server.client, "bot:", &format!("{API}/guilds/9/channels"));
+    assert!(made.iter().any(|body| body.contains("Sussurros de Me e Pip. Escreva aqui") && body.contains("target:Pip")), "{made:?}");
+}
+#[test]
 fn the_logs_channel_speaks_shouts_and_whispers_in_the_room() {
     let mut server = Server::connected();
     server.client.is_here("Bob");

@@ -248,13 +248,13 @@ impl Events for MessageLogger {
 
     fn user_entered(&mut self, user: &User) {
         if self.logs_arrivals && !user.is_me {
-            self.record(Self::entry(Kind::Arrived, &user.name, "entered the room", Some(user.look.clone())));
+            self.record(Self::entry(Kind::Arrived, &user.name, &Hotel.translate("entered the room"), Some(user.look.clone())));
         }
     }
 
     fn user_left(&mut self, user: &User) {
         if self.logs_arrivals && !user.is_me {
-            self.record(Self::entry(Kind::Left, &user.name, "left the room", Some(user.look.clone())));
+            self.record(Self::entry(Kind::Left, &user.name, &Hotel.translate("left the room"), Some(user.look.clone())));
         }
     }
 
@@ -537,7 +537,7 @@ impl MessageLogger {
             Clock.seconds(),
             Kind::Test,
             "Message Logger",
-            "It works. What happens in the hotel will appear here.",
+            &Hotel.translate("It works. What happens in the hotel will appear here."),
         ));
         self.keep_ticking();
     }

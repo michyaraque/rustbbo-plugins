@@ -129,7 +129,7 @@
   "The address of the webhook is kept in the folder of the plugin, on this computer only.": "La dirección del webhook se guarda en la carpeta del plugin, solo en este ordenador.",
   "Takes five minutes. You need a server where you can add a bot.": "Lleva cinco minutos. Necesitas un servidor donde puedas añadir un bot.",
   "Talking with Discord…": "Hablando con Discord…",
-  "Use a webhook instead": "Usar un webhook",
+  "Use a webhook instead": "Usar un webhook en su lugar",
   "Add the bot to your server": "Añade el bot a tu servidor",
   "Open the invite, choose your server and press Authorize. It asks to see, write and manage channels and messages.": "Abre la invitación, elige tu servidor y pulsa Autorizar. Pide ver, escribir y gestionar canales y mensajes.",
   "Open the invite": "Abrir la invitación",
@@ -199,8 +199,15 @@
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Envía al mismo webhook o bot que otro de tus avatares. Con un bot, este tiene sus propios canales.",
   "Use the Discord of": "Usar el Discord de",
   "Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with. Only you and the bot can see them.": "Cada avatar tiene su propia categoría allí, Message Logger · nombre, con un canal para sus registros y uno para cada persona a la que susurra. Solo tú y el bot pueden verlos.",
-  "Like another avatar": "Como otro avatar",
-  "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Envía al mismo webhook o bot que otro de tus avatares. Con un bot, este tiene sus propios canales.",
-  "Use the Discord of": "Usar el Discord de",
-  "Each avatar gets its own category there, Message Logger · name, with a channel for its logs and one for each person it whispers with. Only you and the bot can see them.": "Cada avatar tiene su propia categoría allí, Message Logger · nombre, con un canal para sus registros y uno para cada persona a la que susurra. Solo tú y el bot pueden verlos."
+  "Shout": "Grito",
+  "It works. What happens in the hotel will appear here.": "Funciona. Lo que pase en el hotel aparecerá aquí.",
+  "Pet": "Mascota",
+  "What is said around {} in the hotel. Write here to speak in the room, :shout to shout, :w name text to whisper.": "Lo que se dice alrededor de {} en el hotel. Escribe aquí para hablar en la sala, :shout para gritar y :w nombre texto para susurrar.",
+  "Whisper": "Susurro",
+  "entered the room": "entró en la sala",
+  "Leave": "Sale",
+  "left the room": "salió de la sala",
+  "Join": "Entra",
+  "Whispers of {} and {}. Write here to whisper to them.": "Susurros de {} y {}. Escribe aquí para susurrarle.",
+  "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…"
 }

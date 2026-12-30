@@ -81,7 +81,7 @@ impl Entry {
     pub fn author(&self) -> String {
         let speakers = if self.to.is_empty() { self.who.clone() } else { format!("{} → {}", self.who, self.to) };
         match self.kind.tag() {
-            Some(tag) => format!("[{tag}] {speakers}"),
+            Some(tag) => format!("[{}] {speakers}", Hotel.translate(tag)),
             None => speakers,
         }
     }

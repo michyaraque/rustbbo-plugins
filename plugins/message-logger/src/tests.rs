@@ -22,8 +22,10 @@ fn connected() -> MessageLogger {
 fn with_webhook(logger: MessageLogger) -> Client<MessageLogger> {
     let mut client = Client::with(logger);
     let mut window = client.open(MessageLogger::PANEL);
-    window.tab("Discord").click("Use a webhook").click("Next").write("Webhook address", HOOK).click("Save the webhook");
-    window.click("Finish without a test");
+    window.tab("Discord").click("Use a webhook").click("Next").write("Webhook address", HOOK).click("Connect the webhook");
+    client.wait(Duration::from_secs(1));
+    client.page_replies_json(HOOK, 204, "");
+    client.wait(Duration::from_secs(3));
     client
 }
 
@@ -69,7 +71,7 @@ fn bodies_tagged(client: &Client<MessageLogger>, tag: &str, address: &str) -> Ve
 }
 
 fn posts(client: &Client<MessageLogger>) -> Vec<String> {
-    bodies_tagged(client, outbox::TAG, HOOK)
+    bodies_tagged(client, outbox::TAG, HOOK).into_iter().filter(|body| !body.contains("It works.")).collect()
 }
 
 fn asked(client: &Client<MessageLogger>, address: &str) -> usize {
@@ -108,23 +110,23 @@ fn the_discord_tab_walks_through_the_setup_the_first_time() {
     assert!(client.is_open(MessageLogger::PANEL));
     let mut window = client.open(MessageLogger::PANEL);
     window.tab("Discord");
-    assert!(window.shows("Step 1 / 4") && window.shows("How should it reach Discord?"));
+    assert!(window.shows("Step 1 / 3") && window.shows("How should it reach Discord?"));
     window.click("Use a webhook");
     assert!(window.shows("5. Press Copy Webhook URL."));
     window.click("Next");
-    assert!(!window.is_enabled("Next") && !window.is_enabled("Save the webhook"));
+    assert!(!window.is_enabled("Connect the webhook"));
     window.write("Webhook address", "https://discord.com/channels/1/2");
-    assert!(window.shows("This is not the address of a webhook") && !window.is_enabled("Save the webhook"));
-    window.write("Webhook address", HOOK).click("Save the webhook");
-    let mut window = client.open(MessageLogger::PANEL);
-    window.tab("Discord").click("Send a test message");
+    assert!(window.shows("This is not the address of a webhook") && !window.is_enabled("Connect the webhook"));
+    window.write("Webhook address", HOOK).click("Connect the webhook");
     client.wait(Duration::from_secs(1));
     client.page_replies_json(HOOK, 204, "");
     let mut window = client.open(MessageLogger::PANEL);
     window.tab("Discord");
-    assert!(window.shows("Discord received it: look at your channel."));
-    window.click("Finish");
+    assert!(window.shows("Discord received it: look at your channel."), "the test goes by itself");
     assert!(window.shows("Connected") && window.shows("Change the webhook"));
+    client.says("Pip", "logged at once");
+    client.wait(Duration::from_secs(3));
+    assert!(posts(&client).concat().contains("logged at once"));
     client.restart();
     assert!(!client.is_open(MessageLogger::PANEL));
 }
@@ -165,9 +167,9 @@ fn a_connected_webhook_can_be_tested_changed_and_disconnected() {
     let mut client = with_webhook(connected());
     client.open(MessageLogger::PANEL).tab("Discord").click("Disconnect");
     client.say_yes();
-    assert!(client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 4"));
+    assert!(client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 3"));
     client.restart();
-    assert!(client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 4"), "the address left its file too");
+    assert!(client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 3"), "the address left its file too");
 }
 
 #[test]
@@ -325,20 +327,19 @@ impl Server {
         server.reply("/oauth2/applications/@me", &format!(r#"{{"id": "42", "name": "Logger", "owner": {{"id": "{OWNER}"}}}}"#));
         server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
         server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
-        server.client.open(MessageLogger::PANEL).tab("Discord").pick("Server", "Home").click("Use this server");
-        server.client.wait(Duration::from_secs(2));
         server.reply("/guilds/9/channels", "[]");
         server.reply("/guilds/9/channels", r#"{"id": "100", "type": 4, "name": "Message Logger"}"#);
         server.reply("/guilds/9/channels", r#"{"id": "101", "type": 0, "name": "logs-me-us", "parent_id": "100"}"#);
+        server.reply("/channels/101/messages", r#"{"id": "1"}"#);
         server
     }
 }
 
 #[test]
-fn a_bot_is_set_up_by_choosing_the_server_without_copying_any_id() {
+fn a_bot_in_one_server_starts_there_and_sends_a_test_without_copying_any_id() {
     let server = Server::connected();
     let client = &server.client;
-    assert!(client.plugin().bot.is_ready());
+    assert!(client.plugin().bot.is_ready() && client.plugin().check == Check::Passed);
     assert_eq!(
         (client.plugin().guild.as_str(), client.plugin().category.as_str(), client.plugin().logs_channel.as_str()),
         ("9", "100", "101")
@@ -433,7 +434,7 @@ fn a_disconnected_bot_forgets_its_token() {
     server.client.forget();
     server.client.restart();
     assert_eq!(asked(&server.client, &format!("{API}/oauth2/applications/@me")), 0);
-    assert!(server.client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 4"));
+    assert!(server.client.open(MessageLogger::PANEL).tab("Discord").shows("Step 1 / 3"));
 }
 
 #[test]
@@ -509,13 +510,16 @@ fn the_bot_finds_its_channels_again_after_a_restart() {
 #[test]
 fn a_bot_that_is_asked_to_wait_waits() {
     let mut server = Server::connected();
+    let posted = |server: &Server| bodies_tagged(&server.client, outbox::TAG, &format!("{API}/channels/101/messages")).len();
+    server.client.wait(Duration::from_secs(3));
+    server.reply("/channels/101/messages", "[]");
     server.client.says("Pip", "hello");
     server.client.wait(Duration::from_secs(1));
     server.client.page_replies(&format!("{API}/channels/101/messages"), waits(429, "5"));
     server.client.wait(Duration::from_secs(4));
-    assert_eq!(bodies_tagged(&server.client, outbox::TAG, &format!("{API}/channels/101/messages")).len(), 1);
+    assert_eq!(posted(&server), 2, "the test, and the line once");
     server.client.wait(Duration::from_secs(2));
-    assert_eq!(bodies_tagged(&server.client, outbox::TAG, &format!("{API}/channels/101/messages")).len(), 2);
+    assert_eq!(posted(&server), 3);
 }
 
 #[test]
@@ -978,8 +982,10 @@ fn a_server_that_refuses_the_owner_in_the_channel_still_gets_hidden_ones() {
     with_token(&mut server.client, TOKEN);
     server.reply("/oauth2/applications/@me", &format!(r#"{{"id": "42", "name": "Logger", "owner": {{"id": "{OWNER}"}}}}"#));
     server.reply("/users/@me", r#"{"id": "42", "bot": true}"#);
-    server.reply("/users/@me/guilds", r#"[{"id": "9", "name": "Home"}]"#);
-    server.client.open(MessageLogger::PANEL).tab("Discord").pick("Server", "Home").click("Use this server");
+    server.reply("/users/@me/guilds", r#"[{"id": "8", "name": "Work"}, {"id": "9", "name": "Home"}]"#);
+    let mut window = server.client.open(MessageLogger::PANEL);
+    assert!(window.tab("Discord").shows("Choose the server"), "with two servers it asks which one");
+    window.pick("Server", "Home").click("Use this server");
     server.client.wait(Duration::from_secs(2));
     server.reply("/guilds/9/channels", "[]");
     server.client.page_replies_json(

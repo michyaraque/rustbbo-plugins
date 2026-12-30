@@ -13,10 +13,9 @@ pub enum Step {
     Method,
     Channel,
     Paste,
-    Test,
 }
 
-const STEPS: [Step; 4] = [Step::Method, Step::Channel, Step::Paste, Step::Test];
+const STEPS: [Step; 3] = [Step::Method, Step::Channel, Step::Paste];
 
 impl Step {
     fn number(self) -> usize {
@@ -24,7 +23,7 @@ impl Step {
     }
 
     fn next(self) -> Self {
-        STEPS.get(self.number()).copied().unwrap_or(Step::Test)
+        STEPS.get(self.number()).copied().unwrap_or(self)
     }
 
     fn previous(self) -> Self {
@@ -36,7 +35,6 @@ impl Step {
             Step::Method => Hotel.translate("How should it reach Discord?"),
             Step::Channel => Hotel.translate("Create the channel and its webhook"),
             Step::Paste => Hotel.translate("Paste the webhook"),
-            Step::Test => Hotel.translate("Send a test"),
         }
     }
 }
@@ -84,6 +82,7 @@ impl MessageLogger {
 
     fn draw_connected(&mut self, ui: &mut Ui) {
         ui.title("Connected");
+        self.draw_check(ui);
         ui.text("The address of the webhook is kept in the folder of the plugin, on this computer only.").small();
         self.draw_counts(ui);
         ui.row(|ui| {
@@ -103,7 +102,6 @@ impl MessageLogger {
                 self.step = Step::Method;
             }
         });
-        self.draw_check(ui);
         ui.separator();
         self.draw_route(ui);
     }
@@ -116,7 +114,6 @@ impl MessageLogger {
             Step::Method => self.draw_method(ui),
             Step::Channel => draw_channel(ui),
             Step::Paste => self.draw_paste(ui),
-            Step::Test => self.draw_test(ui),
         }
         ui.separator();
         ui.row(|ui| {
@@ -125,21 +122,7 @@ impl MessageLogger {
             }
             ui.text("");
             match step {
-                Step::Method => {}
-                Step::Test => {
-                    let finish =
-                        if self.check == Check::Passed { Hotel.translate("Finish") } else { Hotel.translate("Finish without a test") };
-                    if ui.button(finish).clicked() {
-                        self.has_seen_discord = true;
-                        self.is_setting_up = false;
-                        self.step = Step::Method;
-                    }
-                }
-                Step::Paste => ui.enabled(!self.keys.webhook.is_empty(), |ui| {
-                    if ui.button("Next").clicked() {
-                        self.step = step.next();
-                    }
-                }),
+                Step::Method | Step::Paste => {}
                 Step::Channel => {
                     if ui.button("Next").clicked() {
                         self.step = step.next();
@@ -193,16 +176,6 @@ impl MessageLogger {
         }
     }
 
-    fn draw_test(&mut self, ui: &mut Ui) {
-        ui.text("Press the button, then look at your channel in Discord.");
-        ui.enabled(self.check != Check::Sending, |ui| {
-            if ui.button("Send a test message").clicked() {
-                self.send_test();
-            }
-        });
-        self.draw_check(ui);
-    }
-
     fn draw_check(&self, ui: &mut Ui) {
         match &self.check {
             Check::NotYet => {}
@@ -253,6 +226,7 @@ impl MessageLogger {
                 Web.open(invite);
             }
             if ui.button("I added it").clicked() {
+                self.is_setting_up = true;
                 self.bot.look_again();
                 self.bot.poll(now_ms());
             }
@@ -270,6 +244,7 @@ impl MessageLogger {
                 if ui.button("Use this server").clicked()
                     && let Some(guild) = &chosen
                 {
+                    self.is_setting_up = true;
                     self.bot.choose(guild);
                     self.bot.poll(now_ms());
                 }
@@ -282,6 +257,7 @@ impl MessageLogger {
 
     fn draw_bot_ready(&mut self, ui: &mut Ui) {
         ui.title("Connected");
+        self.draw_check(ui);
         let server = format!("{} {}", Hotel.translate("Server:"), self.bot.place.guild_name);
         ui.text(server);
         let people = format!("{} {}", self.bot.people(), Hotel.translate("people with their own channel"));
@@ -302,7 +278,6 @@ impl MessageLogger {
                 self.method = Method::Nothing;
             }
         });
-        self.draw_check(ui);
         ui.separator();
         self.draw_route(ui);
     }
@@ -334,7 +309,10 @@ impl MessageLogger {
                         self.typed.clear();
                         self.set_token(token);
                     }
-                    None => self.connect_bot(),
+                    None => {
+                        self.is_setting_up = true;
+                        self.connect_bot();
+                    }
                 }
             }
         });
@@ -354,10 +332,10 @@ impl MessageLogger {
             }
             _ => {}
         }
-        ui.enabled(address.is_some(), |ui| {
-            if ui.button("Save the webhook").clicked()
-                && let Some(address) = address
-            {
+        let saved = self.typed.trim().is_empty() && !self.keys.webhook.is_empty();
+        ui.enabled(address.is_some() || saved, |ui| {
+            if ui.button("Connect the webhook").clicked() {
+                let address = address.unwrap_or_else(|| self.keys.webhook.clone());
                 self.typed.clear();
                 self.set_webhook(address);
             }

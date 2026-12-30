@@ -377,6 +377,7 @@ impl MessageLogger {
         (self.guild, self.guild_name) = (other.guild, other.guild_name);
         self.keys = Keys { webhook: other.webhook, token: other.token };
         self.has_seen_discord = true;
+        self.is_setting_up = false;
         self.problem = None;
         self.check = Check::NotYet;
         self.save_keys();
@@ -559,10 +560,11 @@ impl MessageLogger {
         self.keys.webhook = address;
         self.save_keys();
         self.outbox.clear();
-        self.problem = None;
-        self.check = Check::NotYet;
         self.method = Method::Webhook;
-        self.step = Step::Test;
+        self.step = Step::Method;
+        self.is_setting_up = false;
+        self.has_seen_discord = true;
+        self.send_test();
     }
 
     fn forget_webhook(&mut self) {
@@ -577,6 +579,7 @@ impl MessageLogger {
         self.keys.token = token;
         self.save_keys();
         self.method = Method::Bot;
+        self.is_setting_up = true;
         self.connect_bot();
     }
 
@@ -630,6 +633,10 @@ impl MessageLogger {
                         (place.guild, place.guild_name, place.category, place.logs);
                     self.has_seen_discord = true;
                     self.save_keys();
+                    if std::mem::take(&mut self.is_setting_up) {
+                        self.send_test();
+                        self.send_next(now_ms());
+                    }
                 }
                 Order::ForgetToken => {
                     let token = std::mem::take(&mut self.keys.token);

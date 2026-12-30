@@ -335,7 +335,11 @@ impl Bot {
             }
             Job::Guilds => {
                 self.guilds = reply.json().unwrap_or_default();
-                let saved = self.guilds.iter().find(|guild| guild.id == self.place.guild).cloned();
+                let only = match self.guilds.as_slice() {
+                    [only] => Some(only),
+                    _ => None,
+                };
+                let saved = self.guilds.iter().find(|guild| guild.id == self.place.guild).or(only).cloned();
                 match saved {
                     Some(guild) => self.choose(&guild),
                     None if self.guilds.is_empty() => self.stage = Stage::Invite,

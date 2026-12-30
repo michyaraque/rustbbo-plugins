@@ -45,7 +45,7 @@ dependencies = [
 [[package]]
 name = "plugin_macros"
 version = "1.6.0"
-source = "git+https://github.com/michyaraque/rustbbo#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
+source = "git+https://github.com/michyaraque/rustbbo#182430585dc63725b9789fcb1b5b94ac093cef82"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -55,7 +55,7 @@ dependencies = [
 [[package]]
 name = "plugins"
 version = "1.6.0"
-source = "git+https://github.com/michyaraque/rustbbo#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
+source = "git+https://github.com/michyaraque/rustbbo#182430585dc63725b9789fcb1b5b94ac093cef82"
 dependencies = [
  "plugin_macros",
  "postcard",

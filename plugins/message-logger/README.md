@@ -38,16 +38,18 @@ The Discord tab offers two ways. The address of the webhook and the token of the
 the plugin on this computer, apart from its settings, which can be shared. They only go to Discord, and their fields hide what is
 pasted. Disconnect deletes them from every avatar that has them, and so does a token Discord does not know.
 
-**Webhook.** Four steps: how to reach Discord, creating a text channel and its webhook, pasting the address, and a test message. Once connected it shows what was sent, what waits and what was skipped, with buttons to test, change
-or disconnect the webhook. Discord, Canary, PTB and the old `discordapp.com` addresses all work; one with `?thread_id=` writes
-in that thread.
+**Webhook.** Three steps: how to reach Discord, creating a text channel and its webhook, and pasting the address. Connect the
+webhook starts sending at once and sends a test message, whose answer shows under Connected. Then it shows what was sent,
+what waits and what was skipped, with buttons to test again, change or disconnect the webhook. Discord, Canary, PTB and the old
+`discordapp.com` addresses all work; one with `?thread_id=` writes in that thread.
 
 **Bot.** Make an application in the Discord Developer Portal, copy its token with Reset Token, turn on Message Content Intent
 and paste the token. Then:
 
 - If the bot is in no server yet, Open the invite adds it, with what it needs: see, write and manage channels and messages.
-- Choose the server from a list. Each avatar gets its own category there, `Message Logger · <you> (<hotel>)`, with
-  `logs-<you>-<hotel>`, and a channel `<you>-<person>-<hotel>` for each person you whisper with, the first time you do. Only you,
+- A bot in one server starts there; in several, choose the server from a list. Once its channels are ready it sends a test
+  message to the logs channel, whose answer shows under Connected. Each avatar gets its own category there,
+  `Message Logger · <you> (<hotel>)`, with `logs-<you>-<hotel>`, and a channel `<you>-<person>-<hotel>` for each person you whisper with, the first time you do. Only you,
   the members of the team of the bot and the bot can see them: everybody else in the server is kept out. A category holds 50
   channels, so the next people go to `Message Logger · <you> (<hotel>) 2` and so on. They are found again by their names and
   their topic (`target:<person>`) after a restart. Channels made by version 1.1 are not hidden: delete them in Discord and

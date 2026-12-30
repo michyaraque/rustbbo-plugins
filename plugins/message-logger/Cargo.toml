@@ -9,7 +9,7 @@ publish = false
 icon = "icon.png"
 category = "chat"
 name = { en = "Message Logger" }
-description = { en = "Logs the chat of the room and your whispers, sends them to Discord and lets you search them by day", es = "Registra el chat de la sala y tus susurros, los envía a Discord y te deja buscarlos por día", pt = "Registra o chat do quarto e os seus sussurros, envia para o Discord e deixa você buscar por dia", de = "Protokolliert den Chat im Raum und dein Geflüster, sendet beides an Discord und lässt dich nach Tag suchen", fr = "Enregistre le chat de l'appart et tes chuchotements, les envoie sur Discord et te permet de les chercher par jour", it = "Registra la chat della stanza e i tuoi sussurri, li invia a Discord e ti permette di cercarli per giorno", nl = "Logt de chat van de kamer en je fluisteringen, stuurt ze naar Discord en laat je ze per dag doorzoeken", fi = "Tallentaa huoneen chatin ja kuiskauksesi, lähettää ne Discordiin ja antaa hakea niitä päivän mukaan", tr = "Odanın sohbetini ve fısıltılarını kaydeder, Discord'a gönderir ve güne göre aramanı sağlar" }
+description = { en = "Logs the room chat and your whispers and sends them to Discord. With a bot, what you type in Discord is said in Habbo for you", es = "Registra el chat de la sala y tus susurros y los envía a Discord. Con un bot, lo que escribes en Discord se dice en Habbo por ti", pt = "Registra o chat do quarto e os seus sussurros e envia para o Discord. Com um bot, o que você escreve no Discord é dito no Habbo por você", de = "Protokolliert den Chat im Raum und dein Geflüster und sendet sie an Discord. Mit einem Bot sagt dein Avatar in Habbo, was du in Discord schreibst", fr = "Enregistre le chat de l'appart et tes chuchotements et les envoie sur Discord. Avec un bot, ce que tu écris sur Discord est dit dans Habbo pour toi", it = "Registra la chat della stanza e i tuoi sussurri e li invia a Discord. Con un bot, ciò che scrivi su Discord viene detto su Habbo al posto tuo", nl = "Logt de chat van de kamer en je fluisteringen en stuurt ze naar Discord. Met een bot zegt je avatar in Habbo wat je in Discord typt", fi = "Tallentaa huoneen chatin ja kuiskauksesi ja lähettää ne Discordiin. Botilla hahmosi sanoo Habbossa sen, minkä kirjoitat Discordiin", tr = "Odanın sohbetini ve fısıltılarını kaydedip Discord'a gönderir. Botla, Discord'a yazdıklarını avatarın Habbo'da senin yerine söyler" }
 
 [package.metadata.plugin.details]
 en = """
@@ -17,63 +17,63 @@ Keeps what is said around you and your whispers, with three tabs:
 - Discord: a short guide to connect a channel through a webhook, or a bot of yours with a channel for each person you whisper with
 - Logs: search by words, by people, by kind and by room, and pick days in a calendar
 - Settings: what it keeps, where messages go, and the logs saved on this computer, with a button to clear them
-With a bot, what you write in Discord reaches the hotel: in the logs channel you speak, shout or whisper, and in the channel of a person you whisper to them. Only you, the owner of the bot, are heard.
+With a bot you can answer from Discord: type in the logs channel and your avatar says it in the room in Habbo by itself (:shout to shout, :w name text to whisper), and type in the channel of a person to whisper to them in Habbo. Only you, the owner of the bot, are heard.
 The webhook and the token of the bot are kept in the folder of the plugin on this computer, apart from its settings, and only go to Discord."""
 es = """
 Guarda lo que se dice a tu alrededor y tus susurros, con tres pestañas:
 - Discord: una guía corta para conectar un canal mediante un webhook, o un bot tuyo con un canal para cada persona a la que susurras
 - Registros: busca por palabras, personas, tipo y sala, y elige días en un calendario
 - Ajustes: qué guarda, adónde van los mensajes y los registros guardados en este ordenador, con un botón para borrarlos
-Con un bot, lo que escribes en Discord llega al hotel: en el canal de registros hablas, gritas o susurras, y en el canal de una persona le susurras. Solo se te oye a ti, el dueño del bot.
+Con un bot puedes responder desde Discord: escribe en el canal de registros y tu avatar lo dice solo en la sala de Habbo (:shout para gritar, :w nombre texto para susurrar), y escribe en el canal de una persona para susurrarle en Habbo. Solo se te oye a ti, el dueño del bot.
 El webhook y el token del bot se guardan en la carpeta del plugin en este ordenador, aparte de sus ajustes, y solo van a Discord."""
 pt = """
 Guarda o que é dito ao seu redor e os seus sussurros, com três abas:
 - Discord: um guia curto para conectar um canal por um webhook, ou um bot seu com um canal para cada pessoa com quem você sussurra
 - Registros: busque por palavras, pessoas, tipo e quarto, e escolha dias em um calendário
 - Configurações: o que guarda, para onde vão as mensagens e os registros salvos neste computador, com um botão para apagar
-Com um bot, o que você escreve no Discord chega ao hotel: no canal de registros você fala, grita ou sussurra, e no canal de uma pessoa você sussurra para ela. Só você, o dono do bot, é ouvido.
+Com um bot você responde pelo Discord: escreva no canal de registros e o seu avatar fala sozinho no quarto do Habbo (:shout para gritar, :w nome texto para sussurrar), e escreva no canal de uma pessoa para sussurrar para ela no Habbo. Só você, o dono do bot, é ouvido.
 O webhook e o token do bot ficam na pasta do plugin neste computador, separados das configurações dele, e só vão para o Discord."""
 de = """
 Speichert, was um dich herum gesagt wird, und dein Geflüster, mit drei Tabs:
 - Discord: eine kurze Anleitung, um einen Kanal über einen Webhook zu verbinden, oder einen eigenen Bot mit einem Kanal für jede Person, mit der du flüsterst
 - Protokolle: Suche nach Wörtern, Personen, Art und Raum, und wähle Tage im Kalender
 - Einstellungen: was gespeichert wird, wohin Nachrichten gehen, und die Protokolle auf diesem Computer, mit einem Knopf zum Löschen
-Mit einem Bot kommt, was du in Discord schreibst, im Hotel an: Im Protokoll-Kanal sprichst, rufst oder flüsterst du, und im Kanal einer Person flüsterst du ihr zu. Nur du, der Besitzer des Bots, wirst gehört.
+Mit einem Bot antwortest du aus Discord: Schreib in den Protokoll-Kanal, und dein Avatar sagt es von selbst im Raum in Habbo (:shout zum Rufen, :w Name Text zum Flüstern), und schreib in den Kanal einer Person, um ihr in Habbo zuzuflüstern. Nur du, der Besitzer des Bots, wirst gehört.
 Der Webhook und der Token des Bots werden im Ordner des Plugins auf diesem Computer gespeichert, getrennt von den Einstellungen, und gehen nur an Discord."""
 fr = """
 Garde ce qui se dit autour de toi et tes chuchotements, avec trois onglets :
 - Discord : un petit guide pour connecter un salon avec un webhook, ou un bot à toi avec un salon pour chaque personne avec qui tu chuchotes
 - Historique : cherche par mots, personnes, type et appart, et choisis des jours dans un calendrier
 - Réglages : ce qu'il garde, où vont les messages et l'historique enregistré sur cet ordinateur, avec un bouton pour l'effacer
-Avec un bot, ce que tu écris sur Discord arrive dans l'hôtel : dans le salon de l'historique tu parles, cries ou chuchotes, et dans le salon d'une personne tu lui chuchotes. On n'entend que toi, le propriétaire du bot.
+Avec un bot, tu réponds depuis Discord : écris dans le salon de l'historique et ton avatar le dit tout seul dans l'appart sur Habbo (:shout pour crier, :w nom texte pour chuchoter), et écris dans le salon d'une personne pour lui chuchoter sur Habbo. On n'entend que toi, le propriétaire du bot.
 Le webhook et le token du bot sont gardés dans le dossier du plugin sur cet ordinateur, séparés de ses réglages, et ne vont qu'à Discord."""
 it = """
 Salva quello che si dice intorno a te e i tuoi sussurri, con tre schede:
 - Discord: una breve guida per collegare un canale tramite un webhook, o un tuo bot con un canale per ogni persona con cui sussurri
 - Registri: cerca per parole, persone, tipo e stanza, e scegli i giorni in un calendario
 - Impostazioni: cosa salva, dove vanno i messaggi e i registri salvati su questo computer, con un pulsante per cancellarli
-Con un bot, quello che scrivi in Discord arriva all'hotel: nel canale dei registri parli, urli o sussurri, e nel canale di una persona le sussurri. Solo tu, il proprietario del bot, vieni ascoltato.
+Con un bot rispondi da Discord: scrivi nel canale dei registri e il tuo avatar lo dice da solo nella stanza su Habbo (:shout per urlare, :w nome testo per sussurrare), e scrivi nel canale di una persona per sussurrarle su Habbo. Solo tu, il proprietario del bot, vieni ascoltato.
 Il webhook e il token del bot vengono salvati nella cartella del plugin su questo computer, separati dalle sue impostazioni, e vanno solo a Discord."""
 nl = """
 Bewaart wat er om je heen gezegd wordt en je fluisteringen, met drie tabbladen:
 - Discord: een korte uitleg om een kanaal te koppelen via een webhook, of een eigen bot met een kanaal voor iedereen met wie je fluistert
 - Logs: zoek op woorden, personen, soort en kamer, en kies dagen in een kalender
 - Instellingen: wat het bewaart, waar berichten heen gaan en de logs op deze computer, met een knop om ze te wissen
-Met een bot komt wat je in Discord schrijft in het hotel: in het logskanaal praat, roep of fluister je, en in het kanaal van een persoon fluister je naar die persoon. Alleen jij, de eigenaar van de bot, wordt gehoord.
+Met een bot antwoord je vanuit Discord: typ in het logskanaal en je avatar zegt het vanzelf in de kamer in Habbo (:shout om te roepen, :w naam tekst om te fluisteren), en typ in het kanaal van een persoon om in Habbo naar die persoon te fluisteren. Alleen jij, de eigenaar van de bot, wordt gehoord.
 De webhook en de token van de bot worden bewaard in de map van de plugin op deze computer, los van de instellingen, en gaan alleen naar Discord."""
 fi = """
 Tallentaa ympärilläsi sanotun ja kuiskauksesi, kolmella välilehdellä:
 - Discord: lyhyt opas kanavan yhdistämiseen webhookilla, tai oma botti, jolla on kanava jokaiselle, jolle kuiskaat
 - Lokit: hae sanoilla, henkilöillä, tyypillä ja huoneella, ja valitse päiviä kalenterista
 - Asetukset: mitä tallennetaan, minne viestit menevät ja tälle tietokoneelle tallennetut lokit, sekä painike niiden tyhjentämiseen
-Botilla Discordiin kirjoittamasi menee hotelliin: lokikanavalla puhut, huudat tai kuiskaat, ja henkilön kanavalla kuiskaat hänelle. Vain sinut, botin omistaja, kuullaan.
+Botilla vastaat Discordista: kirjoita lokikanavalle, niin hahmosi sanoo sen itsestään huoneessa Habbossa (:shout huutaa, :w nimi teksti kuiskaa), ja kirjoita henkilön kanavalle kuiskataksesi hänelle Habbossa. Vain sinut, botin omistaja, kuullaan.
 Webhook ja botin token säilytetään lisäosan kansiossa tällä tietokoneella, erillään asetuksista, ja ne menevät vain Discordiin."""
 tr = """
 Etrafında söylenenleri ve fısıltılarını üç sekmeyle tutar:
 - Discord: bir kanalı webhook ile ya da fısıldaştığın her kişi için bir kanalı olan kendi botunla bağlamak için kısa bir rehber
 - Kayıtlar: kelimeye, kişiye, türe ve odaya göre ara, takvimden gün seç
 - Ayarlar: neleri tuttuğu, mesajların nereye gittiği ve bu bilgisayarda saklanan kayıtlar, onları temizlemek için bir düğmeyle
-Botla, Discord'da yazdıkların otele ulaşır: kayıt kanalında konuşur, bağırır ya da fısıldarsın, bir kişinin kanalında ona fısıldarsın. Sadece botun sahibi olan senin sesin duyulur.
+Botla Discord'dan cevap verirsin: kayıt kanalına yaz, avatarın Habbo'daki odada bunu kendiliğinden söylesin (:shout bağırmak, :w isim metin fısıldamak için), bir kişinin kanalına yaz, Habbo'da ona fısıldansın. Sadece botun sahibi olan senin sesin duyulur.
 Webhook ve botun token'ı bu bilgisayarda eklentinin klasöründe, ayarlarından ayrı tutulur ve sadece Discord'a gider."""
 
 [package.metadata.plugin.permissions]

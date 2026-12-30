@@ -292,12 +292,8 @@ impl Events for RoomAdditions {
         self.apply_spoofed_setting(true);
     }
 
-    // Keep Users subscribed: removing this route made the local avatar disappear in the Spanish spoofed rooms. The packet is unchanged; the client-side cause is unknown.
-    #[packets(Incoming::Objects, Incoming::Users)]
+    #[packets(Incoming::Objects)]
     fn packet_in(&mut self, packet: &mut PacketIn) {
-        if packet.name != Incoming::Objects {
-            return;
-        }
         let current_room = self.room_for_packet();
         let Some((hotel, room_id)) = current_room else {
             return;

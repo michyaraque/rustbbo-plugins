@@ -4,6 +4,9 @@ use crate::area::{Area, Named};
 use crate::feedback::switch;
 use crate::widgets::words;
 
+const SHOWN_FOR: Duration = Duration::from_secs(6);
+const ABOVE: i32 = -14;
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Choice)]
 enum FriendsToAlert {
     #[default]
@@ -21,6 +24,8 @@ pub struct Arrivals {
     #[default(Sound::CuckooClock)]
     sound: Sound,
     hide_friend_names: bool,
+    #[skip]
+    arrived: Vec<User>,
     #[skip]
     applied_playing: Option<bool>,
     #[skip]
@@ -60,6 +65,28 @@ impl Events for Arrivals {
                 NotificationPicture::Face(user.look.clone()),
             );
         }
+
+        if user.is_friend && !self.hide_friend_names && !ClientSetting::ClickThroughAvatars.is_on()
+        {
+            let index = user.index;
+            self.arrived.push(user.clone());
+            Clock.after(SHOWN_FOR, move |arrivals: &mut Self| {
+                arrivals.arrived.retain(|arrived| arrived.index != index)
+            });
+        }
+    }
+
+    fn room_left(&mut self) {
+        self.arrived.clear();
+    }
+}
+
+fn color_of(friend: &User) -> Color {
+    match friend.relationship {
+        Some(Relationship::Heart) => Color::PINK,
+        Some(Relationship::Smile) => Color::ORANGE,
+        Some(Relationship::Skull) => Color::GREY,
+        _ => Color::GREEN,
     }
 }
 
@@ -79,16 +106,10 @@ impl Arrivals {
         if self.applied_playing != Some(playing) {
             if playing {
                 Things::Users.hide_name();
-                Things::Friends.hide_name();
-                Things::Bots.hide_name();
                 Things::Pets.hide_name();
-                Things::Me.hide_name();
             } else if self.applied_playing == Some(true) {
                 Things::Users.show_name();
-                Things::Friends.show_name();
-                Things::Bots.show_name();
                 Things::Pets.show_name();
-                Things::Me.show_name();
                 Self::set_playing_cursor(Cursor::Usual);
             }
             self.applied_playing = Some(playing);
@@ -127,15 +148,27 @@ impl Arrivals {
             "Do not show the name of a friend who comes in",
             &mut self.hide_friend_names,
         )
-        .tip("Hides the name the client shows over a friend who enters");
+        .tip("The name HPlus shows over their head, for some seconds");
     }
 }
 
 #[actions]
 impl Arrivals {
     #[overlay]
-    fn names(&mut self, _: &mut Overlay) {
+    fn names(&mut self, over: &mut Overlay) {
         self.sync_room_display();
+        if self.arrived.is_empty()
+            || self.hide_friend_names
+            || ClientSetting::ClickThroughAvatars.is_on()
+        {
+            return;
+        }
+        for user in &self.arrived {
+            over.user(user)
+                .text(&user.name)
+                .background(color_of(user))
+                .moved(0, ABOVE);
+        }
     }
 
     /// Hides the names the client shows over friends who enter, or shows them again.

@@ -123,7 +123,6 @@ impl Toolbox {
             ui.group("In the room", |ui| {
                 self.arrivals.draw_in_room(ui);
                 self.room.draw_in_room(ui);
-                self.clicks.draw_in_room(ui);
             });
         });
         ui.tab("Chat", |ui| self.talk.draw(ui));
@@ -165,12 +164,6 @@ impl Toolbox {
     fn open_user_chooser(&mut self) {
         Page::UserList.unlock();
         Page::UserList.open();
-    }
-
-    /// Clicks a user: the one you say or the selected one.
-    #[command("clickuser")]
-    fn click_user(&mut self, user: User) {
-        self.clicks.click_user(user);
     }
 
     /// Opens the safety book.

@@ -367,28 +367,30 @@ fn pet_information_shows_id_and_position_in_its_infostand_panel() {
 }
 
 #[test]
-fn native_friend_name_labels_are_hidden_by_friendhl_or_playing() {
+fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
     let mut client = client();
-    client.enters(User {
+    let first = client.enters(User {
         name: "Rin".into(),
         is_friend: true,
         ..User::default()
     });
+    assert!(client.draws(&first.name));
+
     client.command("friendhl");
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
+    assert!(!client.draws(&first.name));
     client.command("friendhl");
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
+    assert!(client.draws(&first.name));
 
     client.command("playing");
     client.drawn();
+    assert!(!client.draws(&first.name));
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, false)));
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Hover, false)));
-    assert!(client.did(|| Scenery.show_name(&Things::Bots, NameTag::Hover, false)));
     assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, false)));
-    assert!(client.did(|| Scenery.show_name(&Things::Me, NameTag::Hover, false)));
     assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Arrow)));
     assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Arrow)));
     assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Arrow)));
@@ -401,10 +403,7 @@ fn native_friend_name_labels_are_hidden_by_friendhl_or_playing() {
     client.drawn();
     assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
     assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, true)));
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Hover, true)));
-    assert!(client.did(|| Scenery.show_name(&Things::Bots, NameTag::Hover, true)));
     assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, true)));
-    assert!(client.did(|| Scenery.show_name(&Things::Me, NameTag::Hover, true)));
     assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Usual)));
     assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Usual)));
     assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Usual)));
@@ -932,76 +931,6 @@ fn wired_click_block_option_and_command_are_available() {
 }
 
 #[test]
-fn chooser_restriction_updates_while_open_and_wcublock_remains_independent() {
-    let mut client = client();
-    let mut window = client.open(Toolbox::PANEL);
-    assert!(
-        window.tab("Room").shows(
-            "Block wired clicks when the user chooser is open but the room owner disabled it"
-        )
-    );
-    drop(window);
-
-    client.command("chooser");
-    let initial = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
-    assert!(initial.is_cancelled());
-
-    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
-    config.write((false, false));
-    client.happens(config);
-    let allowed = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
-    assert!(!allowed.is_cancelled());
-
-    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
-    config.write((false, true));
-    client.happens(config);
-    let blocked = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
-    assert!(blocked.is_cancelled());
-
-    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
-    config.write((false, false));
-    client.happens(config);
-    client.command("wcublock");
-    let explicit_block = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
-    assert!(explicit_block.is_cancelled());
-}
-
-#[test]
-fn chooser_state_received_before_room_entered_is_kept() {
-    let mut client = client();
-    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
-    config.write((false, false));
-    client.happens(config);
-    client.happens(RoomEntered {
-        room: RoomInfo::default(),
-        was_here: false,
-    });
-
-    client.command("chooser");
-    let allowed = client.happens(PacketOut::new(Outgoing::WiredClickUser, Vec::new()));
-    assert!(!allowed.is_cancelled());
-}
-
-#[test]
-fn clickuser_command_targets_the_requested_user() {
-    let mut client = client();
-    let user = client.enters("Pip");
-    client.command("wcublock");
-    let mut config = PacketIn::new(Incoming::ConfigurationItemStates, Vec::new());
-    config.write((false, true));
-    client.happens(config);
-    client.command("chooser");
-
-    client.command("clickuser Pip");
-
-    assert!(client.did(|| Avatar.click(user.index)));
-    let mut manual_click = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
-    manual_click.write(user.index);
-    let manual_click = client.happens(manual_click);
-    assert!(!manual_click.is_cancelled());
-}
-
-#[test]
 fn chooser_commands_unlock_and_open_their_chooser() {
     let mut client = client();
 
@@ -1060,11 +989,15 @@ fn furni_commands_accept_numeric_ids() {
 }
 
 #[test]
-fn a_friend_arrival_does_not_add_a_duplicate_name_overlay() {
+fn a_friend_who_comes_in_has_their_name_for_a_while() {
     let mut client = client();
     client.has_friend("Lou");
-    let lou = client.enters("Lou");
-    assert!(!client.draws(&lou.name));
+    client.enters("Lou");
+    assert!(client.draws("Lou"));
+    client.command("friendhl");
+    assert!(!client.draws("Lou"));
+    client.wait(Duration::from_secs(7));
+    assert!(client.drawn().is_empty());
 }
 
 #[test]

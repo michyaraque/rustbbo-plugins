@@ -21,8 +21,8 @@ impl MessageLogger {
         } else {
             ui.text("They are only kept while the client is open, the last 6,000 lines.").small();
         }
-        let kept =
-            format!("{} {}, {} {}", self.journal.lines(), Hotel.translate("lines"), self.journal.days().len(), Hotel.translate("days"));
+        let lines = Hotel.translate(format!("{} lines", self.journal.lines()));
+        let kept = format!("{lines}, {}", Hotel.translate(format!("{} days", self.journal.days().len())));
         ui.text(kept).small();
         if ui.button("Clear the logs").confirm("Delete every log kept on this computer?").clicked() {
             self.clear_logs();

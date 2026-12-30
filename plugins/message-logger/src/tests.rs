@@ -572,7 +572,7 @@ fn the_files_are_the_truth_when_the_client_closes_before_the_index_is_written() 
     client.wait(Duration::from_secs(1));
     let journal = &client.plugin().journal;
     assert_eq!((journal.lines(), journal.chunks.len(), journal.has_rebuilds()), (CHUNK + 50, 2, false));
-    assert!(client.open(MessageLogger::PANEL).shows("250 lines kept, 1 days"));
+    assert!(client.open(MessageLogger::PANEL).shows("250 lines kept, 1 day"));
 }
 
 #[test]

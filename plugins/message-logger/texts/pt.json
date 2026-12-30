@@ -101,8 +101,8 @@
   "Save the logs when the client closes": "Salvar os registros ao fechar o cliente",
   "They are written to the folder of the plugin, in the plugins folder of Rustbbo, every few seconds and when the client closes. Past 6 MB or 180 days the oldest are deleted.": "Eles são gravados na pasta do plugin, dentro da pasta de plugins do Rustbbo, a cada poucos segundos e ao fechar o cliente. Passados 6 MB ou 180 dias os mais antigos são apagados.",
   "They are only kept while the client is open, the last 6,000 lines.": "Eles só ficam enquanto o cliente está aberto, as últimas 6.000 linhas.",
-  "lines": "linhas",
-  "days": "dias",
+  "{} lines": "{} linhas",
+  "{} days": "{} dias",
   "Clear the logs": "Apagar os registros",
   "Delete every log kept on this computer?": "Apagar todos os registros guardados neste computador?",
   "Search": "Buscar",
@@ -159,7 +159,7 @@
   "A webhook is saved. Paste another one to change it.": "Há um webhook salvo. Cole outro para trocar.",
   "Connect the webhook": "Conectar o webhook",
   "It is kept in the folder of the plugin on this computer, apart from its settings, which can be shared.": "Ele fica na pasta do plugin neste computador, separado das configurações dele, que podem ser compartilhadas.",
-  "lines kept": "linhas guardadas",
+  "{} lines kept": "{} linhas guardadas",
   "Nothing goes to Discord.": "Nada vai para o Discord.",
   "Discord stopped: see why": "O Discord parou: veja por quê",
   "Discord is connected.": "O Discord está conectado.",
@@ -209,5 +209,8 @@
   "Leave": "Saiu",
   "Join": "Entrou",
   "Whispers of {} and {}. Write here to whisper to them.": "Sussurros de {} e {}. Escreva aqui para sussurrar para essa pessoa.",
-  "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…"
+  "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
+  "1 lines": "1 linha",
+  "1 lines kept": "1 linha guardada",
+  "1 days": "1 dia"
 }

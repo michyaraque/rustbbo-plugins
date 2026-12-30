@@ -85,13 +85,8 @@ impl MessageLogger {
 
     fn draw_status(&mut self, ui: &mut Ui) {
         if self.route.reaches_logs() {
-            let kept = format!(
-                "{} {}, {} {}",
-                self.journal.lines(),
-                Hotel.translate("lines kept"),
-                self.journal.days().len(),
-                Hotel.translate("days")
-            );
+            let lines = Hotel.translate(format!("{} lines kept", self.journal.lines()));
+            let kept = format!("{lines}, {}", Hotel.translate(format!("{} days", self.journal.days().len())));
             ui.text(kept).small();
         } else {
             ui.text("New messages are not kept. What was saved before can still be searched.").small().color(Color::ORANGE);

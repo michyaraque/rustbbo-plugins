@@ -9,8 +9,8 @@ use crate::message::Message;
 const ACTIVE_FOR_MS: u64 = 10 * 60 * 1_000;
 const ACTIVE_EVERY_MS: u64 = 2_000;
 const LIVELY_FOR_MS: u64 = 60_000;
-const CALM_EVERY_MS: u64 = 10_000;
-const LOGS_EVERY_MS: u64 = 30_000;
+const CALM_EVERY_MS: u64 = 4_000;
+const LOGS_EVERY_MS: u64 = 4_000;
 const LONGEST_LINE: usize = 100;
 const MOST_IN_CATEGORY: usize = 50;
 const SHOUT: &str = ":shout ";
@@ -166,7 +166,9 @@ impl Bot {
     }
 
     fn push(&mut self, job: Job, request: Request) {
-        if let Some(Job::Read(channel) | Job::Latest(channel)) = self.rest.push(job, request)
+        let is_reading = matches!(job, Job::Read(_) | Job::Latest(_));
+        let dropped = if is_reading { self.rest.push_first(job, request) } else { self.rest.push(job, request) };
+        if let Some(Job::Read(channel) | Job::Latest(channel)) = dropped
             && let Some(watch) = self.watch_mut(&channel)
         {
             watch.is_reading = false;

@@ -60,7 +60,8 @@ and paste the token. Then:
   admins and developers of its team, are heard: anybody else in the server is ignored. With Only Logs or Nowhere the bot is
   stopped, and nothing written in Discord reaches the hotel.
 - A channel with a whisper or a line written in it in the last ten minutes is read every 2 seconds for the first minute and
-  every 10 after that. Otherwise the logs channel is read every 30 seconds and the others never.
+  every 4 after that. Otherwise the logs channel is read every 4 seconds and the others never. Reading what you wrote goes
+  before anything else the bot is waiting to send, so it reaches the hotel within a few seconds.
   A channel that wakes up starts from its newest message, so what was written there while it slept is not said. This needs
   the permission `automation`, whose reason tells the player that the avatar speaks by itself and how to stop it.
 

@@ -57,6 +57,13 @@ impl<J> Rest<J> {
         dropped
     }
 
+    pub fn push_first(&mut self, job: J, request: Request) -> Option<J> {
+        let dropped = (self.waiting.len() >= MOST_WAITING).then(|| self.waiting.pop_back()).flatten().map(|errand| errand.job);
+        self.dropped += usize::from(dropped.is_some());
+        self.waiting.push_front(Errand { job, request, tries: 0 });
+        dropped
+    }
+
     pub fn clear(&mut self) {
         self.waiting.clear();
         self.stale.extend(self.flying.keys().copied());
@@ -125,5 +132,17 @@ mod tests {
         rest.push("read", Request::get("https://discord.com/api/v10/channels/1/messages"));
         rest.send(now, "t");
         assert_eq!(rest.heard(&answer(404, &format!("{TAG}{}", MOST_TRIES + 1)), now), Some("read"), "a refusal is told at once");
+    }
+
+    #[test]
+    fn reading_what_was_written_in_discord_goes_before_everything_waiting() {
+        let _client = plugins::testing::Client::with(crate::MessageLogger::default());
+        let mut rest: Rest<&str> = Rest::default();
+        for _ in 0..10 {
+            rest.push("post", Request::post("https://discord.com/api/v10/channels/1/messages"));
+        }
+        rest.push_first("read", Request::get("https://discord.com/api/v10/channels/2/messages"));
+        rest.send(0, "t");
+        assert_eq!(rest.heard(&answer(200, &format!("{TAG}1")), 0), Some("read"));
     }
 }

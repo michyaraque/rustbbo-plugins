@@ -4,10 +4,10 @@ use std::ops::RangeInclusive;
 
 use plugins::prelude::*;
 
-use traits::state_of;
+use traits::{Means, state_of};
 pub use traits::{SMALL_STEP, STEP, Trait};
 
-/// The numbers of the selected furni, to write where the player may edit the wired.
+/// The numbers of the selected furni, on the floor or on a wall, to write where the player may.
 #[part]
 pub struct FurniInfo {
     #[default(true)]
@@ -87,12 +87,12 @@ impl FurniInfo {
         let variables = if can_edit { Wired.variables() } else { Vec::new() };
         let is_known = self.is_known || !can_edit || !variables.is_empty();
         ui.grid(2, |ui| {
-            for part in Trait::ALL {
+            for &part in Trait::of(&furni) {
                 let is_read = part != Trait::State || state_of(&furni).is_some();
-                let variable = part.variable(&variables).filter(|_| can_edit);
-                let is_known = is_known && (is_read || self.is_answered || variable.is_none());
-                let variable = variable.filter(|_| is_read);
-                let is_written = ui.id((furni.id, part.label()), |ui| draw_trait(ui, &furni, part, (variable, is_known)));
+                let means = part.means(&furni, &variables, can_edit);
+                let is_known = is_known && (is_read || self.is_answered || means.is_none());
+                let means = means.filter(|_| is_read);
+                let is_written = ui.id((furni.id, part.label()), |ui| draw_trait(ui, &furni, part, (means, is_known)));
                 if is_written && part == Trait::State {
                     self.asked = None;
                 }
@@ -102,13 +102,13 @@ impl FurniInfo {
 }
 
 /// Draws a number, and says whether the player has just written another one.
-fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (variable, is_known): (Option<&str>, bool)) -> bool {
+fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (means, is_known): (Option<Means>, bool)) -> bool {
     let mut is_written = false;
     ui.row(|ui| {
         ui.image(part.icon()).tip(part.label());
-        match variable.zip(part.range()) {
-            Some((variable, range)) => is_written = draw_number(ui, furni, part, (variable, range)),
-            None if !is_known && let Some(range) = part.range() => {
+        match means.zip(part.range(furni)) {
+            Some((means, range)) => is_written = draw_number(ui, furni, part, (means, range)),
+            None if !is_known && let Some(range) = part.range(furni) => {
                 ui.enabled(false, |ui| _ = ui.number("", &mut part.number(furni), range).decimals(part.decimals()).step(1.0).tip(part.label()));
             }
             None if part == Trait::Id => {
@@ -123,13 +123,17 @@ fn draw_trait(ui: &mut Ui, furni: &Furni, part: Trait, (variable, is_known): (Op
     is_written
 }
 
-fn draw_number(ui: &mut Ui, furni: &Furni, part: Trait, (variable, range): (&str, RangeInclusive<f64>)) -> bool {
+fn draw_number(ui: &mut Ui, furni: &Furni, part: Trait, (means, range): (Means, RangeInclusive<f64>)) -> bool {
     let mut number = part.number(furni);
     let field = ui.number("", &mut number, range).decimals(part.decimals()).step(part.step());
-    let is_changed = field.tip(part.label()).changed();
-    let Some(value) = part.written(furni, number).filter(|_| is_changed) else { return false };
-    furni.set_wired_value(variable, value);
-    true
+    if !field.tip(part.label()).changed() {
+        return false;
+    }
+    match means {
+        Means::Wired(variable) => part.written(furni, number).map(|value| furni.set_wired_value(variable, value)),
+        Means::Hand(spot) => part.moved(spot, number).map(|spot| furni.move_to(spot)),
+    }
+    .is_some()
 }
 
 #[cfg(test)]

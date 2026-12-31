@@ -2,11 +2,11 @@
 
 Tools to build rooms: exact values for each furni, and a bar with the ones you use most.
 
-Version 1.1.2 needs Rustbbo 1.4.0 or later.
+Version 1.2.0 needs a Rustbbo later than 1.7.0.
 
 ## Furni information
 
-Select a furni of the floor to see its ID, position, height, rotation and state.
+Select a furni to see its ID, position, height, rotation and state.
 
 Where you may edit the wired of the room, each one but the ID has two arrows. They send what the wired inspector sends when you change a
 value there. With Shift, the height changes by 0.01 instead of 0.1.
@@ -18,6 +18,16 @@ Click the ID to copy it.
 
 X, Y and the state only have buttons when the hotel says that the room has a variable for them. The state is the `@state` of the wired, the
 same as in the wired inspector. Where you may not see the wired, it is the number of what the furni draws, which can be another one.
+
+A furni of the wall has the same fields, with where it hangs in the place of its height. They have arrows where you can move it, also
+without the wired:
+
+- X and Y are the tile behind the wall.
+- The rotation is the wall: 0 the left one, 1 the right one.
+- The arrow to the right is how many pixels to the right it is in that tile, from 0 to 32.
+- The arrow down is how many pixels down it is. Under 0 it goes up.
+
+The hotel decides whether it can hang there. When it cannot, it stays where it was.
 
 ## Bar
 

@@ -10,8 +10,62 @@ fn variable(name: &str, holder: Holder) -> WiredVariable {
 fn client(names: &[&str]) -> (Client<BuildKit>, Furni) {
     let mut client = Client::with(BuildKit::default());
     let furni = Furni { tile: Some((3, 7).into()), height: 1.5, direction: Direction::East, state: 5, ..client.room_has("throne") };
+    client.when(|| furni.spot(), furni.tile.map(FurniSpot::Floor));
     client.when(|| Wired.variables(), names.iter().map(|name| variable(name, Holder::Furni)).collect());
     (client, furni)
+}
+
+const HOOK: WallSpot = WallSpot { tile: Tile { x: 2, y: 0 }, side: WallSide::Right, across: 8, down: 40 };
+
+fn client_with_a_poster() -> (Client<BuildKit>, Furni) {
+    let mut client = Client::with(BuildKit::default());
+    let seen = client.room_has("poster");
+    let id = FurniId { on_wall: true, ..seen.id };
+    let furni = Furni { id, tile: None, direction: Direction::South, owner_id: 900, state: 1, ..seen };
+    client.when(|| furni.spot(), Some(FurniSpot::Wall(HOOK)));
+    client.when(|| Wired.variables(), Vec::new());
+    (client, furni)
+}
+
+#[test]
+fn a_furni_of_the_wall_is_moved_with_its_numbers() {
+    let (mut client, furni) = client_with_a_poster();
+    client.room_is_mine();
+    client.when(|| Wired.can_edit(), false);
+    let mut info = client.open_on(FurniInfo::INFO, &furni);
+    let shown = ["X", "Y", "To the right on the wall", "Down on the wall", "Rotation"].map(|label| info.value(label));
+    assert_eq!(shown, ["2", "0", "8", "40", "1"]);
+    assert!(!info.shows("Height") && info.shows(&furni.id.to_string()));
+    info.number("X", 3).number("Y", -1).number("To the right on the wall", 40).number("Down on the wall", -5).number("Rotation", 0);
+    drop(info);
+    for spot in [
+        WallSpot { tile: (3, 0).into(), ..HOOK },
+        WallSpot { tile: (2, -1).into(), ..HOOK },
+        WallSpot { across: 32, ..HOOK },
+        WallSpot { down: -5, ..HOOK },
+        WallSpot { side: WallSide::Left, ..HOOK },
+    ] {
+        assert!(client.did(|| furni.move_to(spot)), "{spot:?}");
+    }
+    assert!(!client.done().iter().any(|done| done.starts_with("Wired.set_value")), "the wired are not needed");
+}
+
+#[test]
+fn a_furni_of_the_wall_is_only_read_where_it_cannot_be_moved() {
+    let (mut client, furni) = client_with_a_poster();
+    let mut info = client.open_on(FurniInfo::INFO, &furni);
+    assert!(info.shows("40") && info.shows("8"), "{}", info.story());
+    drop(info);
+    let me = client.me().id;
+    let mine = Furni { owner_id: me, ..furni };
+    assert_eq!(client.open_on(FurniInfo::INFO, &mine).value("Down on the wall"), "40", "it is yours");
+}
+
+#[test]
+fn the_side_of_the_wall_goes_around() {
+    let turned = |side, number| Trait::Rotation.moved(WallSpot { side, ..HOOK }, number).map(|spot| spot.side);
+    assert_eq!((turned(WallSide::Right, 2.0), turned(WallSide::Left, -1.0)), (Some(WallSide::Left), Some(WallSide::Right)));
+    assert_eq!(turned(WallSide::Right, 1.0), None, "it is the one it has");
 }
 
 #[test]

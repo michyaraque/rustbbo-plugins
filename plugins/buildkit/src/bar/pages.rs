@@ -1,5 +1,7 @@
 use plugins::prelude::*;
 
+use super::Way;
+
 const MOST_PAGES: usize = 9;
 
 /// The furni of a slot.
@@ -106,6 +108,32 @@ impl Pages {
 
     pub fn turn_to(&mut self, at: usize) {
         self.open = at.min(self.count() - 1);
+    }
+
+    fn beside_open(&self, way: Way) -> Option<usize> {
+        match way {
+            Way::Back => self.open.checked_sub(1),
+            Way::On => Some(self.open + 1).filter(|&at| at < self.all.len()),
+        }
+    }
+
+    pub fn can_move(&self, way: Way) -> bool {
+        self.beside_open(way).is_some()
+    }
+
+    /// Changes the open page with the one beside it, and it stays open.
+    pub fn move_open(&mut self, way: Way) {
+        let Some(to) = self.beside_open(way) else { return };
+        self.all.swap(self.open, to);
+        // One that was emptied is still there, and what it had goes back to it.
+        if let Some(lost) = self.lost.as_mut().filter(|lost| !lost.is_deleted) {
+            if lost.at == self.open {
+                lost.at = to;
+            } else if lost.at == to {
+                lost.at = self.open;
+            }
+        }
+        self.open = to;
     }
 
     pub fn entry(&self, slot: usize) -> Option<&Entry> {
@@ -228,6 +256,34 @@ mod tests {
         pages.turn_to(2);
         pages.delete();
         assert_eq!(pages.name_of(pages.open()), Some("b"), "the one before is open when it was the last one");
+    }
+
+    #[test]
+    fn the_open_page_is_moved_with_its_furni_until_the_end() {
+        let mut pages = with(&["a", "b", "c"]);
+        assert!(pages.can_move(Way::Back) && !pages.can_move(Way::On));
+        pages.move_open(Way::On);
+        assert_eq!(names(&pages), ["a", "b", "c"], "it is the last one");
+        pages.move_open(Way::Back);
+        pages.move_open(Way::Back);
+        assert_eq!((names(&pages), pages.open()), (vec!["c", "a", "b"], 0));
+        assert_eq!(pages.entry(3).map(|entry| entry.class.as_str()), Some("chair_c"));
+        assert!(!pages.can_move(Way::Back) && pages.can_move(Way::On));
+        assert!(!Pages::default().can_move(Way::On), "there is only one");
+    }
+
+    #[test]
+    fn what_an_emptied_page_had_goes_back_to_it_after_it_moves() {
+        for moved in [1, 0] {
+            let mut pages = with(&["a", "b", "c"]);
+            pages.turn_to(1);
+            pages.empty();
+            pages.turn_to(moved);
+            pages.move_open(if moved == 1 { Way::Back } else { Way::On });
+            assert!(pages.undo());
+            assert_eq!((names(&pages), pages.open()), (vec!["b", "a", "c"], 0));
+            assert_eq!(pages.entry(3).map(|entry| entry.class.as_str()), Some("chair_b"));
+        }
     }
 
     #[test]

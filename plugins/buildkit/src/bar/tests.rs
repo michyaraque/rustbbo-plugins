@@ -119,6 +119,20 @@ fn a_group_has_its_own_furni_and_name_and_opens_with_its_tab() {
 }
 
 #[test]
+fn a_group_is_moved_with_its_menu_and_takes_its_furni() {
+    let mut client = with_a_throne();
+    let mut bar = client.open(QuickBar::BAR);
+    assert!(!bar.right_click("Group 1").shows("Move the group"), "there is only one");
+    drop(bar);
+    client.open(QuickBar::BAR).write("Group 1", "Walls");
+    client.open(QuickBar::BAR).click("plus.png").click("plus.png");
+    client.open(QuickBar::BAR).right_click("Walls").click("right.png").click("right.png");
+    assert_eq!(client.plugin().bar.pages.open(), 2);
+    let mut bar = client.open(QuickBar::BAR);
+    assert!(bar.shows("Move the group") && bar.slot(1).picture == shown("throne"), "the menu is still open");
+}
+
+#[test]
 fn a_group_is_expanded_with_a_second_row() {
     let mut client = with_a_throne();
     let mut bar = client.open(QuickBar::BAR);

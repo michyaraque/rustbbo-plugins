@@ -456,8 +456,12 @@ impl QuickBar {
     /// What can be done with the whole page. It is only seen with a right click, not to lose one by mistake.
     fn draw_page_menu(&mut self, ui: &mut Ui) {
         let mut chosen = None;
+        let mut way = None;
         let mut is_open = self.is_page_open;
         ui.popup(&mut is_open, |ui| {
+            if self.pages.count() > 1 {
+                way = self.draw_move(ui);
+            }
             let options = [
                 (image!("page_empty.png"), "Empty the group", PageChange::Empty, self.pages.can_be_emptied()),
                 (image!("page_delete.png"), "Delete the group", PageChange::Delete, self.pages.can_be_deleted()),
@@ -480,9 +484,28 @@ impl QuickBar {
             }
         });
         self.is_page_open = is_open && chosen.is_none();
+        if let Some(way) = way {
+            self.pages.move_open(way);
+        }
         if let Some(change) = chosen {
             self.change_page(change);
         }
+    }
+
+    /// The arrows that move the open group. The menu stays open, to move it several places.
+    fn draw_move(&self, ui: &mut Ui) -> Option<Way> {
+        let mut chosen = None;
+        ui.row(|ui| {
+            for (icon, tip, way) in [(image!("left.png"), "One place back", Way::Back), (image!("right.png"), "One place on", Way::On)] {
+                ui.enabled(self.pages.can_move(way), |ui| {
+                    if ui.image(icon).tip(tip).clicked() {
+                        chosen = Some(way);
+                    }
+                });
+            }
+            ui.text("Move the group");
+        });
+        chosen
     }
 
     fn change_page(&mut self, change: PageChange) {

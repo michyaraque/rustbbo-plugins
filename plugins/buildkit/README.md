@@ -2,7 +2,7 @@
 
 Tools to build rooms: exact values for each furni, and a bar with the ones you use most.
 
-Version 1.2.0 needs a Rustbbo later than 1.7.0.
+Version 1.3.0 needs Rustbbo 1.7.1 or later.
 
 ## Furni information
 
@@ -40,6 +40,7 @@ by clicking it to search in your furni and in the Builders Club.
   you may edit the wired.
 - Right click the tab of a group to empty it, which keeps its name, or to delete it. Undo, in the same menu, brings back the last one as it
   was, until the client is closed.
+- The arrows of that menu move the group one place back or on, among the other tabs.
 - Z fixes a height for what you place or move. Alt + H does the same, and Alt with the arrows changes it.
 - The tile, or Alt + G, places furni also where the hotel does not let them be. It takes a stacking tile there, gives it its height, places
   the furni on it and takes the tile away: to where it was in the room, or to a free corner when it was brought. It is not picked up. You can go on clicking: each furni is seen where it will be, and they are placed one by one.

@@ -1,13 +1,13 @@
 # Furni filter
 
-Type `:mobis` in the chat to open the furni of the room, grouped by kind, with how many of each there are.
+Type `:mobis` in the chat to open the furni of the room, one by one, each with its ID.
 
-- **Furnis tab:** "Hide" and "Show" for each kind, and "Hide all" for the kinds the search leaves.
+- **Furnis tab:** "Hide" and "Show" for each furni, and a search by name.
 - **Owners tab:** hide or show everything that one owner has in the room.
 - **Hidden tab:** lists everything hidden now, so you can show it again.
-- **Select area:** click two tiles to choose a rectangle of the room. You are asked before its furni are hidden.
+- **Ctrl + Shift + click** on a furni: hides or shows only that one furni.
 
 Hiding only changes how the furni look to you: nothing is removed from the room, and nothing is sent to other players.
-Everything goes back when the plugin stops.
+Everything hidden comes back when you enter a room, and when the plugin stops.
 
 Commands: `cargo plugin dev`, `cargo plugin test`, `cargo plugin check`, `cargo plugin pack`.

@@ -25,6 +25,12 @@ struct Mobis {
     /// The first corner of the area being chosen. It is not saved.
     #[skip]
     corner: Option<(i32, i32)>,
+    /// The area chosen and waiting for confirmation. It is not saved.
+    #[skip]
+    pending: Option<Area>,
+    /// The areas whose list of kinds is collapsed in the Hidden tab. It is not saved.
+    #[skip]
+    collapsed: Vec<String>,
 }
 
 /// What hides a furni: its kind, an area or its owner.
@@ -39,6 +45,35 @@ fn in_area(area: &Area, at: Option<(i32, i32)>) -> bool {
         Some((x, y)) => area[0] <= x && x <= area[2] && area[1] <= y && y <= area[3],
         None => false,
     }
+}
+
+/// The color of the furni that are chosen or inside a chosen area. Bright cyan, so it stands out on the room.
+fn highlight() -> Color {
+    Color::of(0x00E5FF)
+}
+
+/// The kinds of furni inside an area, with their codes and how many of each.
+fn kinds_in_area(area: &Area) -> BTreeMap<String, (String, usize)> {
+    let mut kinds: BTreeMap<String, (String, usize)> = BTreeMap::new();
+    for furni in Furniture.all().iter() {
+        if !in_area(area, furni.tile.as_ref().map(|t| (t.x, t.y))) {
+            continue;
+        }
+        let entry = kinds
+            .entry(furni.class.name.clone())
+            .or_insert_with(|| (furni.class.code.clone(), 0));
+        entry.1 += 1;
+    }
+    kinds
+}
+
+/// How many furni stand inside an area of the room.
+fn furni_in_area(area: &Area) -> usize {
+    Furniture
+        .all()
+        .iter()
+        .filter(|f| in_area(area, f.tile.as_ref().map(|t| (t.x, t.y))))
+        .count()
 }
 
 /// Whether some rule still keeps this furni hidden.
@@ -66,7 +101,25 @@ fn apply(pick: &dyn Fn(&str, Option<(i32, i32)>, i32) -> bool, hide: bool, rules
     }
 }
 
-/// Hides every furni that some rule keeps hidden. Done when the plugin starts and when its settings change.
+/// Puts the look of every furni again from the rules: what is hidden stays hidden, and the furni
+/// inside a selected area glows. Done when the plugin starts, when its settings change, and when an area changes.
+/// The area waiting for confirmation glows too, so the player sees what would be hidden.
+fn refresh(rules: &Rules, pending: Option<Area>) {
+    for furni in Furniture.all() {
+        furni.clean();
+    }
+    apply_all(rules);
+    for furni in Furniture.all() {
+        let at = furni.tile.as_ref().map(|t| (t.x, t.y));
+        let chosen = rules.areas.iter().any(|area| in_area(area, at))
+            || pending.map_or(false, |area| in_area(&area, at));
+        if chosen {
+            furni.outline(highlight());
+        }
+    }
+}
+
+/// Hides every furni that some rule keeps hidden.
 fn apply_all(rules: &Rules) {
     if rules.hidden.is_empty() && rules.areas.is_empty() && rules.owners.is_empty() {
         return;
@@ -82,12 +135,15 @@ fn apply_all(rules: &Rules) {
 #[events]
 impl Events for Mobis {
     fn settings_changed(&mut self) {
-        // What the plugin changes goes away when it stops, so it hides again what was hidden when it starts.
-        apply_all(&Rules {
-            hidden: &self.hidden,
-            areas: &self.areas,
-            owners: &self.owners,
-        });
+        // What the plugin changes goes away when it stops, so it paints again what was painted when it starts.
+        refresh(
+            &Rules {
+                hidden: &self.hidden,
+                areas: &self.areas,
+                owners: &self.owners,
+            },
+            self.pending,
+        );
     }
 
     fn click(&mut self, click: &mut Click) {
@@ -104,15 +160,14 @@ impl Events for Mobis {
             Some((x, y)) => {
                 let area: Area = [x.min(tile.x), y.min(tile.y), x.max(tile.x), y.max(tile.y)];
                 self.selecting = false;
-                self.areas.push(area);
-                apply(
-                    &|_: &str, at: Option<(i32, i32)>, _: i32| in_area(&area, at),
-                    true,
+                self.pending = Some(area);
+                refresh(
                     &Rules {
                         hidden: &self.hidden,
                         areas: &self.areas,
                         owners: &self.owners,
                     },
+                    self.pending,
                 );
             }
         }
@@ -121,6 +176,18 @@ impl Events for Mobis {
 
 #[actions]
 impl Mobis {
+    /// Paints a yellow rectangle over each selected area of the room.
+    #[overlay(if !self.areas.is_empty())]
+    fn area_marks(&mut self, over: &mut Overlay) {
+        for area in &self.areas {
+            for x in area[0]..=area[2] {
+                for y in area[1]..=area[3] {
+                    over.tile((x, y)).paint(highlight()).opacity(35);
+                }
+            }
+        }
+    }
+
     /// Opens the furni of the room, grouped by kind, with a way to hide or show each kind.
     #[command("mobis")]
     #[window("Furni filter", width = 320)]
@@ -144,6 +211,7 @@ impl Mobis {
             entry.1 += 1;
             *by_owner.entry((item.owner.clone(), item.owner_id)).or_insert(0) += 1;
         }
+        let pending = self.pending;
         drop(furni);
 
         let total: usize = kinds.values().map(|(_, n)| *n).sum();
@@ -166,24 +234,61 @@ impl Mobis {
                 if ui.link(label).clicked() {
                     self.selecting = !self.selecting;
                     self.corner = None;
+                    self.pending = None;
+                    refresh(
+                        &Rules {
+                            hidden: &self.hidden,
+                            areas: &self.areas,
+                            owners: &self.owners,
+                        },
+                        None,
+                    );
                 }
                 if !self.areas.is_empty() && ui.link("Clear areas").clicked() {
-                    let removed = std::mem::take(&mut self.areas);
-                    for area in &removed {
-                        apply(
-                            &|_: &str, at: Option<(i32, i32)>, _: i32| in_area(area, at),
-                            false,
+                    self.areas.clear();
+                    refresh(
+                        &Rules {
+                            hidden: &self.hidden,
+                            areas: &self.areas,
+                            owners: &self.owners,
+                        },
+                        self.pending,
+                    );
+                }
+            });
+            if self.selecting {
+                ui.text("Click two tiles of the room: the corners of the area.");
+            }
+
+            // Nothing is hidden until the player confirms.
+            if let Some(area) = pending {
+                let n = furni_in_area(&area);
+                ui.text(format!("Hide {} furni in this area?", n));
+                ui.row(|ui| {
+                    if ui.link("Yes").clicked() {
+                        self.areas.push(area);
+                        self.pending = None;
+                        refresh(
                             &Rules {
                                 hidden: &self.hidden,
                                 areas: &self.areas,
                                 owners: &self.owners,
                             },
+                            None,
                         );
                     }
-                }
-            });
-            if self.selecting {
-                ui.text("Click two tiles of the room: the corners of the area.");
+                    if ui.link("No").clicked() {
+                        self.pending = None;
+                        refresh(
+                            &Rules {
+                                hidden: &self.hidden,
+                                areas: &self.areas,
+                                owners: &self.owners,
+                            },
+                            None,
+                        );
+                    }
+                });
             }
 
             // The switch is on when every kind it covers is hidden, so it also follows the kinds hidden one by one.
@@ -366,6 +471,55 @@ impl Mobis {
                                 );
                             }
                         });
+                    });
+                }
+            }
+
+            if !self.areas.is_empty() {
+                any = true;
+                ui.title("Areas");
+                for (index, area) in self.areas.clone().iter().enumerate() {
+                    let area = *area;
+                    let key = format!("area-{}", index);
+                    let id = format!("{:?}", area);
+                    let open = !self.collapsed.contains(&id);
+                    let kinds_here = kinds_in_area(&area);
+                    let count: usize = kinds_here.values().map(|(_, n)| *n).sum();
+                    ui.id(&key, |ui| {
+                        ui.row(|ui| {
+                            ui.text(format!(
+                                "Area ({}, {}) to ({}, {}): {} furni",
+                                area[0], area[1], area[2], area[3], count
+                            ));
+                            if ui.link(if open { "Collapse" } else { "Expand" }).clicked() {
+                                if open {
+                                    self.collapsed.push(id.clone());
+                                } else {
+                                    self.collapsed.retain(|c| *c != id);
+                                }
+                            }
+                            if ui.link("Show").clicked() {
+                                self.areas.retain(|a| *a != area);
+                                refresh(
+                                    &Rules {
+                                        hidden: &self.hidden,
+                                        areas: &self.areas,
+                                        owners: &self.owners,
+                                    },
+                                    self.pending,
+                                );
+                            }
+                        });
+                        if open {
+                            for (slot, (name, (code, n))) in kinds_here.iter().enumerate() {
+                                ui.id(code, |ui| {
+                                    ui.row(|ui| {
+                                        ui.slot(slot as u32).furni(code);
+                                        ui.text(format!("{} ({})", name, n));
+                                    });
+                                });
+                            }
+                        }
                     });
                 }
             }

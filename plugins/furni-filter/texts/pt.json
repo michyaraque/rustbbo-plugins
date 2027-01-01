@@ -14,5 +14,12 @@
   "Click two tiles of the room: the corners of the area.": "Clique em dois tiles do quarto: os cantos da área.",
   "Owners": "Donos",
   "{} furni": "{} mobis",
-  "Furni filter": "Filtro de mobis"
+  "Furni filter": "Filtro de mobis",
+  "Yes": "Sim",
+  "No": "Não",
+  "Hide {} furni in this area?": "Ocultar {} mobis desta área?",
+  "Areas": "Áreas",
+  "Area ({}, {}) to ({}, {}): {} furni": "Área ({}, {}) a ({}, {}): {} mobis",
+  "Expand": "Expandir",
+  "Collapse": "Recolher"
 }

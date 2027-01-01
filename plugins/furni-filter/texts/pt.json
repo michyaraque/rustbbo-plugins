@@ -21,5 +21,7 @@
   "Areas": "Áreas",
   "Area ({}, {}) to ({}, {}): {} furni": "Área ({}, {}) a ({}, {}): {} mobis",
   "Expand": "Expandir",
-  "Collapse": "Recolher"
+  "Collapse": "Recolher",
+  "1 furni": "1 mobi",
+  "{} furnis": "{} mobis"
 }

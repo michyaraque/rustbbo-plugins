@@ -13,6 +13,8 @@ struct Mobis {
     areas: Vec<Area>,
     /// The account numbers of the owners whose furni are hidden. A number stays the same, unlike a name.
     owners: Vec<i32>,
+    /// The furni hidden one by one, with Ctrl and Shift held.
+    singles: Vec<Single>,
     /// What is typed in the search box. It is not saved.
     #[skip]
     search: String,
@@ -33,11 +35,23 @@ struct Mobis {
     collapsed: Vec<String>,
 }
 
-/// What hides a furni: its kind, an area or its owner.
+/// A furni hidden by itself: its number, and whether it hangs on a wall, since a floor and a wall can share a number.
+#[saved]
+struct Single {
+    number: i32,
+    on_wall: bool,
+    /// The code of its kind, to draw its picture.
+    code: String,
+    /// The name of its kind, to read.
+    name: String,
+}
+
+/// What hides a furni: its kind, an area, its owner or the furni itself.
 struct Rules<'a> {
     hidden: &'a [String],
     areas: &'a [Area],
     owners: &'a [i32],
+    singles: &'a [Single],
 }
 
 fn in_area(area: &Area, at: Option<(i32, i32)>) -> bool {
@@ -76,11 +90,21 @@ fn furni_in_area(area: &Area) -> usize {
         .count()
 }
 
+/// How many furni there are, with the right plural: "1 furni", "92 furnis".
+fn count_furni(n: usize) -> String {
+    if n == 1 {
+        "1 furni".to_string()
+    } else {
+        format!("{} furnis", n)
+    }
+}
+
 /// Whether some rule still keeps this furni hidden.
-fn blocked(rules: &Rules, code: &str, at: Option<(i32, i32)>, owner: i32) -> bool {
+fn blocked(rules: &Rules, code: &str, at: Option<(i32, i32)>, owner: i32, id: (i32, bool)) -> bool {
     rules.hidden.iter().any(|h| h == code)
         || rules.areas.iter().any(|area| in_area(area, at))
         || rules.owners.contains(&owner)
+        || rules.singles.iter().any(|s| s.number == id.0 && s.on_wall == id.1)
 }
 
 /// Hides the furni that `pick` chooses. Showing them only happens when no other rule keeps them hidden,
@@ -95,7 +119,7 @@ fn apply(pick: &dyn Fn(&str, Option<(i32, i32)>, i32) -> bool, hide: bool, rules
         }
         if hide {
             furni.hide();
-        } else if !blocked(rules, code, at, owner) {
+        } else if !blocked(rules, code, at, owner, (furni.id.number, furni.id.on_wall)) {
             furni.show();
         }
     }
@@ -121,12 +145,12 @@ fn refresh(rules: &Rules, pending: Option<Area>) {
 
 /// Hides every furni that some rule keeps hidden.
 fn apply_all(rules: &Rules) {
-    if rules.hidden.is_empty() && rules.areas.is_empty() && rules.owners.is_empty() {
+    if rules.hidden.is_empty() && rules.areas.is_empty() && rules.owners.is_empty() && rules.singles.is_empty() {
         return;
     }
     for furni in Furniture.all() {
         let at = furni.tile.as_ref().map(|t| (t.x, t.y));
-        if blocked(rules, furni.class.code.as_str(), at, furni.owner_id) {
+        if blocked(rules, furni.class.code.as_str(), at, furni.owner_id, (furni.id.number, furni.id.on_wall)) {
             furni.hide();
         }
     }
@@ -141,12 +165,39 @@ impl Events for Mobis {
                 hidden: &self.hidden,
                 areas: &self.areas,
                 owners: &self.owners,
+                singles: &self.singles,
             },
             self.pending,
         );
     }
 
     fn click(&mut self, click: &mut Click) {
+        // Ctrl and Shift together on a furni: it is hidden, or shown again if it already was.
+        if click.held.ctrl && click.held.shift && !self.selecting {
+            if let Some(furni) = click.target.furni() {
+                let number = furni.id.number;
+                let on_wall = furni.id.on_wall;
+                let code = furni.class.code.clone();
+                let name = furni.class.name.clone();
+                click.cancel();
+                let was = self.singles.iter().any(|s| s.number == number && s.on_wall == on_wall);
+                if was {
+                    self.singles.retain(|s| !(s.number == number && s.on_wall == on_wall));
+                } else {
+                    self.singles.push(Single { number, on_wall, code, name });
+                }
+                refresh(
+                    &Rules {
+                        hidden: &self.hidden,
+                        areas: &self.areas,
+                        owners: &self.owners,
+                        singles: &self.singles,
+                    },
+                    self.pending,
+                );
+            }
+            return;
+        }
         if !self.selecting {
             return;
         }
@@ -166,6 +217,7 @@ impl Events for Mobis {
                         hidden: &self.hidden,
                         areas: &self.areas,
                         owners: &self.owners,
+                        singles: &self.singles,
                     },
                     self.pending,
                 );
@@ -225,7 +277,7 @@ impl Mobis {
             .collect();
 
         ui.tab("Furnis", |ui| {
-            ui.text(format!("{} furni", total));
+            ui.text(count_furni(total));
             ui.input("Search", &mut self.search);
             ui.separator();
 
@@ -240,6 +292,7 @@ impl Mobis {
                             hidden: &self.hidden,
                             areas: &self.areas,
                             owners: &self.owners,
+                            singles: &self.singles,
                         },
                         None,
                     );
@@ -251,6 +304,7 @@ impl Mobis {
                             hidden: &self.hidden,
                             areas: &self.areas,
                             owners: &self.owners,
+                            singles: &self.singles,
                         },
                         self.pending,
                     );
@@ -273,6 +327,7 @@ impl Mobis {
                                 hidden: &self.hidden,
                                 areas: &self.areas,
                                 owners: &self.owners,
+                                singles: &self.singles,
                             },
                             None,
                         );
@@ -284,6 +339,7 @@ impl Mobis {
                                 hidden: &self.hidden,
                                 areas: &self.areas,
                                 owners: &self.owners,
+                                singles: &self.singles,
                             },
                             None,
                         );
@@ -308,6 +364,7 @@ impl Mobis {
                             hidden: &self.hidden,
                             areas: &self.areas,
                             owners: &self.owners,
+                            singles: &self.singles,
                         },
                     );
                 } else {
@@ -328,6 +385,7 @@ impl Mobis {
                             hidden: &self.hidden,
                             areas: &self.areas,
                             owners: &self.owners,
+                            singles: &self.singles,
                         },
                     );
                 }
@@ -353,6 +411,7 @@ impl Mobis {
                                             hidden: &self.hidden,
                                             areas: &self.areas,
                                             owners: &self.owners,
+                                            singles: &self.singles,
                                         },
                                     );
                                 }
@@ -365,6 +424,7 @@ impl Mobis {
                                         hidden: &self.hidden,
                                         areas: &self.areas,
                                         owners: &self.owners,
+                                        singles: &self.singles,
                                     },
                                 );
                             }
@@ -398,6 +458,7 @@ impl Mobis {
                                             hidden: &self.hidden,
                                             areas: &self.areas,
                                             owners: &self.owners,
+                                            singles: &self.singles,
                                         },
                                     );
                                 }
@@ -410,6 +471,7 @@ impl Mobis {
                                         hidden: &self.hidden,
                                         areas: &self.areas,
                                         owners: &self.owners,
+                                        singles: &self.singles,
                                     },
                                 );
                             }
@@ -440,7 +502,37 @@ impl Mobis {
                                     hidden: &self.hidden,
                                     areas: &self.areas,
                                     owners: &self.owners,
+                                    singles: &self.singles,
                                 },
+                            );
+                        }
+                    });
+                });
+            }
+
+            // The furni hidden one by one, in the same list as the kinds, with their picture.
+            for (index, single) in self.singles.clone().iter().enumerate() {
+                any = true;
+                let number = single.number;
+                let on_wall = single.on_wall;
+                let code = single.code.clone();
+                let name = single.name.clone();
+                let key = format!("single-{}-{}", number, on_wall);
+                ui.id(&key, |ui| {
+                    ui.row(|ui| {
+                        ui.slot((kinds.len() + index) as u32).furni(&code);
+                        let place = if on_wall { " (on the wall)" } else { "" };
+                        ui.text(format!("{}{}", name, place));
+                        if ui.link("Show").clicked() {
+                            self.singles.retain(|s| !(s.number == number && s.on_wall == on_wall));
+                            refresh(
+                                &Rules {
+                                    hidden: &self.hidden,
+                                    areas: &self.areas,
+                                    owners: &self.owners,
+                                    singles: &self.singles,
+                                },
+                                self.pending,
                             );
                         }
                     });
@@ -467,6 +559,7 @@ impl Mobis {
                                         hidden: &self.hidden,
                                         areas: &self.areas,
                                         owners: &self.owners,
+                                        singles: &self.singles,
                                     },
                                 );
                             }
@@ -505,6 +598,7 @@ impl Mobis {
                                         hidden: &self.hidden,
                                         areas: &self.areas,
                                         owners: &self.owners,
+                                        singles: &self.singles,
                                     },
                                     self.pending,
                                 );

@@ -3,6 +3,12 @@ use plugins::prelude::*;
 use crate::area::{Area, Named};
 use crate::feedback::switch;
 
+fn stop_turning_to_users(turn: &mut Turn, playing: bool, is_user_tile: bool) {
+    if playing && is_user_tile {
+        turn.cancel();
+    }
+}
+
 /// What a click of the room does.
 #[part]
 pub struct Clicks {
@@ -69,6 +75,14 @@ impl Events for Clicks {
         if self.shift_stays && Modifier::Shift.is_held() {
             step.cancel();
         }
+    }
+
+    fn turn(&mut self, turn: &mut Turn) {
+        let is_user_tile = Users
+            .all()
+            .iter()
+            .any(|user| !user.is_me && user.spot().is_some_and(|spot| spot.tile == turn.tile));
+        stop_turning_to_users(turn, self.walk_behind_users, is_user_tile);
     }
 
     fn settings_changed(&mut self) {
@@ -209,6 +223,19 @@ impl Clicks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playing_stops_turning_to_users_without_changing_other_turns() {
+        let (mut playing, mut ordinary) = (Turn::new((4, 5)), Turn::new((4, 5)));
+        stop_turning_to_users(&mut playing, true, true);
+        stop_turning_to_users(&mut ordinary, true, false);
+        assert!(playing.is_cancelled());
+        assert!(!ordinary.is_cancelled());
+
+        let mut playing_off = Turn::new((4, 5));
+        stop_turning_to_users(&mut playing_off, false, true);
+        assert!(!playing_off.is_cancelled());
+    }
 
     #[test]
     fn ctrl_uses_a_furni_instead_of_what_the_click_does() {

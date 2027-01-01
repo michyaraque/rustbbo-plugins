@@ -54,7 +54,7 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:shift` — Activa o desactiva no caminar mientras mantienes Mayús.
 - `:dc` — Activa o desactiva el uso de furnis con un clic.
 - `:nodc` — Activa o desactiva la opción de no usar furnis con doble clic.
-- `:playing` — Activa o desactiva el comportamiento nativo de caminar por detrás de los usuarios y mantiene el cursor como flecha.
+- `:playing` — Activa o desactiva el comportamiento nativo de caminar por detrás de los usuarios, mantiene el cursor como flecha y evita que tu avatar se gire hacia los usuarios que clickeas. Esta prevención es independiente de `:turnblock`.
 - `:afk` — Activa o desactiva la actividad periódica cada 60 segundos mientras estás en una sala. Si no estás bailando, envía la expresión de avatar `0`; mientras bailas, intenta caminar una casilla más allá de las coordenadas máximas X e Y de la sala. Se detiene al salir de la sala. `:afkdebug` activa o desactiva avisos locales sobre esas acciones; está desactivado por defecto.
 - `:walkblock` — Bloquea o permite caminar hasta que salgas de la sala.
 - `:changes` — Mantiene el suelo y las paredes de la sala como están hasta que salgas.

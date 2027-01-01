@@ -54,7 +54,7 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:shift` — Toggles not walking while Shift is held.
 - `:dc` — Toggles using furni with one click.
 - `:nodc` — Toggles preventing furni use with a double-click.
-- `:playing` — Toggles native walk-behind-user behavior and keeps the cursor as an arrow.
+- `:playing` — Toggles native walk-behind-user behavior, keeps the cursor as an arrow, and prevents your avatar from turning toward users you click. This turn prevention works independently of `:turnblock`.
 - `:afk` — Toggles periodic activity every 60 seconds while in a room. If you are not dancing, sends avatar expression `0`; while dancing, attempts to walk one tile beyond the room's maximum X and Y coordinates. Stops when you leave the room. `:afkdebug` toggles local action notices, off by default.
 - `:walkblock` — Blocks or allows walking until you leave the room.
 - `:changes` — Keeps the current room's floor and walls as they are until you leave.

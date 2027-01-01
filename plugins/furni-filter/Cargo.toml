@@ -1,6 +1,6 @@
 [package]
 name = "furni-filter"
-version = "1.1.1"
+version = "1.2.0"
 edition = "2024"
 authors = ["Leonardoh"]
 publish = false
@@ -8,7 +8,7 @@ publish = false
 [package.metadata.plugin]
 icon = "icon.png"
 name = { en = "Furni filter", pt = "Filtro de mobis" }
-description = { en = "See the furni of the room, grouped by kind, and hide or show each kind", pt = "Veja os mobis do quarto, agrupados por tipo, e oculte ou mostre cada tipo" }
+description = { en = "See the furni of the room by type, and hide or show each one", pt = "Veja os mobis do quarto, agrupados por tipo, e oculte ou mostre cada tipo" }
 category = "tools"
 permissions = ["users"]
 
@@ -19,6 +19,7 @@ Type :mobis in the chat to open the furni of the room, grouped by kind, with how
 - Owners tab: hide or show everything one owner has in the room.
 - Hidden tab: lists everything hidden now, so you can show it again.
 - Select area: click two opposite corners to choose a rectangle of the room. You are asked before its furni are hidden.
+- Ctrl + Shift + click on a furni: hides that one furni. Do it again to show it.
 
 Hiding only changes how the furni look to you: nothing is removed from the room, and nothing is sent to other players.
 Everything goes back when the plugin stops.
@@ -29,10 +30,11 @@ Digite :mobis no chat para abrir os mobis do quarto, agrupados por tipo, com qua
 - Aba Donos: oculta ou mostra tudo o que um dono tem no quarto.
 - Aba Ocultos: lista tudo o que está oculto agora, para você mostrar de novo.
 - Selecionar área: clique em dois cantos opostos para escolher um retângulo do quarto. Você é perguntado antes de os mobis dela serem ocultados.
+- Ctrl + Shift + clique em um mobi: oculta só aquele mobi. Clique de novo para mostrá-lo.
 
 Ocultar só muda como os mobis aparecem para você: nada é removido do quarto e nada é enviado aos outros jogadores.
 Tudo volta quando o plugin para.
-""" 
+"""
 
 [lib]
 crate-type = ["cdylib"]

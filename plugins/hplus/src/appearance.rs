@@ -76,10 +76,11 @@ pub struct Appearance {
     #[skip]
     hand_item_search: String,
     #[skip]
-    #[default(false)]
-    landing_initialized: bool,
-    #[skip]
     applied_landing: Option<seasons::LandingSeason>,
+    #[skip]
+    applied_color_day: Option<Day>,
+    #[skip]
+    color_timer: Timer,
 }
 
 fn hex(color: Color) -> String {
@@ -89,6 +90,10 @@ fn hex(color: Color) -> String {
 fn transparency(text: &str) -> Option<u8> {
     let value = text.parse::<f32>().ok()?;
     (value.is_finite() && (0.0..=1.0).contains(&value)).then_some((value * 100.0).round() as u8)
+}
+
+fn seasonal_colors_active(seasons: Seasons, today: Day) -> bool {
+    seasons == Seasons::On && seasons::colors(today).is_some()
 }
 
 fn sync_text(value: &Option<String>, text: &mut String, last: &mut Option<String>, default: &str) {
@@ -154,46 +159,83 @@ impl Events for Appearance {
             &mut self.last_bar_transparency,
             "0.5",
         );
-        self.sync_landing();
-        self.color();
+        let today = Clock.today();
+        self.sync_landing(today);
+        self.apply_colors(today);
         self.dress();
+        if !self.color_timer.is_running() {
+            self.color_timer
+                .every(Duration::from_secs(60), |appearance: &mut Self| {
+                    appearance.refresh_season();
+                });
+        }
     }
 }
 
 impl Appearance {
-    fn sync_landing(&mut self) {
-        let landing = if !self.official_design && self.seasons == Seasons::On {
-            seasons::for_day(Clock.today())
+    pub(super) fn header_color(&self) -> Option<Color> {
+        self.header_color_for(Clock.today())
+    }
+
+    fn header_color_for(&self, today: Day) -> Option<Color> {
+        if self.official_design {
+            return None;
+        }
+
+        let season = if self.seasons == Seasons::On {
+            seasons::colors(today)
         } else {
             None
         };
-        if self.landing_initialized && self.applied_landing == landing {
+
+        Some(
+            season
+                .and_then(|_| seasons::header_color(today))
+                .or_else(|| self.header_hex.as_deref().and_then(Color::named))
+                .unwrap_or(DEFAULT_HEADER),
+        )
+    }
+
+    fn sync_landing(&mut self, today: Day) {
+        let landing = if !self.official_design && self.seasons == Seasons::On {
+            seasons::for_day(today)
+        } else {
+            None
+        };
+        if self.applied_landing == landing {
             return;
         }
         if let Some(landing) = landing {
             for &(name, value) in seasons::variables(landing) {
                 Hotel.set_external_variable(name, value);
             }
-        } else {
+        } else if self.applied_landing.is_some() {
             for name in seasons::LANDING_VARIABLE_NAMES {
                 Hotel.reset_external_variable(name);
             }
         }
         self.applied_landing = landing;
-        self.landing_initialized = true;
     }
 
-    fn color(&self) {
+    pub(super) fn refresh_season(&mut self) {
+        let today = Clock.today();
+        if self.applied_color_day != Some(today) {
+            self.sync_landing(today);
+            self.apply_colors(today);
+        }
+    }
+
+    fn apply_colors(&mut self, today: Day) {
         if self.official_design {
             Theme.window_color(None);
             Theme.header_color(None);
             Theme.window_opacity(100);
             Theme.bar_color(None);
             Theme.bar_opacity(100);
+            self.applied_color_day = Some(today);
             return;
         }
 
-        let today = Clock.today();
         let season = if self.seasons == Seasons::On {
             seasons::colors(today)
         } else {
@@ -208,12 +250,7 @@ impl Appearance {
             },
             |(windows, _)| windows,
         )));
-        Theme.header_color(Some(
-            season
-                .and_then(|_| seasons::header_color(today))
-                .or_else(|| self.header_hex.as_deref().and_then(Color::named))
-                .unwrap_or(DEFAULT_HEADER),
-        ));
+        Theme.header_color(self.header_color_for(today));
         Theme.window_opacity(
             100 - self
                 .window_transparency
@@ -237,6 +274,7 @@ impl Appearance {
                 .and_then(transparency)
                 .unwrap_or(50),
         );
+        self.applied_color_day = Some(today);
     }
 
     fn dress(&self) {
@@ -269,14 +307,17 @@ impl Appearance {
         if ui.toggle("Colours of the season", &mut seasons).changed() {
             self.seasons = if seasons { Seasons::On } else { Seasons::Off };
         }
-        Self::draw_color(
-            ui,
-            "Another colour for the windows",
-            "Hex colour for the windows",
-            &mut self.window_hex,
-            &mut self.window_hex_text,
-            DEFAULT_WINDOWS,
-        );
+        let season_colors_active = seasonal_colors_active(self.seasons, Clock.today());
+        if !season_colors_active {
+            Self::draw_color(
+                ui,
+                "Another colour for the windows",
+                "Hex colour for the windows",
+                &mut self.window_hex,
+                &mut self.window_hex_text,
+                DEFAULT_WINDOWS,
+            );
+        }
         Self::draw_transparency(
             ui,
             "Transparency of the windows",
@@ -284,22 +325,24 @@ impl Appearance {
             &mut self.window_transparency_text,
             0,
         );
-        Self::draw_color(
-            ui,
-            "Another colour for the header",
-            "Hex colour for the header",
-            &mut self.header_hex,
-            &mut self.header_hex_text,
-            DEFAULT_HEADER,
-        );
-        Self::draw_color(
-            ui,
-            "Another colour for the bottom bar",
-            "Hex colour for the bottom bar",
-            &mut self.bar_hex,
-            &mut self.bar_hex_text,
-            DEFAULT_BAR,
-        );
+        if !season_colors_active {
+            Self::draw_color(
+                ui,
+                "Another colour for the header",
+                "Hex colour for the header",
+                &mut self.header_hex,
+                &mut self.header_hex_text,
+                DEFAULT_HEADER,
+            );
+            Self::draw_color(
+                ui,
+                "Another colour for the bottom bar",
+                "Hex colour for the bottom bar",
+                &mut self.bar_hex,
+                &mut self.bar_hex_text,
+                DEFAULT_BAR,
+            );
+        }
         Self::draw_transparency(
             ui,
             "Transparency of the bottom bar",
@@ -525,5 +568,18 @@ mod tests {
             serde_json::from_str::<Seasons>("false").unwrap(),
             Seasons::Off
         );
+    }
+
+    #[test]
+    fn custom_color_controls_lock_only_while_seasonal_colors_are_active() {
+        let day = |month, day| Day {
+            year: 2026,
+            month,
+            day,
+        };
+        assert!(seasonal_colors_active(Seasons::On, day(10, 4)));
+        assert!(seasonal_colors_active(Seasons::On, day(12, 24)));
+        assert!(!seasonal_colors_active(Seasons::Off, day(10, 4)));
+        assert!(!seasonal_colors_active(Seasons::On, day(11, 4)));
     }
 }

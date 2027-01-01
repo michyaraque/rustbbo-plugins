@@ -54,15 +54,15 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:shift` — Activa o desactiva no caminar mientras mantienes Mayús.
 - `:dc` — Activa o desactiva el uso de furnis con un clic.
 - `:nodc` — Activa o desactiva la opción de no usar furnis con doble clic.
-- `:playing` — Activa o desactiva la opción nativa del cliente para hacer clic a través de avatares.
+- `:playing` — Activa o desactiva el comportamiento nativo de caminar por detrás de los usuarios y mantiene el cursor como flecha.
 - `:afk` — Activa o desactiva la actividad periódica cada 60 segundos mientras estás en una sala. Si no estás bailando, envía la expresión de avatar `0`; mientras bailas, intenta caminar una casilla más allá de las coordenadas máximas X e Y de la sala. Se detiene al salir de la sala. `:afkdebug` activa o desactiva avisos locales sobre esas acciones; está desactivado por defecto.
 - `:walkblock` — Bloquea o permite caminar hasta que salgas de la sala.
 - `:changes` — Mantiene el suelo y las paredes de la sala como están hasta que salgas.
 - `:turnblock` — Bloquea o permite que tu avatar se gire para mirar al hacer clic.
 - `:tradeblock` — Rechaza todos los intercambios o vuelve a permitirlos.
-- `:wcublock` — Activa o desactiva el bloqueo de los clics wired a usuarios.
+- `:wcublock` — Activa o desactiva el bloqueo de los clics wired a usuarios; `:clickuser` sigue funcionando.
 - `:furni` — Fuerza la apertura del selector de furnis en la sala actual.
-- `:chooser` — Fuerza la apertura del selector de usuarios en la sala actual.
+- `:chooser` — Abre el selector de usuarios y bloquea los clics wired mientras está abierto.
 - `:clickuser [usuario]` — Hace clic en el usuario indicado o, si se omite, en el seleccionado.
 - `:clickfurni [furni]` — Hace clic en un furni por nombre, código o ID; sin argumento, usa el seleccionado.
 - `:usefurni [furni]` — Usa un furni por nombre, código o ID; sin argumento, usa el seleccionado.
@@ -87,10 +87,13 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 
 ### Avisos de llegada
 
-- `:friendhl` — Oculta o vuelve a mostrar el nombre que el cliente coloca temporalmente sobre los amigos que entran a la sala.
+Configura avisos personalizados de llegada de usuarios y amigos, con alarma seleccionable, en Sala > Avisos de llegadas a la sala.
+Usa `:friendhl` o Sala > En la sala para ocultar o volver a mostrar la etiqueta verde nativa de llegada de amigos.
 
 ### Vestuario e interacción con usuarios
 
+- `:devwar` — Abre Developer Wardrobe con el look del usuario seleccionado, el último look guardado en DevWar o tu look real actual, en ese orden. Al guardar, aplica localmente el look y el sexo durante la sesión del cliente y cierra el editor; mientras esté activo, aparece un indicador en pantalla. La primera vez que guardas en cada sesión, muestra una advertencia sobre usar ropa aún no disponible o que no tienes.
+- `:stopdevwar` — Detiene el look local de Developer Wardrobe y restaura tu look original. Enviar un cambio real de look también detiene DevWar.
 - `:clone [usuario]` — Copia el look del usuario indicado o del seleccionado; las prendas que no tienes se omiten.
 - `:saveclone [usuario]` — Guarda en tu vestuario el look del usuario indicado.
 - `:savelook [nombre]` — Guarda tu look actual con el nombre indicado; si no escribes el nombre, lo solicita.

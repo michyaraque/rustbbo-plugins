@@ -1,11 +1,7 @@
 use plugins::prelude::*;
 
 use crate::area::{Area, Named};
-use crate::feedback::switch;
 use crate::widgets::words;
-
-const SHOWN_FOR: Duration = Duration::from_secs(6);
-const ABOVE: i32 = -14;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Choice)]
 enum FriendsToAlert {
@@ -23,13 +19,9 @@ pub struct Arrivals {
     friends_to_alert: FriendsToAlert,
     #[default(Sound::CuckooClock)]
     sound: Sound,
-    hide_friend_names: bool,
+    hide_friend_arrival_tag: bool,
     #[skip]
-    arrived: Vec<User>,
-    #[skip]
-    applied_playing: Option<bool>,
-    #[skip]
-    applied_friend_name_visibility: Option<bool>,
+    applied_friend_arrival_tag: Option<bool>,
 }
 
 impl Area for Arrivals {
@@ -39,8 +31,8 @@ impl Area for Arrivals {
             ("Alert when friends enter", &mut self.alert_friends),
             ("Friends to alert", &mut self.friends_to_alert),
             (
-                "Do not show the name of a friend who comes in",
-                &mut self.hide_friend_names,
+                "Hide the green friend arrival tag",
+                &mut self.hide_friend_arrival_tag,
             ),
         ]
     }
@@ -48,13 +40,22 @@ impl Area for Arrivals {
 
 #[events]
 impl Events for Arrivals {
+    fn settings_changed(&mut self) {
+        self.sync_friend_arrival_tag();
+    }
+
+    fn room_entered(&mut self) {
+        self.applied_friend_arrival_tag = None;
+        self.sync_friend_arrival_tag();
+    }
+
     fn user_entered(&mut self, user: &User) {
         if user.is_me {
             return;
         }
 
         let is_selected =
-            words(&self.alert_users).any(|name| name.eq_ignore_ascii_case(&user.name));
+            words(&self.alert_users).any(|pattern| matches_name_pattern(&user.name, pattern));
         let is_friend = self.alert_friends
             && user.is_friend
             && (self.friends_to_alert == FriendsToAlert::All || user.relationship.is_some());
@@ -65,74 +66,66 @@ impl Events for Arrivals {
                 NotificationPicture::Face(user.look.clone()),
             );
         }
-
-        if user.is_friend && !self.hide_friend_names && !ClientSetting::ClickThroughAvatars.is_on()
-        {
-            let index = user.index;
-            self.arrived.push(user.clone());
-            Clock.after(SHOWN_FOR, move |arrivals: &mut Self| {
-                arrivals.arrived.retain(|arrived| arrived.index != index)
-            });
-        }
-    }
-
-    fn room_left(&mut self) {
-        self.arrived.clear();
     }
 }
 
-fn color_of(friend: &User) -> Color {
-    match friend.relationship {
-        Some(Relationship::Heart) => Color::PINK,
-        Some(Relationship::Smile) => Color::ORANGE,
-        Some(Relationship::Skull) => Color::GREY,
-        _ => Color::GREEN,
+fn matches_name_pattern(name: &str, pattern: &str) -> bool {
+    let name = name
+        .chars()
+        .flat_map(char::to_lowercase)
+        .collect::<Vec<_>>();
+    let pattern = pattern
+        .chars()
+        .flat_map(char::to_lowercase)
+        .collect::<Vec<_>>();
+    let (mut name_at, mut pattern_at) = (0, 0);
+    let mut last_star = None;
+    let mut matched_after_star = 0;
+
+    while name_at < name.len() {
+        if pattern_at < pattern.len()
+            && pattern[pattern_at] != '*'
+            && pattern[pattern_at] == name[name_at]
+        {
+            name_at += 1;
+            pattern_at += 1;
+        } else if pattern.get(pattern_at) == Some(&'*') {
+            last_star = Some(pattern_at);
+            pattern_at += 1;
+            matched_after_star = name_at;
+        } else if let Some(star_at) = last_star {
+            pattern_at = star_at + 1;
+            matched_after_star += 1;
+            name_at = matched_after_star;
+        } else {
+            return false;
+        }
     }
+
+    while pattern.get(pattern_at) == Some(&'*') {
+        pattern_at += 1;
+    }
+
+    pattern_at == pattern.len()
 }
 
 impl Arrivals {
-    fn set_playing_cursor(cursor: Cursor) {
-        Things::Me.cursor(cursor);
-        Things::Users.cursor(cursor);
-        Things::Friends.cursor(cursor);
-        Things::Bots.cursor(cursor);
-        Things::Pets.cursor(cursor);
-        Things::Furni.cursor(cursor);
-        Things::Adverts.cursor(cursor);
-    }
-
-    fn sync_room_display(&mut self) {
-        let playing = ClientSetting::ClickThroughAvatars.is_on();
-        if self.applied_playing != Some(playing) {
-            if playing {
-                Things::Users.hide_name();
-                Things::Pets.hide_name();
-            } else if self.applied_playing == Some(true) {
-                Things::Users.show_name();
-                Things::Pets.show_name();
-                Self::set_playing_cursor(Cursor::Usual);
-            }
-            self.applied_playing = Some(playing);
+    fn sync_friend_arrival_tag(&mut self) {
+        if self.applied_friend_arrival_tag == Some(self.hide_friend_arrival_tag) {
+            return;
         }
-        if playing {
-            Self::set_playing_cursor(Cursor::Arrow);
+        if self.hide_friend_arrival_tag {
+            Things::Friends.hide_friend_name();
+        } else {
+            Things::Friends.show_friend_name();
         }
-
-        let show_friend_name = !(self.hide_friend_names || playing);
-        if self.applied_friend_name_visibility != Some(show_friend_name) {
-            if show_friend_name {
-                Things::Friends.show_friend_name();
-            } else {
-                Things::Friends.hide_friend_name();
-            }
-            self.applied_friend_name_visibility = Some(show_friend_name);
-        }
+        self.applied_friend_arrival_tag = Some(self.hide_friend_arrival_tag);
     }
 
     pub fn draw(&mut self, ui: &mut Ui) {
         ui.group("Room arrival alerts", |ui| {
             ui.input("Users to alert on arrival", &mut self.alert_users)
-                .placeholder("Names between brackets");
+                .placeholder("Names between brackets, * for partial names");
             ui.toggle("Alert when friends enter", &mut self.alert_friends);
             if self.alert_friends {
                 ui.radio("Friends to alert", &mut self.friends_to_alert);
@@ -145,38 +138,36 @@ impl Arrivals {
 
     pub fn draw_in_room(&mut self, ui: &mut Ui) {
         ui.toggle(
-            "Do not show the name of a friend who comes in",
-            &mut self.hide_friend_names,
+            "Hide the green friend arrival tag",
+            &mut self.hide_friend_arrival_tag,
         )
-        .tip("The name HPlus shows over their head, for some seconds");
+        .tip("The native green tag shown when you or a friend enter a room");
     }
 }
 
 #[actions]
 impl Arrivals {
-    #[overlay]
-    fn names(&mut self, over: &mut Overlay) {
-        self.sync_room_display();
-        if self.arrived.is_empty()
-            || self.hide_friend_names
-            || ClientSetting::ClickThroughAvatars.is_on()
-        {
-            return;
-        }
-        for user in &self.arrived {
-            over.user(user)
-                .text(&user.name)
-                .background(color_of(user))
-                .moved(0, ABOVE);
-        }
-    }
-
-    /// Hides the names the client shows over friends who enter, or shows them again.
+    /// Hides the client's green friend arrival tag, or shows it again.
     #[command("friendhl")]
-    fn hide_friend_names(&mut self) {
-        switch(
-            "Do not show the name of a friend who comes in",
-            &mut self.hide_friend_names,
+    fn hide_friend_arrival_tag(&mut self) {
+        crate::feedback::switch(
+            "Hide the green friend arrival tag",
+            &mut self.hide_friend_arrival_tag,
         );
+        self.sync_friend_arrival_tag();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arrival_name_patterns_match_exact_names_and_partial_wildcards() {
+        assert!(matches_name_pattern("LilithExample", "LilithExample"));
+        assert!(matches_name_pattern("LilithExample", "lIlItH*"));
+        assert!(matches_name_pattern("RainLilithExample", "*Lilith*"));
+        assert!(!matches_name_pattern("RainLilithExample", "Lilith*"));
+        assert!(!matches_name_pattern("LilithExample", "Lilith"));
     }
 }

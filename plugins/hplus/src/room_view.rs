@@ -27,6 +27,7 @@ pub struct RoomView {
     no_adverts: bool,
     no_information: bool,
     no_ignored_mark: bool,
+    no_right_click_context_menu: bool,
     #[skip]
     fitted: Option<u32>,
     #[skip]
@@ -49,6 +50,10 @@ impl Area for RoomView {
             (
                 "Hide the mark of those you ignore",
                 &mut self.no_ignored_mark,
+            ),
+            (
+                "Block right-click context menu",
+                &mut self.no_right_click_context_menu,
             ),
         ]
     }
@@ -89,6 +94,12 @@ impl Events for RoomView {
     fn zoom(&mut self, zoom: &mut ZoomChange) {
         if self.no_wheel && zoom.by_wheel {
             zoom.cancel();
+        }
+    }
+
+    fn right_click(&mut self, click: &mut RightClick) {
+        if self.no_right_click_context_menu {
+            click.cancel();
         }
     }
 
@@ -141,6 +152,10 @@ impl RoomView {
         ui.toggle(
             "Hide the mark of those you ignore",
             &mut self.no_ignored_mark,
+        );
+        ui.toggle(
+            "Block right-click context menu",
+            &mut self.no_right_click_context_menu,
         );
     }
 
@@ -242,6 +257,23 @@ mod tests {
         };
         view.room_left(&RoomLeft { id: 1 });
         assert!(!view.is_kept);
+    }
+
+    #[test]
+    fn right_click_context_menus_are_blocked_only_when_enabled() {
+        let mut blocked = RoomView {
+            no_right_click_context_menu: true,
+            ..RoomView::default()
+        };
+        let mut allowed = RoomView::default();
+        let mut blocked_click = RightClick::new(Target::Nothing, None, Held::default());
+        let mut allowed_click = RightClick::new(Target::Nothing, None, Held::default());
+
+        blocked.right_click(&mut blocked_click);
+        allowed.right_click(&mut allowed_click);
+
+        assert!(blocked_click.is_cancelled());
+        assert!(!allowed_click.is_cancelled());
     }
 }
 

@@ -66,12 +66,6 @@ impl Orders {
         }
     }
 
-    /// Clicks a user: the one you say or the selected one.
-    #[command("clickuser")]
-    fn click_user(&mut self, user: User) {
-        user.click();
-    }
-
     /// Clicks a furni by its name, code or number, or the selected one.
     #[command("clickfurni")]
     fn click_furni(&mut self, furni: Furni) {

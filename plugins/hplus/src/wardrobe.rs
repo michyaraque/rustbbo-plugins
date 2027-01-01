@@ -29,13 +29,13 @@ pub struct Wardrobe {
 }
 
 /// A look as a text that `:figure` reads.
-fn shared(look: &Look) -> String {
+fn shared(look: &Look, name: &str) -> String {
     let letter = if look.gender == Gender::Female {
         FEMALE
     } else {
         MALE
     };
-    format!("{} {letter}", look.figure)
+    format!("{} {letter} {name}", look.figure)
 }
 
 fn read(text: &str, usual: Gender) -> Look {
@@ -145,12 +145,11 @@ impl Wardrobe {
                 ui.input("Name", &mut self.new_name)
                     .placeholder("For what you wear now")
                     .longest(24);
-                if ui.button("Keep what I wear").clicked()
+                if ui.button("Save").clicked()
                     && let Some(me) = Me.about()
                 {
                     let name = std::mem::take(&mut self.new_name);
                     self.keep(&name, me.look);
-                    alert("The look is in your wardrobe");
                 }
             });
         });
@@ -171,13 +170,13 @@ impl Wardrobe {
                 }
                 if ui.button("Paste look").clicked() {
                     let Some(text) = Clipboard.read() else {
-                        alert("The clipboard does not contain a shared look");
+                        alert("The clipboard does not contain a valid look");
                         return;
                     };
                     let usual = Me.about().map_or(Gender::Female, |me| me.look.gender);
                     let (look, pasted_name) = read_named(&text, usual);
                     if !is_valid_look(&look) {
-                        alert("The clipboard does not contain a shared look");
+                        alert("The clipboard does not contain a valid look");
                     } else {
                         let name = pasted_name.unwrap_or_else(|| {
                             let name = std::mem::take(&mut self.new_name);
@@ -209,7 +208,7 @@ impl Wardrobe {
                 }
                 if ui
                     .button("Clear all looks")
-                    .confirm("Throw away all your looks?")
+                    .confirm("Delete all your looks?")
                     .clicked()
                 {
                     self.clear();
@@ -292,11 +291,11 @@ impl Wardrobe {
                     Me.wear(&outfit.look);
                 }
                 if ui.button("Copy to share it").clicked() {
-                    Clipboard.write(shared(&outfit.look));
+                    Clipboard.write(shared(&outfit.look, &outfit.name));
                 }
                 is_removed = ui
-                    .button("Throw it away")
-                    .confirm("Throw this look away?")
+                    .button("Delete it")
+                    .confirm("Delete this look?")
                     .clicked();
             });
         });
@@ -318,7 +317,6 @@ impl Wardrobe {
     #[command("saveclone")]
     fn keep_look(&mut self, user: User) {
         self.keep(&user.name, user.look);
-        tell("The look is in your wardrobe");
     }
 
     /// Keeps what you wear with a name.
@@ -327,7 +325,6 @@ impl Wardrobe {
     fn save(&mut self, name: String) {
         if let Some(me) = Me.about() {
             self.keep(&name, me.look);
-            tell("The look is in your wardrobe");
         }
     }
 
@@ -341,7 +338,7 @@ impl Wardrobe {
         }
     }
 
-    /// Throws away a look of your wardrobe by its name.
+    /// Deletes a look of your wardrobe by its name.
     #[command("removelook")]
     #[ask("Which look?")]
     fn throw_away(&mut self, name: String) {
@@ -351,9 +348,9 @@ impl Wardrobe {
         }
     }
 
-    /// Throws away every look of your wardrobe.
+    /// Deletes every look of your wardrobe.
     #[command("clearlooks")]
-    #[confirm("Throw away all your looks?")]
+    #[confirm("Delete all your looks?")]
     fn empty(&mut self) {
         self.clear();
     }
@@ -383,10 +380,18 @@ mod tests {
     #[test]
     fn a_look_is_shared_as_a_text() {
         assert_eq!(
-            read(&shared(&look("hd-180-1")), Gender::Male),
+            read(&shared(&look("hd-180-1"), "Party"), Gender::Male),
             look("hd-180-1")
         );
         assert_eq!(read("hd-180-1", Gender::Male).gender, Gender::Male);
+    }
+
+    #[test]
+    fn shared_look_appends_its_name_after_figure_and_gender() {
+        assert_eq!(
+            shared(&look("hd-180-1"), "Party Outfit"),
+            "hd-180-1 F Party Outfit"
+        );
     }
 
     #[test]

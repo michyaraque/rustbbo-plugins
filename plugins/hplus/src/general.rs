@@ -12,6 +12,9 @@ impl Toolbox {
             if ui.button("Advanced Quest Viewer").clicked() {
                 self.quests.open();
             }
+            if ui.button("Open Developer Wardrobe").clicked() {
+                self.open_dev_wardrobe();
+            }
         });
         ui.group("Extras", |ui| {
             ui.row(|ui| {

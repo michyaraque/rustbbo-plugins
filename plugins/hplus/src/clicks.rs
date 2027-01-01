@@ -11,6 +11,13 @@ pub struct Clicks {
     never_uses: bool,
     shift_stays: bool,
     block_wired_user_clicks: bool,
+    walk_behind_users: bool,
+    #[skip]
+    applied_walk_behind_users: Option<bool>,
+    #[skip]
+    applied_playing_cursor: Option<bool>,
+    #[skip]
+    allow_wired_user_click: Option<i32>,
 }
 
 /// What to do with a click on a furni.
@@ -30,6 +37,7 @@ impl Area for Clicks {
             ("Use the furni with Ctrl and a click", &mut self.ctrl_uses),
             ("Do not use the furni with two clicks", &mut self.never_uses),
             ("Do not walk while Shift is held", &mut self.shift_stays),
+            ("Walk behind users", &mut self.walk_behind_users),
         ]
     }
 }
@@ -63,33 +71,47 @@ impl Events for Clicks {
         }
     }
 
-    fn turn(&mut self, turn: &mut Turn) {
-        let is_user_tile = Users
-            .all()
-            .iter()
-            .any(|user| !user.is_me && user.spot().is_some_and(|spot| spot.tile == turn.tile));
-        stop_turning_in_playing_mode(
-            turn,
-            ClientSetting::ClickThroughAvatars.is_on(),
-            is_user_tile,
-        );
+    fn settings_changed(&mut self) {
+        self.sync_walk_behind_users();
     }
 
     #[packets(Outgoing::WiredClickUser)]
     fn packet_out(&mut self, packet: &mut PacketOut) {
+        if let Some(index) = self.allow_wired_user_click
+            && packet.read::<i32>() == Some(index)
+        {
+            self.allow_wired_user_click = None;
+            return;
+        }
         if self.block_wired_user_clicks {
             packet.cancel();
         }
     }
 }
 
-fn stop_turning_in_playing_mode(turn: &mut Turn, is_playing: bool, is_user_tile: bool) {
-    if is_playing && is_user_tile {
-        turn.cancel();
-    }
-}
-
 impl Clicks {
+    fn sync_walk_behind_users(&mut self) {
+        if self.applied_walk_behind_users == Some(self.walk_behind_users) {
+            return;
+        }
+        match (self.applied_walk_behind_users, self.walk_behind_users) {
+            (_, true) => Pointer.turn_on_walk_behind_users(),
+            (Some(true), false) => Pointer.turn_off_walk_behind_users(),
+            (Some(false), false) | (None, false) => {}
+        }
+        self.applied_walk_behind_users = Some(self.walk_behind_users);
+    }
+
+    fn set_playing_cursor(cursor: Cursor) {
+        Things::Me.cursor(cursor);
+        Things::Users.cursor(cursor);
+        Things::Friends.cursor(cursor);
+        Things::Bots.cursor(cursor);
+        Things::Pets.cursor(cursor);
+        Things::Furni.cursor(cursor);
+        Things::Adverts.cursor(cursor);
+    }
+
     fn use_for(&self, held: Held) -> Use {
         if self.ctrl_uses && held.ctrl {
             Use::Instead
@@ -105,18 +127,12 @@ impl Clicks {
             ui.toggle("Use the furni with one click", &mut self.uses_at_once);
             ui.toggle("Use the furni with Ctrl and a click", &mut self.ctrl_uses);
             ui.toggle("Do not use the furni with two clicks", &mut self.never_uses);
-            let setting = ClientSetting::ClickThroughAvatars;
-            let mut click_through = setting.is_on();
             if ui
-                .toggle("Click through people", &mut click_through)
-                .tip("To reach what is behind them")
+                .toggle("Walk behind users", &mut self.walk_behind_users)
+                .tip("Walk behind users while keeping the cursor as an arrow")
                 .changed()
             {
-                if click_through {
-                    setting.turn_on();
-                } else {
-                    setting.turn_off();
-                }
+                self.sync_walk_behind_users();
             }
             ui.toggle(
                 "Block wired clicks on users",
@@ -129,6 +145,17 @@ impl Clicks {
 
 #[actions]
 impl Clicks {
+    #[overlay]
+    fn playing_cursor(&mut self, _: &mut Overlay) {
+        if self.walk_behind_users {
+            Self::set_playing_cursor(Cursor::Arrow);
+            self.applied_playing_cursor = Some(true);
+        } else if self.applied_playing_cursor == Some(true) {
+            Self::set_playing_cursor(Cursor::Usual);
+            self.applied_playing_cursor = Some(false);
+        }
+    }
+
     /// Turns on using furni with Ctrl and a click, or turns it off.
     #[command("ctrl")]
     fn ctrl_uses(&mut self) {
@@ -162,17 +189,20 @@ impl Clicks {
         );
     }
 
-    /// Clicks through people to reach what is behind, or clicks them again.
-    #[command("playing")]
-    fn click_through(&mut self) {
-        let setting = ClientSetting::ClickThroughAvatars;
-        let mut click_through = setting.is_on();
-        switch("Click through people", &mut click_through);
-        if click_through {
-            setting.turn_on();
-        } else {
-            setting.turn_off();
+    /// Clicks a user: the one you say or the selected one.
+    #[command("clickuser")]
+    fn click_user(&mut self, user: User) {
+        if self.block_wired_user_clicks {
+            self.allow_wired_user_click = Some(user.index);
         }
+        user.click();
+    }
+
+    /// Walks behind users, or restores the room's click behaviour.
+    #[command("playing")]
+    fn walk_behind_users(&mut self) {
+        switch("Walk behind users", &mut self.walk_behind_users);
+        self.sync_walk_behind_users();
     }
 }
 
@@ -203,15 +233,6 @@ mod tests {
     }
 
     #[test]
-    fn playing_mode_stops_turning_but_does_not_change_other_turns() {
-        let (mut playing, mut ordinary) = (Turn::new((4, 5)), Turn::new((4, 5)));
-        stop_turning_in_playing_mode(&mut playing, true, true);
-        stop_turning_in_playing_mode(&mut ordinary, true, false);
-        assert!(playing.is_cancelled());
-        assert!(!ordinary.is_cancelled());
-    }
-
-    #[test]
     fn wired_user_clicks_are_cancelled_only_when_blocking_is_enabled() {
         let mut blocked = Clicks {
             block_wired_user_clicks: true,
@@ -226,5 +247,24 @@ mod tests {
 
         assert!(blocked_packet.is_cancelled());
         assert!(!allowed_packet.is_cancelled());
+    }
+
+    #[test]
+    fn a_commanded_user_click_passes_through_the_wired_click_block() {
+        let mut clicks = Clicks {
+            block_wired_user_clicks: true,
+            allow_wired_user_click: Some(7),
+            ..Clicks::default()
+        };
+        let mut commanded = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+        commanded.write(7i32);
+        clicks.packet_out(&mut commanded);
+        assert!(!commanded.is_cancelled());
+        assert_eq!(clicks.allow_wired_user_click, None);
+
+        let mut ordinary = PacketOut::new(Outgoing::WiredClickUser, Vec::new());
+        ordinary.write(8i32);
+        clicks.packet_out(&mut ordinary);
+        assert!(ordinary.is_cancelled());
     }
 }

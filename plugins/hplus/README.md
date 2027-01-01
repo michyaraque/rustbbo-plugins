@@ -54,15 +54,15 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:shift` — Toggles not walking while Shift is held.
 - `:dc` — Toggles using furni with one click.
 - `:nodc` — Toggles preventing furni use with a double-click.
-- `:playing` — Toggles the client's native click-through-avatars setting.
+- `:playing` — Toggles native walk-behind-user behavior and keeps the cursor as an arrow.
 - `:afk` — Toggles periodic activity every 60 seconds while in a room. If you are not dancing, sends avatar expression `0`; while dancing, attempts to walk one tile beyond the room's maximum X and Y coordinates. Stops when you leave the room. `:afkdebug` toggles local action notices, off by default.
 - `:walkblock` — Blocks or allows walking until you leave the room.
 - `:changes` — Keeps the current room's floor and walls as they are until you leave.
 - `:turnblock` — Blocks or allows your avatar to turn toward what you click.
 - `:tradeblock` — Refuses all trades or allows them again.
-- `:wcublock` — Toggles blocking wired click messages sent for users.
+- `:wcublock` — Toggles blocking wired click messages sent for users; `:clickuser` still works.
 - `:furni` — Forces the furni chooser to open in the current room.
-- `:chooser` — Forces the user chooser to open in the current room.
+- `:chooser` — Opens the user chooser with wired click messages blocked while it is open.
 - `:clickuser [user]` — Clicks the named user or, without a name, the selected user.
 - `:clickfurni [furni]` — Clicks a furni by name, code, or ID; without a target, uses the selected furni.
 - `:usefurni [furni]` — Uses a furni by name, code, or ID; without a target, uses the selected furni.
@@ -87,10 +87,13 @@ This extension was developed with AI assistance, based on the original ideas beh
 
 ### Arrival alerts
 
-- `:friendhl` — Hides or shows the name the client places over friends who enter the room for a short time.
+Configure custom user and friend arrival alerts, including a selectable alarm sound, in Room > Room arrival alerts.
+Use `:friendhl` or Room > In the room to hide or restore the client's native green friend-arrival tag.
 
 ### Wardrobe and user interactions
 
+- `:devwar` — Opens Developer Wardrobe with the selected user's look, your last saved DevWar look, or your current look, in that order. Saving applies the chosen look and gender locally for the current client session and closes the editor; an on-screen indicator appears while it is active. The first save each session shows a warning about using unreleased or unowned clothes.
+- `:stopdevwar` — Stops the local Developer Wardrobe look and restores your original look. Sending a real look change also stops DevWar.
 - `:clone [user]` — Copies the look of the named or selected user; clothing you do not own is skipped.
 - `:saveclone [user]` — Saves the named user's look to your wardrobe.
 - `:savelook [name]` — Saves your current look under the given name; prompts for a name if omitted.

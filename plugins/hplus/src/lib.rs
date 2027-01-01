@@ -2,6 +2,7 @@ mod appearance;
 mod area;
 mod arrivals;
 mod clicks;
+mod dev_wardrobe;
 mod feedback;
 mod furnimarks;
 mod general;
@@ -28,6 +29,7 @@ use appearance::Appearance;
 use area::Area;
 use arrivals::Arrivals;
 use clicks::Clicks;
+use dev_wardrobe::DeveloperWardrobe;
 use furnimarks::Furnimarks;
 use guard::Guard;
 use hotkeys::Hotkeys;
@@ -61,6 +63,8 @@ struct Toolbox {
     #[part]
     wardrobe: Wardrobe,
     #[part]
+    developer_wardrobe: DeveloperWardrobe,
+    #[part]
     hotkeys: Hotkeys,
     #[part]
     arrivals: Arrivals,
@@ -86,6 +90,8 @@ struct Toolbox {
     rewards: Rewards,
     #[skip]
     next_tab: Option<&'static str>,
+    #[skip]
+    user_chooser_wired_click_blocked: bool,
 }
 
 impl Toolbox {
@@ -112,6 +118,7 @@ impl Toolbox {
     #[command("hplus")]
     #[toolbar("icon.png", "HPlus Tools")]
     fn panel(&mut self, ui: &mut Ui) {
+        self.appearance.refresh_season();
         if let Some(tab) = self.next_tab.take() {
             ui.open_tab(tab);
         }
@@ -139,6 +146,53 @@ impl Toolbox {
         ui.tab("General", |ui| self.general(ui));
     }
 
+    #[window("Developer Wardrobe", width = 544, height = 540)]
+    fn dev_wardrobe(&mut self, ui: &mut Ui) {
+        if let Some(look) = self
+            .developer_wardrobe
+            .draw(ui, self.appearance.header_color())
+        {
+            self.developer_wardrobe.start_spoof(look);
+            Self::DEV_WARDROBE.close();
+        }
+    }
+
+    /// Opens the developer wardrobe editor to preview a look locally.
+    #[command("devwar")]
+    fn open_dev_wardrobe(&mut self) {
+        self.developer_wardrobe.open_editor();
+        Self::DEV_WARDROBE.open();
+    }
+
+    /// Stops the developer wardrobe and restores the original look.
+    #[command("stopdevwar")]
+    fn stop_dev_wardrobe(&mut self) {
+        self.developer_wardrobe.stop_spoof(true);
+    }
+
+    /// Toggles the panel with FPS and performance statistics.
+    #[command("showfps")]
+    fn show_fps(&mut self) {
+        self.toggle_performance_panel();
+    }
+
+    /// Toggles the performance statistics panel.
+    #[command("showstats")]
+    fn show_stats(&mut self) {
+        self.toggle_performance_panel();
+    }
+
+    #[overlay]
+    fn developer_wardrobe_status(&mut self, over: &mut Overlay) {
+        if self.developer_wardrobe.spoofing() {
+            over.corner(Corner::TopLeft)
+                .text(Hotel.translate("Developer Wardrobe active"))
+                .color(Color::of(0xEEEEEE))
+                .background(Color::of(0x222222))
+                .opacity(70);
+        }
+    }
+
     /// Opens your wardrobe.
     #[command("looks")]
     fn open_wardrobe(&mut self) {
@@ -162,6 +216,10 @@ impl Toolbox {
     /// Opens the user chooser in any room.
     #[command("chooser")]
     fn open_user_chooser(&mut self) {
+        if !self.user_chooser_wired_click_blocked {
+            Pointer.set_user_chooser_wired_click(false);
+            self.user_chooser_wired_click_blocked = true;
+        }
         Page::UserList.unlock();
         Page::UserList.open();
     }
@@ -194,6 +252,50 @@ impl Toolbox {
     #[command("stand")]
     fn stand(&mut self) {
         Me.rest(Posture::Stand);
+    }
+}
+
+#[events]
+impl Events for Toolbox {
+    fn room_entered(&mut self) {
+        self.developer_wardrobe.reapply_spoof();
+    }
+
+    #[packets(Incoming::Users)]
+    fn packet_in(&mut self, _: &mut PacketIn) {
+        self.developer_wardrobe.reapply_spoof();
+    }
+
+    #[packets(Outgoing::UpdateFigureData)]
+    fn packet_out(&mut self, _: &mut PacketOut) {
+        self.developer_wardrobe.stop_spoof(false);
+    }
+
+    fn page_closed(&mut self, closed: &Closed) {
+        if closed.page == Page::UserList && self.user_chooser_wired_click_blocked {
+            self.reset_user_chooser_wired_click();
+        }
+    }
+
+    fn room_left(&mut self) {
+        self.reset_user_chooser_wired_click();
+    }
+}
+
+impl Toolbox {
+    fn toggle_performance_panel(&mut self) {
+        if ClientSetting::PerformancePanel.is_on() {
+            ClientSetting::PerformancePanel.turn_off();
+        } else {
+            ClientSetting::PerformancePanel.turn_on();
+        }
+    }
+
+    fn reset_user_chooser_wired_click(&mut self) {
+        if self.user_chooser_wired_click_blocked {
+            Pointer.reset_user_chooser_wired_click();
+            self.user_chooser_wired_click_blocked = false;
+        }
     }
 }
 

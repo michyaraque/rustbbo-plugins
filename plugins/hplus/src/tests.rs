@@ -33,6 +33,31 @@ fn at_first_it_changes_nothing() {
 }
 
 #[test]
+fn showfps_and_showstats_toggle_the_performance_panel() {
+    let mut client = client();
+    client.when(|| ClientSetting::PerformancePanel.is_on(), false);
+    client.command("showfps");
+    assert_eq!(
+        count_calls(&client, "Client.set(PerformancePanel, true)"),
+        1
+    );
+
+    client.when(|| ClientSetting::PerformancePanel.is_on(), true);
+    client.command("showstats");
+    assert_eq!(
+        count_calls(&client, "Client.set(PerformancePanel, false)"),
+        1
+    );
+
+    client.when(|| ClientSetting::PerformancePanel.is_on(), false);
+    client.command("showstats");
+    assert_eq!(
+        count_calls(&client, "Client.set(PerformancePanel, true)"),
+        2
+    );
+}
+
+#[test]
 fn custom_window_header_and_bar_colors_are_active_by_default() {
     let client = client();
     let (window, bar) = seasons::colors(Clock.today())
@@ -42,6 +67,122 @@ fn custom_window_header_and_bar_colors_are_active_by_default() {
     assert!(client.did(|| Theme.header_color(Some(header))));
     assert!(client.did(|| Theme.bar_color(Some(bar))));
     assert!(client.did(|| Theme.bar_opacity(50)));
+}
+
+#[test]
+fn reopening_tools_restores_custom_colors_after_the_season_ends() {
+    let mut client = client();
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2026,
+            month: 10,
+            day: 4,
+            weekday: Weekday::Sunday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    {
+        let _window = client.open(Toolbox::PANEL);
+    }
+    assert!(client.did(|| Theme.window_color(Some(Color::rgb(0xF0, 0x5D, 0x1A)))));
+    assert!(client.did(|| Theme.bar_color(Some(Color::rgb(0x64, 0x01, 0x82)))));
+
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2026,
+            month: 11,
+            day: 4,
+            weekday: Weekday::Wednesday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    {
+        let _window = client.open(Toolbox::PANEL);
+    }
+    assert!(client.did(|| Theme.window_color(Some(Color::rgb(193, 50, 112)))));
+    assert!(client.did(|| Theme.bar_color(Some(Color::rgb(117, 30, 75)))));
+}
+
+#[test]
+fn seasonal_colors_refresh_without_opening_tools() {
+    let mut client = client();
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2026,
+            month: 10,
+            day: 4,
+            weekday: Weekday::Sunday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    {
+        let _window = client.open(Toolbox::PANEL);
+    }
+    assert!(client.did(|| Theme.window_color(Some(Color::rgb(0xF0, 0x5D, 0x1A)))));
+    client.close(Toolbox::PANEL);
+
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2026,
+            month: 11,
+            day: 4,
+            weekday: Weekday::Wednesday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    client.wait(Duration::from_secs(60));
+
+    assert!(client.did(|| Theme.window_color(Some(Color::rgb(193, 50, 112)))));
+}
+
+#[test]
+fn seasonal_landing_variables_refresh_without_opening_tools() {
+    let mut client = client();
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2099,
+            month: 10,
+            day: 4,
+            weekday: Weekday::Sunday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    client.wait(Duration::from_secs(60));
+    for &(name, value) in seasons::variables(seasons::LandingSeason::Halloween) {
+        assert!(client.did(|| Hotel.set_external_variable(name, value)));
+    }
+
+    client.when(
+        || Clock.now(),
+        Date {
+            year: 2099,
+            month: 11,
+            day: 4,
+            weekday: Weekday::Wednesday,
+            hour: 12,
+            minute: 0,
+            second: 0,
+        },
+    );
+    client.wait(Duration::from_secs(60));
+    for name in seasons::LANDING_VARIABLE_NAMES {
+        assert!(client.did(|| Hotel.reset_external_variable(name)));
+    }
 }
 
 #[test]
@@ -83,6 +224,40 @@ fn official_design_hides_custom_controls_and_restores_the_clients_theme() {
 }
 
 #[test]
+fn seasonal_colors_hide_only_custom_color_controls() {
+    let mut client = client();
+    let seasonal_active = seasons::colors(Clock.today()).is_some();
+    let mut window = client.open(Toolbox::PANEL);
+    let tab = window.tab("Client");
+    assert!(tab.is_on("Colours of the season"));
+    assert!(tab.is_enabled("Colours of the season"));
+    let mut section = tab.row("Windows and bottom bar");
+    for label in [
+        "Another colour for the windows",
+        "Hex colour for the windows",
+        "Another colour for the header",
+        "Hex colour for the header",
+        "Another colour for the bottom bar",
+        "Hex colour for the bottom bar",
+    ] {
+        assert_eq!(section.shows(label), !seasonal_active, "{label}");
+        if !seasonal_active {
+            assert!(section.is_enabled(label), "{label}");
+        }
+    }
+    for label in [
+        "Transparency of the windows",
+        "Transparency of the bottom bar",
+    ] {
+        assert!(section.shows(label));
+    }
+    if seasonal_active {
+        section.toggle("Colours of the season");
+        assert!(section.is_enabled("Another colour for the windows"));
+    }
+}
+
+#[test]
 fn hiding_parts_of_the_room_does_not_depend_on_the_official_design() {
     let mut client = client();
     let mut window = client.open(Toolbox::PANEL);
@@ -113,7 +288,7 @@ fn seasonal_reception_variables_are_applied_or_restored_on_startup() {
         }
     } else {
         for name in seasons::LANDING_VARIABLE_NAMES {
-            assert!(client.did(|| Hotel.reset_external_variable(name)));
+            assert!(!client.did(|| Hotel.reset_external_variable(name)));
         }
     }
 }
@@ -335,18 +510,23 @@ fn ctrl_and_shift_commands_toggle_their_click_options() {
 }
 
 #[test]
-fn click_through_toggles_the_native_client_setting() {
+fn playing_toggles_native_walk_behind_and_keeps_the_cursor_as_an_arrow() {
     let mut client = client();
     client.command("playing");
     assert_eq!(
-        count_calls(&client, "Client.set(ClickThroughAvatars, true)"),
+        count_calls(&client, "Pointer.turn_on_walk_behind_users()"),
         1
     );
+    client.drawn();
+    assert!(client.did(|| Things::Users.cursor(Cursor::Arrow)));
+
     client.command("playing");
     assert_eq!(
-        count_calls(&client, "Client.set(ClickThroughAvatars, false)"),
+        count_calls(&client, "Pointer.turn_off_walk_behind_users()"),
         1
     );
+    client.drawn();
+    assert!(client.did(|| Things::Users.cursor(Cursor::Usual)));
 }
 
 #[test]
@@ -364,53 +544,6 @@ fn pet_information_shows_id_and_position_in_its_infostand_panel() {
             .open_on(Numbers::OF_PET, &pet)
             .shows("Position (X, Y, Z): not available")
     );
-}
-
-#[test]
-fn friend_names_are_shown_by_default_and_hidden_by_friendhl_or_playing() {
-    let mut client = client();
-    let first = client.enters(User {
-        name: "Rin".into(),
-        is_friend: true,
-        ..User::default()
-    });
-    assert!(client.draws(&first.name));
-
-    client.command("friendhl");
-    client.drawn();
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
-    assert!(!client.draws(&first.name));
-    client.command("friendhl");
-    client.drawn();
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
-    assert!(client.draws(&first.name));
-
-    client.command("playing");
-    client.drawn();
-    assert!(!client.draws(&first.name));
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, false)));
-    assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, false)));
-    assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, false)));
-    assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Pets, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Furni, Cursor::Arrow)));
-    assert!(client.did(|| Scenery.cursor(&Things::Adverts, Cursor::Arrow)));
-
-    client.command("playing");
-    client.drawn();
-    assert!(client.did(|| Scenery.show_name(&Things::Friends, NameTag::Friend, true)));
-    assert!(client.did(|| Scenery.show_name(&Things::Users, NameTag::Hover, true)));
-    assert!(client.did(|| Scenery.show_name(&Things::Pets, NameTag::Hover, true)));
-    assert!(client.did(|| Scenery.cursor(&Things::Me, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Friends, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Bots, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Furni, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Adverts, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Users, Cursor::Usual)));
-    assert!(client.did(|| Scenery.cursor(&Things::Pets, Cursor::Usual)));
 }
 
 #[test]
@@ -452,8 +585,308 @@ fn a_look_is_kept_with_a_command_and_worn_by_its_name() {
         ..User::default()
     });
     client.command("saveclone Pip");
+    assert!(!client.did(|| Chat.notice("The look is in your wardrobe")));
     client.command("uselook pip");
     assert!(client.did(|| Me.wear(&look)));
+}
+
+#[test]
+fn saving_a_look_has_a_short_save_button_and_no_success_notice() {
+    let mut client = client();
+    let look = Look::new("hd-180-1.ch-210-66", Gender::Female);
+    client.is_here(User {
+        name: "Pip".into(),
+        look: look.clone(),
+        ..User::default()
+    });
+    {
+        let mut window = client.open(Toolbox::PANEL);
+        let wardrobe = window.tab("Wardrobe");
+        wardrobe.write("Name", "Party").click("Save");
+        assert!(wardrobe.shows("Party"));
+    }
+    assert!(!client.did(|| Notifications.alert("HPlus", "The look is in your wardrobe")));
+}
+
+#[test]
+fn sharing_a_saved_look_copies_its_name_after_figure_and_gender() {
+    let mut client = client();
+    let look = Look::new("hd-180-1.ch-210-66", Gender::Female);
+    client.is_here(User {
+        name: "Pip".into(),
+        look,
+        ..User::default()
+    });
+    client.command("saveclone Pip");
+    client
+        .open(Toolbox::PANEL)
+        .tab("Wardrobe")
+        .click("Copy to share it");
+    assert!(client.did(|| Clipboard.write("hd-180-1.ch-210-66 F Pip")));
+}
+
+#[test]
+fn devwar_opens_and_wears_a_body_garment() {
+    let mut client = client();
+    client.when(
+        || Looks.garments(LookPart::Body, Gender::Male),
+        vec![GarmentChoice {
+            number: 1,
+            colors: 0,
+            needs_club: false,
+            is_sold: false,
+        }],
+    );
+    client.command("devwar");
+
+    assert!(client.did(|| Toolbox::DEV_WARDROBE.open()));
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.wear(Garment {
+        part: LookPart::Body,
+        number: 1,
+        colors: vec![],
+    });
+}
+
+#[test]
+fn devwar_highlights_the_gender_under_the_cursor() {
+    let mut client = client();
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.on_canvas("Choose avatar sex").click_figure(60);
+
+    let before = window.on_canvas("Choose avatar sex").canvas();
+    window
+        .on_canvas("Choose avatar sex")
+        .hover_canvas((170, 18));
+    let after = window.on_canvas("Choose avatar sex").canvas();
+
+    assert_ne!(before, after);
+}
+
+#[test]
+fn devwar_highlights_the_save_button_under_the_cursor() {
+    let mut client = client();
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+
+    let before = window.on_canvas("Save changes").canvas();
+    window.on_canvas("Save changes").hover_canvas((68, 15));
+    let after = window.on_canvas("Save changes").canvas();
+
+    assert_ne!(before, after);
+}
+
+#[test]
+fn devwar_opens_with_selected_look_then_remembers_last_saved_look() {
+    let mut client = client();
+    for gender in [Gender::Male, Gender::Female] {
+        client.when(
+            move || Looks.garments(LookPart::Body, gender),
+            vec![GarmentChoice {
+                number: 180,
+                colors: 1,
+                needs_club: false,
+                is_sold: false,
+            }],
+        );
+    }
+    let selected_look = Look::new("hd-180-7.ch-210-66", Gender::Female);
+    client.is_here(User {
+        name: "Pip".into(),
+        look: selected_look.clone(),
+        ..User::default()
+    });
+    client.click("Pip");
+    let me = Me.user().expect("the test avatar");
+
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    assert!(window.shows("Pip"));
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        me.index,
+        selected_look.figure.clone(),
+        dev_wardrobe::gender_code(selected_look.gender),
+        me.motto.clone(),
+        me.achievement_points as i32,
+    ))));
+
+    client.enter_room("Another room");
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        me.index,
+        selected_look.figure,
+        dev_wardrobe::gender_code(Gender::Female),
+        me.motto,
+        me.achievement_points as i32,
+    ))));
+}
+
+#[test]
+fn devwar_without_a_selection_or_saved_look_uses_the_real_look() {
+    let mut client = client();
+    let me = Me.about().expect("the test avatar").look;
+    let user = Me.user().expect("the test avatar");
+
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        user.index,
+        me.figure,
+        dev_wardrobe::gender_code(me.gender),
+        user.motto,
+        user.achievement_points as i32,
+    ))));
+}
+
+#[test]
+fn general_opens_developer_wardrobe() {
+    let mut client = client();
+    let mut window = client.open(Toolbox::PANEL);
+    window.tab("General").click("Open Developer Wardrobe");
+    drop(window);
+
+    assert!(client.did(|| Toolbox::DEV_WARDROBE.open()));
+}
+
+#[test]
+fn devwar_save_applies_a_local_look_and_stop_restores_it() {
+    let mut client = client();
+    for gender in [Gender::Male, Gender::Female] {
+        client.when(
+            move || Looks.garments(LookPart::Body, gender),
+            vec![GarmentChoice {
+                number: 180,
+                colors: 1,
+                needs_club: false,
+                is_sold: false,
+            }],
+        );
+    }
+    let original = Me.about().expect("the test avatar").look;
+    let user = Me.user().expect("the test avatar");
+    client.command("devwar");
+    assert!(!client.draws("Developer Wardrobe active"));
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    let look = Look::new("hd-180-1", Gender::Female);
+    window.wear(Garment {
+        part: LookPart::Body,
+        number: 180,
+        colors: vec![1],
+    });
+    window.on_canvas("Choose avatar sex").click_figure(61);
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+
+    assert!(client.draws("Developer Wardrobe active"));
+    assert!(client.did(|| {
+        Notifications.alert(
+            Hotel.translate("Developer Wardrobe"),
+            Hotel.translate(
+                "Warning: Photos taken with clothes that are not yet for sale and/or that you have not purchased may result in sanctions. Use at your own risk.",
+            ),
+        )
+    }));
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        user.index,
+        "hd-180-1".to_owned(),
+        "F",
+        user.motto.clone(),
+        user.achievement_points as i32,
+    ))));
+    assert!(client.did(|| Toolbox::DEV_WARDROBE.close()));
+    assert!(!client.did(|| Me.wear(&look)));
+    assert!(!client.did(|| Looks.save(1, &look)));
+
+    client.when(|| Me.user(), None::<User>);
+    client.enter_room("Another room");
+    client.wait(Duration::from_millis(500));
+    client.when(|| Me.user(), Some(user.clone()));
+    client.wait(Duration::from_millis(250));
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        user.index,
+        "hd-180-1".to_owned(),
+        "F",
+        user.motto.clone(),
+        user.achievement_points as i32,
+    ))));
+
+    client.command("stopdevwar");
+    assert!(!client.draws("Developer Wardrobe active"));
+    let user = Me.user().expect("the test avatar");
+    assert!(client.did(|| Incoming::UserChange.simulate((
+        user.index,
+        original.figure.clone(),
+        dev_wardrobe::gender_code(original.gender),
+        user.motto.clone(),
+        user.achievement_points as i32,
+    ))));
+
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.wear(Garment {
+        part: LookPart::Body,
+        number: 180,
+        colors: vec![1],
+    });
+    window.on_canvas("Choose avatar sex").click_figure(61);
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|call| call
+                .as_str()
+                .starts_with("Notifications.alert(\"Developer Wardrobe\","))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn devwar_stops_spoofing_when_the_real_look_is_changed() {
+    let mut client = client();
+    for gender in [Gender::Male, Gender::Female] {
+        client.when(
+            move || Looks.garments(LookPart::Body, gender),
+            vec![GarmentChoice {
+                number: 180,
+                colors: 1,
+                needs_club: false,
+                is_sold: false,
+            }],
+        );
+    }
+    let original = Me.about().expect("the test avatar").look;
+    let user = Me.user().expect("the test avatar");
+    client.command("devwar");
+    let mut window = client.open(Toolbox::DEV_WARDROBE);
+    window.wear(Garment {
+        part: LookPart::Body,
+        number: 180,
+        colors: vec![1],
+    });
+    window.on_canvas("Choose avatar sex").click_figure(61);
+    window.on_canvas("Save changes").click_figure(1);
+    drop(window);
+
+    client.happens(PacketOut::new(Outgoing::UpdateFigureData, Vec::new()));
+    client.command("stopdevwar");
+    assert!(!client.did(|| Incoming::UserChange.simulate((
+        user.index,
+        original.figure,
+        dev_wardrobe::gender_code(original.gender),
+        user.motto,
+        user.achievement_points as i32,
+    ))));
 }
 
 #[test]
@@ -504,7 +937,7 @@ fn pasting_empty_or_unrelated_clipboard_text_does_not_add_a_look() {
     drop(window);
     assert!(
         client.did(|| {
-            Notifications.alert("HPlus", "The clipboard does not contain a shared look")
+            Notifications.alert("HPlus", "The clipboard does not contain a valid look")
         })
     );
 
@@ -941,6 +1374,20 @@ fn chooser_commands_unlock_and_open_their_chooser() {
     client.command("chooser");
     assert!(client.did(|| Page::UserList.unlock()));
     assert!(client.did(|| Page::UserList.open()));
+    assert!(client.did(|| Pointer.set_user_chooser_wired_click(false)));
+    client.happens(Closed {
+        page: Page::UserList,
+    });
+    assert!(client.did(|| Pointer.reset_user_chooser_wired_click()));
+}
+
+#[test]
+fn clickuser_works_while_wired_user_clicks_are_blocked() {
+    let mut client = client();
+    let user = client.is_here("Pip");
+    client.command("wcublock");
+    client.command("clickuser Pip");
+    assert!(client.did(|| Avatar.click(user.index)));
 }
 
 #[test]
@@ -989,15 +1436,19 @@ fn furni_commands_accept_numeric_ids() {
 }
 
 #[test]
-fn a_friend_who_comes_in_has_their_name_for_a_while() {
+fn friendhl_hides_and_restores_the_native_friend_arrival_tag() {
     let mut client = client();
-    client.has_friend("Lou");
-    client.enters("Lou");
-    assert!(client.draws("Lou"));
+    let mut window = client.open(Toolbox::PANEL);
+    let in_room = window.tab("Room");
+    assert!(in_room.shows("Hide the green friend arrival tag"));
+
     client.command("friendhl");
-    assert!(!client.draws("Lou"));
-    client.wait(Duration::from_secs(7));
-    assert!(client.drawn().is_empty());
+    assert!(client.did(|| { Scenery.show_name(&Things::Friends, NameTag::Friend, false) }));
+    assert!(client.did(|| Chat.notice("Hide the green friend arrival tag: on")));
+
+    client.command("friendhl");
+    assert!(client.did(|| { Scenery.show_name(&Things::Friends, NameTag::Friend, true) }));
+    assert!(client.did(|| Chat.notice("Hide the green friend arrival tag: off")));
 }
 
 #[test]
@@ -1115,6 +1566,43 @@ fn room_arrival_alert_matches_adjacent_and_spaced_bracketed_names() {
         }));
         assert!(client.did(|| Sound::CuckooClock.play()));
     }
+}
+
+#[test]
+fn room_arrival_alert_names_support_partial_wildcards() {
+    let mut prefix = client();
+    prefix
+        .open(Toolbox::PANEL)
+        .tab("Room")
+        .write("Users to alert on arrival", "[Lilith*]");
+    let lilith = prefix.enters("LilithExample");
+    assert!(prefix.did(|| {
+        Notifications.show_with(
+            "LilithExample has entered the room",
+            NotificationPicture::Face(lilith.look.clone()),
+        )
+    }));
+
+    let mut middle = client();
+    middle
+        .open(Toolbox::PANEL)
+        .tab("Room")
+        .write("Users to alert on arrival", "[*Lilith*]");
+    let rain = middle.enters("RainLilithExample");
+    assert!(middle.did(|| {
+        Notifications.show_with(
+            "RainLilithExample has entered the room",
+            NotificationPicture::Face(rain.look.clone()),
+        )
+    }));
+
+    let mut not_prefix = client();
+    not_prefix
+        .open(Toolbox::PANEL)
+        .tab("Room")
+        .write("Users to alert on arrival", "[Lilith*]");
+    not_prefix.enters("RainLilithExample");
+    assert!(!not_prefix.did(|| Sound::CuckooClock.play()));
 }
 
 #[test]

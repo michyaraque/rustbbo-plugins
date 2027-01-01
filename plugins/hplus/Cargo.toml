@@ -1,6 +1,6 @@
 [package]
 name = "hplus"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2024"
 authors = ["LilithRainbows"]
 publish = false
@@ -29,7 +29,7 @@ Los cambios realizados pueden exportarse, importarse o restablecerse con un solo
 [package.metadata.plugin.permissions]
 automation = { en = "For :flood, :totem, :tplants and :afk; :afk stops when leaving a room or with :afk again.", es = "Para :flood, :totem, :tplants y :afk; se detiene al salir de la sala o al decir :afk otra vez." }
 chat = { en = "To silence who you choose and ring when somebody says a word", es = "Para silenciar a quien elijas y sonar cuando alguien dice una palabra" }
-click = { en = "For :clickuser and :clickfurni, which click what you say", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas" }
+click = { en = "For :clickuser and :clickfurni, which click what you say, and for blocking right-click context menus", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas, y para bloquear los menús contextuales del clic derecho" }
 clipboard = { en = "To copy your settings, a look, a number or diagnostic information such as :mpudebug", es = "Para copiar tus ajustes, un look, un número o información de diagnóstico como :mpudebug" }
 external_variables = { en = "To change the seasonal reception background and restore it when disabled", es = "Para cambiar el fondo estacional de la recepción y restaurarlo al desactivarlo" }
 furni = { en = "To use a furni with one click, if you turn it on, and for :usefurni", es = "Para usar un furni con un clic, si lo activas, y para :usefurni" }

@@ -1,0 +1,28 @@
+[package]
+name = "mobis"
+version = "1.0.0"
+edition = "2024"
+authors = ["Leonardoh"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+name = { en = "Furni filter", pt = "Filtro de mobis" }
+description = { en = "See the furni of the room, grouped by kind, and hide or show each kind", pt = "Veja os mobis do quarto, agrupados por tipo, e oculte ou mostre cada tipo" }
+category = "tools"
+permissions = ["users"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo", tag = "v1.6.0" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

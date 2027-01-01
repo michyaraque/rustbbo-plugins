@@ -2,7 +2,7 @@
 
 Tools to build rooms: exact values for each furni, and a bar with the ones you use most.
 
-Version 1.3.0 needs Rustbbo 1.7.1 or later.
+Version 1.4.0 needs Rustbbo 1.7.1 or later. Dragging a state out of the menu of a slot needs the one after 1.8.0.
 
 ## Furni information
 
@@ -38,6 +38,7 @@ by clicking it to search in your furni and in the Builders Club.
 - Drag it to the room to place one.
 - Right click to open its menu: turn the furni, choose its state, change it for another or take it off the bar. The state is changed where
   you may edit the wired.
+- Drag a state out of that menu to the room to place one with it, or to another slot to keep it there too. The menu stays open.
 - Right click the tab of a group to empty it, which keeps its name, or to delete it. Undo, in the same menu, brings back the last one as it
   was, until the client is closed.
 - The arrows of that menu move the group one place back or on, among the other tabs.

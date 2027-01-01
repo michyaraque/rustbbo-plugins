@@ -92,6 +92,54 @@ fn a_furni_of_the_bar_is_turned_with_the_right_button() {
     assert!(!client.did(|| other.set_wired_value("@state", 1)), "it does not insist for ever");
 }
 
+fn with_the_states_of_a_throne() -> Client<BuildKit> {
+    let mut client = with_a_throne();
+    client.when(|| Furniture.states("throne"), vec![0, 1]);
+    client.room_is_mine();
+    client.builders_lend("throne");
+    let variables = vec![WiredVariable { name: "@state".into(), holder: Holder::Furni, has_value: true }];
+    client.when(|| Wired.variables(), variables);
+    client.open(QuickBar::BAR).right_click_slot(1);
+    client
+}
+
+#[test]
+fn what_is_placed_without_the_bar_keeps_its_own_state() {
+    let mut client = with_the_states_of_a_throne();
+    client.open(QuickBar::BAR).click_slot(102);
+    client.open(QuickBar::BAR).click_slot(1);
+    _ = client.open(QuickBar::BAR).slot(1);
+    let throne = placed(&mut client, "throne");
+    assert!(client.did(|| throne.set_wired_value("@state", 1)));
+    client.forget();
+    Inventory.stop_placing();
+    _ = client.open(QuickBar::BAR).slot(1);
+    Inventory.place_many_lent("throne");
+    let other = placed(&mut client, "throne");
+    assert!(!client.did(|| other.set_wired_value("@state", 1)), "it was not taken from the bar");
+}
+
+#[test]
+fn a_state_is_dragged_from_the_menu_to_the_room() {
+    let mut client = with_the_states_of_a_throne();
+    let lent = Carried::Lent { class: client.room_has("throne").class, color: None };
+    client.open(QuickBar::BAR).drop_on_slot(1, lent).pull_slot(102);
+    assert!(client.did(|| Inventory.place_lent("throne")));
+    assert!(client.did(|| Furniture.carry_like(FurniLook { state: Some(1), ..FurniLook::default() })));
+    assert!(client.open(QuickBar::BAR).slot(101).is_active, "the one of the slot is still the same");
+    let throne = placed(&mut client, "throne");
+    assert!(client.did(|| throne.set_wired_value("@state", 1)));
+}
+
+#[test]
+fn a_state_is_dragged_from_the_menu_to_another_slot() {
+    let mut client = with_the_states_of_a_throne();
+    client.open(QuickBar::BAR).move_slot(102, 3);
+    assert_eq!(client.open(QuickBar::BAR).slot(3).picture, shown("throne"));
+    client.open(QuickBar::BAR).click_slot(3);
+    assert!(client.did(|| Furniture.carry_like(FurniLook { state: Some(1), ..FurniLook::default() })));
+}
+
 #[test]
 fn slots_are_ordered_and_emptied() {
     let mut client = with_a_throne();

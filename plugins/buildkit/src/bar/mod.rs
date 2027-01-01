@@ -63,6 +63,8 @@ pub struct QuickBar {
     #[skip]
     active: Option<usize>,
     #[skip]
+    taken: Option<String>,
+    #[skip]
     hold: Hold,
     #[skip]
     states: States,
@@ -133,7 +135,7 @@ fn arrows(ui: &mut Ui, tips: [&str; 2], between: impl FnOnce(&mut Ui)) -> Option
     way
 }
 
-fn draw_look(ui: &mut Ui, entry: &mut Entry) {
+fn draw_look(ui: &mut Ui, entry: &mut Entry) -> Option<Entry> {
     ui.text(&entry.name).bold().centred();
     let class = FurniClass { code: entry.class.clone(), ..FurniClass::default() };
     let sides = class.shape().map(|shape| shape.directions).unwrap_or_default();
@@ -144,27 +146,33 @@ fn draw_look(ui: &mut Ui, entry: &mut Entry) {
     }
     let states = class.states();
     if states.len() < 2 || !Wired.can_edit() {
-        return;
+        return None;
     }
     ui.text("State").small();
+    let mut pulled = None;
     if states.len() > MOST_AT_ONCE {
-        ui.list(STATES_HEIGHT, |ui| draw_states(ui, entry, &states));
+        ui.list(STATES_HEIGHT, |ui| pulled = draw_states(ui, entry, &states));
     } else {
-        draw_states(ui, entry, &states);
+        pulled = draw_states(ui, entry, &states);
     }
+    pulled
 }
 
-fn draw_states(ui: &mut Ui, entry: &mut Entry, states: &[i32]) {
+fn draw_states(ui: &mut Ui, entry: &mut Entry, states: &[i32]) -> Option<Entry> {
     let now = entry.look.state.or(states.first().copied());
+    let mut pulled = None;
     ui.grid(STATE_COLUMNS, |ui| {
         for (place, &state) in (1..).zip(states) {
             let look = FurniLook { state: Some(state), ..entry.look };
             let slot = ui.slot(FIRST_STATE + place).label(place).furni_view(&entry.class, look).active(now == Some(state));
-            if slot.touched() == Some(SlotTouch::Clicked) {
-                entry.look.state = Some(state);
+            match slot.touched() {
+                Some(SlotTouch::Clicked) => entry.look.state = Some(state),
+                Some(SlotTouch::PulledOut) => pulled = Some(Entry { look, ..entry.clone() }),
+                _ => {}
             }
         }
     });
+    pulled
 }
 
 #[events]
@@ -175,6 +183,7 @@ impl Events for QuickBar {
         self.stacker.leave_room();
         self.height.use_stacking_tile(false);
         self.height.free();
+        self.taken = None;
         self.states.forget();
     }
 
@@ -303,14 +312,26 @@ impl QuickBar {
     fn leave(&mut self) {
         if self.active.take().is_some() {
             Inventory.stop_placing();
+            self.let_go();
         }
+    }
+
+    fn let_go(&mut self) {
+        (self.active, self.taken) = (None, None);
+        self.states.let_go();
+    }
+
+    fn carry(&mut self, entry: &Entry) {
+        Furniture.carry_like(entry.look);
+        self.states.carry(entry);
+        (self.taken, self.hold) = (Some(entry.class.clone()), Hold::Waiting(MOST_LOOKS));
     }
 
     fn take(&mut self, slot: usize) {
         if !self.is_shown || self.active == Some(slot) {
             return self.leave();
         }
-        let Some(entry) = self.pages.entry(slot) else { return };
+        let Some(entry) = self.pages.entry(slot).cloned() else { return };
         if entry.is_lent {
             Inventory.place_many_lent(&entry.class);
         } else if Inventory.count(&entry.class) == 0 && !Inventory.is_loaded(Belongings::Furni) {
@@ -318,19 +339,15 @@ impl QuickBar {
         } else {
             Inventory.place_many(&entry.class);
         }
-        Furniture.carry_like(entry.look);
-        self.states.carry(entry);
-        (self.active, self.hold) = (Some(slot), Hold::Waiting(MOST_LOOKS));
+        self.carry(&entry);
+        self.active = Some(slot);
     }
 
     /// Takes only one, to leave it where the player releases the button.
-    fn pull(&mut self, slot: usize) {
+    fn pull(&mut self, entry: &Entry) {
         self.active = None;
-        if let Some(entry) = self.pages.entry(slot) {
-            take_one(&entry.class, entry.is_lent);
-            Furniture.carry_like(entry.look);
-            self.states.carry(entry);
-        }
+        take_one(&entry.class, entry.is_lent);
+        self.carry(entry);
     }
 
     fn put(&mut self, slot: usize, class: &FurniClass, is_lent: bool, color: Option<Color>) {
@@ -341,14 +358,24 @@ impl QuickBar {
 
     /// Forgets the slot in use when the player has placed the last one or has pressed Escape.
     fn follow_pointer(&mut self) {
-        let Some(entry) = self.active.and_then(|slot| self.pages.entry(slot)) else { return };
-        let is_held = Inventory.carried().is_some_and(|carried| carried.class().is_some_and(|class| class.code == entry.class));
+        let Some(taken) = &self.taken else { return };
+        let is_held = Inventory.carried().is_some_and(|carried| carried.class().is_some_and(|class| class.code == *taken));
         self.hold = match self.hold {
             _ if is_held => Hold::Held,
             Hold::Waiting(looks) if looks > 0 => Hold::Waiting(looks - 1),
             _ => Hold::Free,
         };
         if self.hold == Hold::Free {
+            self.let_go();
+        }
+    }
+
+    fn copy_with_state(&mut self, place: u32, slot: usize) {
+        let Some(entry) = self.changing.and_then(|from| self.pages.entry(from)) else { return };
+        let states = FurniClass { code: entry.class.clone(), ..FurniClass::default() }.states();
+        if let Some((_, &state)) = (1..).zip(&states).find(|&(at, _)| at == place) {
+            let look = FurniLook { state: Some(state), ..entry.look };
+            self.pages.put(slot, Entry { look, ..entry.clone() });
             self.active = None;
         }
     }
@@ -380,16 +407,19 @@ impl QuickBar {
 
     fn draw_menu(&mut self, ui: &mut Ui, slot: usize) {
         let mut is_open = self.changing == Some(slot);
-        let (mut is_changed, mut is_taken_off) = (false, false);
+        let (mut is_changed, mut is_taken_off, mut pulled) = (false, false, None);
         ui.popup(&mut is_open, |ui| {
             if let Some(entry) = self.pages.entry_mut(slot) {
-                draw_look(ui, entry);
+                pulled = draw_look(ui, entry);
             }
             ui.grid(2, |ui| {
                 is_changed = ui.row(|ui| _ = ui.text("Change").centred()).clicked();
                 is_taken_off = ui.row(|ui| _ = ui.text("Take off").centred()).clicked();
             });
         });
+        if let Some(entry) = pulled {
+            self.pull(&entry);
+        }
         if is_changed {
             self.choose(slot);
         }
@@ -587,7 +617,11 @@ impl QuickBar {
                 self.choose(slot);
             }
             SlotTouch::Clicked => self.take(slot),
-            SlotTouch::PulledOut => self.pull(slot),
+            SlotTouch::PulledOut => {
+                if let Some(entry) = self.pages.entry(slot).cloned() {
+                    self.pull(&entry);
+                }
+            }
             SlotTouch::ClickedRight if self.pages.entry(slot).is_some() => {
                 self.leave();
                 self.changing = (self.changing != Some(slot)).then_some(slot);
@@ -599,6 +633,7 @@ impl QuickBar {
                 self.pages.swap(from as usize - 1, slot);
                 self.active = None;
             }
+            SlotTouch::Moved(from) => self.copy_with_state(from - FIRST_STATE, slot),
             _ => {}
         }
     }

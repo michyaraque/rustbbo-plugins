@@ -1,6 +1,6 @@
 [package]
 name = "buildkit"
-version = "1.3.0"
+version = "1.4.0"
 edition = "2024"
 authors = ["cebolla1"]
 publish = false
@@ -17,7 +17,7 @@ Select a furni to see its ID, position, height, rotation and state. You can chan
 
 One of the wall shows where it hangs: its tile, its wall and its pixels. You can change them where you can move furni.
 
-In the bar, click a furni to place several in a row, or drag it to place one. Right click it to turn it, choose its state or take it off the bar. The state is changed where you can edit the wired.
+In the bar, click a furni to place several in a row, or drag it to place one. Right click it to turn it, choose its state or take it off the bar. Drag a state from that menu to the room to place one with it. The state is changed where you can edit the wired.
 
 With the stacking tile of the bar, place them on anything, also where the hotel does not let you. It uses a stacking tile of the room, yours or of the Builders Club, and then sets it aside.
 
@@ -29,7 +29,7 @@ Selecciona un furni para ver su ID, posición, altura, rotación y estado. Puede
 
 Uno de pared muestra dónde cuelga: su casilla, su pared y sus píxeles. Puedes cambiarlos donde puedas mover furnis.
 
-En la barra, haz clic en un furni para colocar varios seguidos, o arrástralo para colocar uno. Con un clic derecho puedes girarlo, elegir su estado o quitarlo de la barra. El estado cambia donde puedas editar los wired.
+En la barra, haz clic en un furni para colocar varios seguidos, o arrástralo para colocar uno. Con un clic derecho puedes girarlo, elegir su estado o quitarlo de la barra. Arrastra un estado de ese menú a la sala para colocar uno así. El estado cambia donde puedas editar los wired.
 
 Con la baldosa de la barra, colócalos encima de cualquier cosa, también donde el hotel no deja. Usa una baldosa mágica de la sala, tuya o del Club del Arquitecto, y luego la aparta.
 
@@ -41,7 +41,7 @@ Selecione um mobi para ver o ID, a posição, a altura, a rotação e o estado d
 
 Um de parede mostra onde está pendurado: o quadrado, a parede e os pixels. Você pode mudá-los onde puder mover mobis.
 
-Na barra, clique num mobi para colocar vários seguidos, ou arraste para colocar um. Com o clique direito você pode girá-lo, escolher o estado ou tirá-lo da barra. O estado muda onde você puder editar os wired.
+Na barra, clique num mobi para colocar vários seguidos, ou arraste para colocar um. Com o clique direito você pode girá-lo, escolher o estado ou tirá-lo da barra. Arraste um estado desse menu para o quarto para colocar um assim. O estado muda onde você puder editar os wired.
 
 Com a lajota da barra, coloque-os em cima de qualquer coisa, também onde o hotel não deixa. Ela usa uma lajota mágica do quarto, sua ou do Clube do Arquiteto, e depois a deixa de lado.
 
@@ -53,7 +53,7 @@ Wähle ein Möbel aus, um ID, Position, Höhe, Drehung und Zustand zu sehen. Du 
 
 Ein Wandmöbel zeigt, wo es hängt: sein Feld, seine Wand und seine Pixel. Du kannst sie dort ändern, wo du Möbel bewegen darfst.
 
-Klicke in der Leiste auf ein Möbel, um mehrere nacheinander zu platzieren, oder ziehe es, um eins zu platzieren. Mit einem Rechtsklick kannst du es drehen, seinen Zustand wählen oder es aus der Leiste entfernen. Der Zustand ändert sich dort, wo du die Wired bearbeiten darfst.
+Klicke in der Leiste auf ein Möbel, um mehrere nacheinander zu platzieren, oder ziehe es, um eins zu platzieren. Mit einem Rechtsklick kannst du es drehen, seinen Zustand wählen oder es aus der Leiste entfernen. Ziehe einen Zustand aus diesem Menü in den Raum, um eins so zu platzieren. Der Zustand ändert sich dort, wo du die Wired bearbeiten darfst.
 
 Mit dem Stapelfeld der Leiste platzierst du sie auf allem, auch dort, wo das Hotel es nicht zulässt. Benutzt wird ein Stapelfeld aus dem Raum, von dir oder vom Builders' Club, und danach wird es beiseitegelegt.
 
@@ -65,7 +65,7 @@ Sélectionne un mobi pour voir son ID, sa position, sa hauteur, sa rotation et s
 
 Un mobi mural montre où il est accroché : sa case, son mur et ses pixels. Tu peux les changer là où tu peux déplacer les mobis.
 
-Dans la barre, clique sur un mobi pour en placer plusieurs à la suite, ou fais-le glisser pour en placer un. Avec un clic droit, tu peux le tourner, choisir son état ou le retirer de la barre. L'état change là où tu peux modifier les wired.
+Dans la barre, clique sur un mobi pour en placer plusieurs à la suite, ou fais-le glisser pour en placer un. Avec un clic droit, tu peux le tourner, choisir son état ou le retirer de la barre. Fais glisser un état de ce menu dans l'appart pour en placer un ainsi. L'état change là où tu peux modifier les wired.
 
 Avec la dalle de la barre, place-les sur n'importe quoi, même là où l'hôtel ne le permet pas. Elle utilise une dalle magique de l'appart, à toi ou du Builders' Club, puis la met de côté.
 
@@ -77,7 +77,7 @@ Seleziona un Furni per vedere ID, posizione, altezza, rotazione e stato. Puoi ca
 
 Uno da parete mostra dov'è appeso: la casella, la parete e i pixel. Puoi cambiarli dove puoi spostare i Furni.
 
-Nella barra, clicca su un Furni per metterne diversi di seguito, o trascinalo per metterne uno. Con il clic destro puoi ruotarlo, scegliere il suo stato o toglierlo dalla barra. Lo stato cambia dove puoi modificare i wired.
+Nella barra, clicca su un Furni per metterne diversi di seguito, o trascinalo per metterne uno. Con il clic destro puoi ruotarlo, scegliere il suo stato o toglierlo dalla barra. Trascina uno stato da quel menu nella stanza per metterne uno così. Lo stato cambia dove puoi modificare i wired.
 
 Con la casella della barra, mettili sopra a qualsiasi cosa, anche dove l'hotel non lo permette. Usa una casella magica della stanza, tua o del Builders' Club, e poi la mette da parte.
 
@@ -89,7 +89,7 @@ Selecteer een meubi om de ID, positie, hoogte, rotatie en status te zien. Je kun
 
 Een muurmeubi toont waar het hangt: het vakje, de muur en de pixels. Je kunt ze wijzigen waar je meubi mag verplaatsen.
 
-Klik in de balk op een meubi om er meerdere achter elkaar te plaatsen, of sleep het om er een te plaatsen. Met een rechtsklik kun je het draaien, de status kiezen of het uit de balk halen. De status wijzigt waar je de wired mag bewerken.
+Klik in de balk op een meubi om er meerdere achter elkaar te plaatsen, of sleep het om er een te plaatsen. Met een rechtsklik kun je het draaien, de status kiezen of het uit de balk halen. Sleep een status uit dat menu naar de kamer om er zo een te plaatsen. De status wijzigt waar je de wired mag bewerken.
 
 Met de tegel van de balk plaats je ze overal op, ook waar het hotel dat niet toelaat. Er wordt een stapeltegel uit de kamer, van jou of van de Builders' Club gebruikt, die daarna opzij wordt gezet.
 
@@ -101,7 +101,7 @@ Valitse tavara, niin näet sen ID:n, sijainnin, korkeuden, kierron ja tilan. Voi
 
 Seinätavara näyttää, missä se roikkuu: ruudun, seinän ja pikselit. Voit muuttaa niitä siellä, missä saat siirtää tavaroita.
 
-Napsauta palkissa tavaraa, kun haluat asettaa useita peräkkäin, tai vedä se, kun haluat asettaa yhden. Oikealla painikkeella voit kääntää sen, valita sen tilan tai poistaa sen palkista. Tila muuttuu siellä, missä saat muokata wired-tavaroita.
+Napsauta palkissa tavaraa, kun haluat asettaa useita peräkkäin, tai vedä se, kun haluat asettaa yhden. Oikealla painikkeella voit kääntää sen, valita sen tilan tai poistaa sen palkista. Vedä tila siitä valikosta huoneeseen, kun haluat asettaa yhden sellaisena. Tila muuttuu siellä, missä saat muokata wired-tavaroita.
 
 Palkin taikapinolla voit asettaa tavaroita minkä tahansa päälle, myös sinne, minne hotelli ei salli. Se käyttää huoneen, omaasi tai HR-klubin taikapinoa ja siirtää sen sitten syrjään.
 
@@ -113,7 +113,7 @@ ID'sini, konumunu, yüksekliğini, yönünü ve durumunu görmek için bir mobi 
 
 Duvar mobisi nerede asılı olduğunu gösterir: karesi, duvarı ve pikselleri. Mobileri taşıyabildiğin yerlerde bunları değiştirebilirsin.
 
-Çubukta art arda birkaç tane yerleştirmek için bir mobiye tıkla, tek bir tane için onu sürükle. Sağ tıklayarak onu döndürebilir, durumunu seçebilir veya çubuktan çıkarabilirsin. Durum, düzeneklileri düzenleyebildiğin yerlerde değişir.
+Çubukta art arda birkaç tane yerleştirmek için bir mobiye tıkla, tek bir tane için onu sürükle. Sağ tıklayarak onu döndürebilir, durumunu seçebilir veya çubuktan çıkarabilirsin. O durumda bir tane yerleştirmek için bu menüden odaya bir durum sürükle. Durum, düzeneklileri düzenleyebildiğin yerlerde değişir.
 
 Çubuktaki karoyla mobileri her şeyin üstüne, otelin izin vermediği yerlere bile yerleştir. Odadaki, sana ait ya da Mimarlar Kulübü'nden bir istif karosu kullanır ve sonra onu kenara koyar.
 

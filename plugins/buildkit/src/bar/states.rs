@@ -31,6 +31,10 @@ impl States {
         }
     }
 
+    pub fn let_go(&mut self) {
+        self.carried = None;
+    }
+
     pub fn placing(&mut self, place: &PlaceFurni) {
         let Some((class, tile)) = place.class.as_ref().zip(place.tile) else { return };
         if let Some((carried, state)) = &self.carried
@@ -38,6 +42,8 @@ impl States {
         {
             self.expected.truncate(MOST_EXPECTED - 1);
             self.expected.insert(0, (class.code.clone(), tile, *state));
+        } else {
+            self.expected.retain(|(expected, at, _)| *expected != class.code || *at != tile);
         }
     }
 

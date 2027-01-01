@@ -1,0 +1,82 @@
+<div class="page">
+  <span id="follower_text" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+  <canvas id="follower_bar" params="use_parent_graphic_context"/>
+  <span id="follower_left" class="skin-3 small" params="use_parent_graphic_context"/>
+  <input type="checkbox" id="site_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <span id="site_label" class="skin-3 small" params="use_parent_graphic_context">Show the rest see-through</span>
+  <button id="log_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Log</button>
+  <button id="stop_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Stop</button>
+</div>
+
+<style>
+.page {
+  width: 420px;
+  height: 142px;
+}
+
+.small {
+  height: 17px;
+  font-size: 12px;
+  color: #5a5a5a;
+}
+
+#follower_text {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 396px;
+  height: 50px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#follower_bar {
+  position: absolute;
+  left: 12px;
+  top: 62px;
+  width: 396px;
+  height: 18px;
+}
+
+#follower_left {
+  position: absolute;
+  left: 12px;
+  top: 86px;
+  width: 200px;
+}
+
+#site_checkbox {
+  position: absolute;
+  left: 12px;
+  top: 112px;
+  width: 18px;
+  height: 18px;
+}
+
+#site_label {
+  position: absolute;
+  left: 34px;
+  top: 112px;
+  width: 182px;
+}
+
+#log_button {
+  position: absolute;
+  left: 224px;
+  top: 104px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#stop_button {
+  position: absolute;
+  left: 322px;
+  top: 104px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+</style>

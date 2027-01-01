@@ -1,0 +1,95 @@
+<div class="page">
+  <canvas id="picker_wheel" params="use_parent_graphic_context"/>
+  <span id="picker_text" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+  <button id="zoom_out_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden>-</button>
+  <button id="zoom_in_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden>+</button>
+  <button id="center_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden>Center</button>
+  <button id="turn_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Turn</button>
+  <button id="save_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden>Save</button>
+  <button id="stop_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Stop</button>
+</div>
+
+<style>
+.page {
+  width: 420px;
+  height: 100px;
+}
+
+#picker_wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 100px;
+}
+
+#picker_text {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 298px;
+  height: 80px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#zoom_out_button {
+  position: absolute;
+  left: 12px;
+  top: 64px;
+  width: 30px;
+  height: 24px;
+  min-width: 30px;
+  max-width: 30px;
+}
+
+#zoom_in_button {
+  position: absolute;
+  left: 46px;
+  top: 64px;
+  width: 30px;
+  height: 24px;
+  min-width: 30px;
+  max-width: 30px;
+}
+
+#center_button {
+  position: absolute;
+  left: 80px;
+  top: 64px;
+  width: 80px;
+  height: 24px;
+  min-width: 80px;
+  max-width: 80px;
+}
+
+#turn_button {
+  position: absolute;
+  left: 322px;
+  top: 18px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#save_button {
+  position: absolute;
+  left: 322px;
+  top: 18px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#stop_button {
+  position: absolute;
+  left: 322px;
+  top: 54px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+</style>

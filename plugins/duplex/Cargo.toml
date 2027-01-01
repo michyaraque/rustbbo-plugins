@@ -1,0 +1,133 @@
+[package]
+name = "duplex"
+version = "1.0.0"
+edition = "2024"
+authors = ["Ryzer"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "building"
+
+[package.metadata.plugin.name]
+en = "Duplex"
+es = "Duplex"
+fr = "Duplex"
+
+[package.metadata.plugin.description]
+en = "Copies a room, or a part of it, and builds it again in another one: furni, heights, states, wired, variables, walls and floor plan"
+es = "Copia una sala, o una parte, y la construye en otra: furnis, alturas, estados, wired, variables, paredes y plano"
+fr = "Copie un appart, ou une partie, et le reconstruit dans un autre : mobis, hauteurs, états, wired, variables, murs et plan du sol"
+
+[package.metadata.plugin.details]
+en = """
+Save an area, some furni or the whole room, and build it wherever you have rights:
+- the furni keep their place, height, direction, state and colour, and what hangs on the walls goes with them
+- the wired keep their settings, their variables and the values that the furni have
+- if you want, also the floor plan, the settings of the room and those of its group, when both rooms are yours
+- before building, you see it in the room: click a tile, push it with the arrows and turn it. Red is off the floor, orange is on other furni, purple is what you are missing
+- what is left to build is seen through, with the time it still takes
+- the furni come from your inventory, from Builders Club or from both. It can also use the ones that are already in the room
+
+It places the stacking tiles it needs and picks them up when it ends. Yours stay where they were.
+
+It reads and writes the files of G-Presets, and reads those of Presets. Contracts are not copied: the log says which ones you have to set by hand.
+
+Commands: :duplex, :dbuild, :dsave, :dclone, :dsettings and :dstop."""
+es = """
+Guarda una zona, algunos furnis o la sala entera, y constrúyelo donde tengas derechos:
+- los furnis conservan su sitio, altura, dirección, estado y color, y lo que cuelga en las paredes va con ellos
+- los wired conservan sus ajustes, sus variables y los valores que tienen los furnis
+- si quieres, también el plano, los ajustes de la sala y los de su grupo, cuando las dos salas son tuyas
+- antes de construir lo ves en la sala: haz clic en una baldosa, muévelo con las flechas y gíralo. En rojo lo que sale del suelo, en naranja lo que cae sobre otros furnis y en morado lo que te falta
+- lo que falta por construir se ve transparente, con el tiempo que queda
+- los furnis salen de tu inventario, del Builders Club o de ambos. También puede usar los que ya están en la sala
+
+Pone las baldosas para apilar que necesita y las recoge al terminar. Las tuyas se quedan donde estaban.
+
+Lee y escribe los archivos de G-Presets, y lee los de Presets. Los contratos no se copian: el registro dice cuáles tienes que poner a mano.
+
+Comandos: :duplex, :dbuild, :dsave, :dclone, :dsettings y :dstop."""
+fr = """
+Enregistre une zone, quelques mobis ou tout l'appart, et reconstruis-le là où tu as des droits :
+- les mobis gardent leur place, hauteur, direction, état et couleur, et ce qui est accroché aux murs va avec
+- les wired gardent leurs réglages, leurs variables et les valeurs que portent les mobis
+- si tu veux, aussi le plan du sol, les réglages de l'appart et ceux de son groupe, quand les deux apparts sont à toi
+- avant de construire, tu le vois dans l'appart : clique sur une case, pousse-le avec les flèches et tourne-le. En rouge ce qui sort du sol, en orange ce qui tombe sur d'autres mobis, en violet ce qui te manque
+- ce qui reste à construire se voit en transparent, avec le temps qu'il faut encore
+- les mobis viennent de ton inventaire, du Builders Club ou des deux. Il peut aussi utiliser ceux qui sont déjà dans l'appart
+
+Il pose les dalles d'empilement dont il a besoin et les ramasse à la fin. Les tiennes restent où elles étaient.
+
+Il lit et écrit les fichiers de G-Presets, et lit ceux de Préréglages. Les contrats ne sont pas copiés : le journal dit lesquels régler à la main.
+
+Commandes : :duplex, :dbuild, :dsave, :dclone, :dsettings et :dstop."""
+
+[package.metadata.plugin.permissions.automation]
+en = "Places, moves and sets up the furni of a preset one after another. It ends with Stop, :dstop or leaving the room"
+es = "Coloca, mueve y ajusta los furnis de un preset uno tras otro. Termina con Parar, :dstop o al salir de la sala"
+fr = "Pose, déplace et règle les mobis d'un préréglage l'un après l'autre. Arrêter, :dstop ou quitter l'appart y met fin"
+
+[package.metadata.plugin.permissions.packets]
+en = "To move furni, hang them on the walls, and read and save wired, variables, labels, floor plan, room and group settings"
+es = "Para mover furnis, colgarlos en paredes, y leer y guardar wired, variables, etiquetas, plano y ajustes de sala y grupo"
+fr = "Pour déplacer et accrocher des mobis, lire et régler wired, variables, étiquettes, plan du sol, appart et groupe"
+
+[package.metadata.plugin.permissions.furni]
+en = "To set the height of its stacking tiles and pick them up, to paint furni, and to use them until they have their state"
+es = "Para ajustar la altura de sus baldosas y recogerlas, pintar furnis y usarlos hasta que tengan su estado"
+fr = "Pour régler la hauteur de ses dalles et les ramasser, peindre des mobis et les utiliser jusqu'au bon état"
+
+[package.metadata.plugin.permissions.inventory]
+en = "To say which furni of a preset you have and which ones you are missing"
+es = "Para decir qué furnis de un preset tienes y cuáles te faltan"
+fr = "Pour dire quels mobis d'un préréglage tu as et lesquels te manquent"
+
+[package.metadata.plugin.permissions.use_inventory]
+en = "To place the furni of a preset from your inventory or from Builders Club"
+es = "Para colocar los furnis de un preset desde tu inventario o desde Builders Club"
+fr = "Pour poser les mobis d'un préréglage depuis ton inventaire ou le Builders Club"
+
+[package.metadata.plugin.permissions.wired]
+en = "To put each furni in its state, and to know whether you may change the wired of the room"
+es = "Para poner cada furni en su estado y saber si puedes cambiar los wired de la sala"
+fr = "Pour mettre chaque mobi dans son état et savoir si tu peux modifier les wired de l'appart"
+
+[package.metadata.plugin.permissions.users]
+en = "To know the tile you click, and not to place furni where somebody is standing"
+es = "Para saber en qué baldosa haces clic y no poner furnis donde hay alguien"
+fr = "Pour savoir quelle case tu cliques, et ne pas poser de mobis là où se trouve quelqu'un"
+
+[package.metadata.plugin.permissions.clipboard]
+en = "To copy a preset or the log when you press the button"
+es = "Para copiar un preset o el registro cuando pulsas el botón"
+fr = "Pour copier un préréglage ou le journal quand tu appuies sur le bouton"
+
+[package.metadata.plugin.permissions.read_clipboard]
+en = "To read a preset you copied when you press Import JSON"
+es = "Para leer un preset que has copiado cuando pulsas Importar JSON"
+fr = "Pour lire un préréglage que tu as copié quand tu appuies sur Importer JSON"
+
+[package.metadata.plugin.permissions.travel]
+en = "To enter the same room again when you press Reload room"
+es = "Para volver a entrar en la misma sala cuando pulsas Recargar sala"
+fr = "Pour revenir dans le même appart quand tu appuies sur Recharger l'appart"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

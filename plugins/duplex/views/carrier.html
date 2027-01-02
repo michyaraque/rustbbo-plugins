@@ -1,0 +1,207 @@
+<div class="page">
+  <canvas id="carrier_wheel" params="use_parent_graphic_context"/>
+  <span id="carrier_text" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+  <canvas id="carrier_pad" params="use_parent_graphic_context"/>
+  <button id="turn_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Turn</button>
+  <button id="stop_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Stop</button>
+  <button id="build_button" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden>Build</button>
+  <button id="mouse_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Mouse</button>
+  <button id="arrows_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Arrows</button>
+  <span id="altitude_label" class="skin-3 small" params="use_parent_graphic_context">Altitude</span>
+  <button id="lower_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">-</button>
+  <ui-border id="altitude_box" class="skin-3 field" params="use_parent_graphic_context">
+    <input id="altitude" class="skin-3" max_chars="6" params="input_event_processor use_parent_graphic_context"/>
+  </ui-border>
+  <button id="higher_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">+</button>
+  <span id="steps_label" class="skin-3 small" params="use_parent_graphic_context">Steps</span>
+  <ui-border id="steps_box" class="skin-3 field" params="use_parent_graphic_context">
+    <input id="steps" class="skin-3" max_chars="3" params="input_event_processor use_parent_graphic_context"/>
+  </ui-border>
+  <ui-border id="look_box" class="skin-15 panel" params="use_parent_graphic_context">
+    <canvas id="carrier_look" params="use_parent_graphic_context"/>
+  </ui-border>
+</div>
+
+<style>
+.page {
+  width: 420px;
+  height: 380px;
+}
+
+.field {
+  height: 26px;
+  --color: #ffffff00;
+}
+
+.panel {
+  --color: #f0f0f000;
+}
+
+.small {
+  height: 17px;
+  font-size: 12px;
+  color: #5a5a5a;
+}
+
+#carrier_wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 380px;
+}
+
+#carrier_text {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 196px;
+  height: 98px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#carrier_pad {
+  position: absolute;
+  left: 214px;
+  top: 8px;
+  width: 100px;
+  height: 100px;
+}
+
+#turn_button {
+  position: absolute;
+  left: 322px;
+  top: 10px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#stop_button {
+  position: absolute;
+  left: 322px;
+  top: 44px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#build_button {
+  position: absolute;
+  left: 322px;
+  top: 80px;
+  width: 88px;
+  height: 28px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#mouse_button {
+  position: absolute;
+  left: 12px;
+  top: 116px;
+  width: 96px;
+  height: 28px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
+#arrows_button {
+  position: absolute;
+  left: 112px;
+  top: 116px;
+  width: 96px;
+  height: 28px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
+#altitude_label {
+  position: absolute;
+  left: 12px;
+  top: 158px;
+  width: 76px;
+  height: 16px;
+}
+
+#lower_button {
+  position: absolute;
+  left: 90px;
+  top: 152px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  max-width: 28px;
+}
+
+#altitude_box {
+  position: absolute;
+  left: 122px;
+  top: 153px;
+  width: 54px;
+}
+
+#altitude {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  width: 40px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#higher_button {
+  position: absolute;
+  left: 180px;
+  top: 152px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  max-width: 28px;
+}
+
+#steps_label {
+  position: absolute;
+  left: 240px;
+  top: 158px;
+  width: 76px;
+  height: 16px;
+}
+
+#steps_box {
+  position: absolute;
+  left: 346px;
+  top: 153px;
+  width: 62px;
+}
+
+#steps {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  width: 46px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#look_box {
+  position: absolute;
+  left: 12px;
+  top: 190px;
+  width: 396px;
+  height: 180px;
+}
+
+#carrier_look {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 392px;
+  height: 176px;
+}
+</style>

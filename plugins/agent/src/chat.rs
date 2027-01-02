@@ -2,9 +2,13 @@ use plugins::prelude::*;
 
 use crate::mentions;
 use crate::plan::FloorProposal;
-use crate::{Agent, BotColor, BotShape, CARD_BG, CARD_BORDER, USER_BG};
+use crate::{ACCENT, Agent, BotColor, BotShape, CARD_BG, CARD_BORDER, USER_BG};
 
-const SIDEBAR_WIDTH: u32 = 156;
+const SIDEBAR_WIDTH: u32 = 168;
+const SIDEBAR_BG: Color = Color::of(0xeff7f9);
+const MAIN_BG: Color = Color::of(0xfbfeff);
+const ACTIVE_BG: Color = Color::of(0xd6edf3);
+const ACTIVE_BORDER: Color = Color::of(0x8fcbd8);
 const CHAT_HEIGHT: u32 = 300;
 const SIDEBAR_LIST_HEIGHT: u32 = 325;
 
@@ -13,7 +17,6 @@ impl Agent {
         ui.accent(Color::of(0x0f7794));
         if !Ai.is_ready() {
             self.draw_top(ui);
-            ui.separator();
             self.draw_onboarding(ui);
             return;
         }
@@ -30,7 +33,7 @@ impl Agent {
         let mut settings = false;
         ui.boxed(|ui| {
             ui.text("Chats").bold();
-            if ui.button("New chat").clicked() {
+            if ui.button("New chat").main().clicked() {
                 new_chat = true;
             }
             let chats = self.chats.clone();
@@ -41,13 +44,19 @@ impl Agent {
                     ui.text("No chats yet").small();
                 }
                 for chat in &chats {
+                    let is_active = chat.id == active;
                     ui.id(chat.id, |ui| {
-                        let label = if chat.id == active {
-                            format!("• {}", chat.title)
-                        } else {
-                            chat.title.clone()
-                        };
-                        if ui.button(label).clicked() && !asking {
+                        if ui
+                            .boxed(|ui| {
+                                ui.text(&chat.title);
+                            })
+                            .color(if is_active { ACTIVE_BG } else { CARD_BG })
+                            .border(if is_active { ACTIVE_BORDER } else { CARD_BORDER })
+                            .round(8)
+                            .padding(6)
+                            .clicked()
+                            && !asking
+                        {
                             chosen = Some(chat.id);
                         }
                     });
@@ -75,7 +84,9 @@ impl Agent {
             });
         })
         .width(SIDEBAR_WIDTH)
-        .padding(6);
+        .padding(8)
+        .color(SIDEBAR_BG)
+        .round(10);
         if new_chat && !self.asking {
             self.forget_plan();
         }
@@ -102,16 +113,19 @@ impl Agent {
             })
             .from_bottom()
             .stretch();
+            ui.separator();
             self.draw_composer(ui);
         })
-        .padding(0);
+        .padding(8)
+        .color(MAIN_BG)
+        .round(10);
     }
 
     fn draw_top(&mut self, ui: &mut Ui) {
         ui.row(|ui| {
             ui.canvas(48, 46, |draw| self.draw_agent(draw));
             ui.column(|ui| {
-                ui.text("Agent").bold();
+                ui.text("Agent").bold().color(ACCENT);
                 if self.asking {
                     ui.text("Thinking…").small();
                 } else {
@@ -123,6 +137,7 @@ impl Agent {
                 }
             });
         });
+        ui.separator();
     }
 
     fn draw_onboarding(&mut self, ui: &mut Ui) {
@@ -287,6 +302,7 @@ impl Agent {
                 ui.text("Hi, I'm Agent. Tell me how you want your room and I'll draw it with blueprints so you can see it before building it.");
             })
             .color(USER_BG)
+            .border(Color::of(0xcfe8ef))
             .round(10)
             .padding(10);
             if !asking {
@@ -303,8 +319,8 @@ impl Agent {
                             })
                             .color(CARD_BG)
                             .border(CARD_BORDER)
-                            .round(8)
-                            .padding(8)
+                            .round(10)
+                            .padding(9)
                             .clicked();
                         if clicked {
                             chosen = Some(idea);
@@ -316,42 +332,45 @@ impl Agent {
         for (at, turn) in turns.iter().enumerate() {
             ui.id(at, |ui| {
                 ui.boxed(|ui| {
-                    ui.text("You").small();
+                    ui.text("You").small().color(Color::of(0x5c7b86));
                     ui.text(&turn.ask);
                 })
                 .color(USER_BG)
+                .border(Color::of(0xcfe8ef))
                 .round(10)
-                .padding(8);
+                .padding(9);
                 ui.space(4);
                 ui.boxed(|ui| {
-                    ui.text("Agent").small();
+                    ui.text("Agent").small().bold().color(ACCENT);
                     ui.text(&turn.reply);
                 })
                 .color(CARD_BG)
                 .border(CARD_BORDER)
                 .round(10)
-                .padding(8);
-                ui.space(6);
+                .padding(9);
+                ui.space(8);
             });
         }
         if asking {
             if !pending.is_empty() {
                 ui.boxed(|ui| {
-                    ui.text("You").small();
+                    ui.text("You").small().color(Color::of(0x5c7b86));
                     ui.text(&pending);
                 })
                 .color(USER_BG)
+                .border(Color::of(0xcfe8ef))
                 .round(10)
-                .padding(8);
+                .padding(9);
                 ui.space(4);
             }
             ui.boxed(|ui| {
-                ui.text("Thinking…");
+                ui.text("Thinking…").color(Color::of(0x5c7b86));
             })
-            .color(USER_BG)
+            .color(CARD_BG)
+            .border(CARD_BORDER)
             .round(10)
-            .padding(8);
-            ui.space(6);
+            .padding(9);
+            ui.space(8);
         }
         if let Some(idea) = chosen {
             self.suggest(idea);
@@ -532,6 +551,7 @@ impl Agent {
                 send = true;
             }
         });
+        ui.text("Type @ or press + to mention a plugin or tool").small().color(Color::of(0x6d8f99));
         if self.prompt != self.mention_seen {
             self.mention_seen.clear();
             self.mention_seen.push_str(&self.prompt);

@@ -20,8 +20,10 @@ use crate::wired::Wired;
 
 const CHATS_FILE: &str = "chats.json";
 const MOST_TURNS: usize = 6;
+const MOST_ANSWER_BYTES: usize = 128 * 1024;
 const BLUEPRINT_TINT: Color = Color::of(0xA8E6FF);
 const BLUEPRINT_OUTLINE: Color = Color::of(0x2F9BFF);
+pub(crate) const ACCENT: Color = Color::of(0x0f7794);
 pub(crate) const USER_BG: Color = Color::of(0xe6f4f8);
 pub(crate) const CARD_BG: Color = Color::of(0xffffff);
 pub(crate) const CARD_BORDER: Color = Color::of(0xd5e6ec);
@@ -354,6 +356,7 @@ impl Agent {
         let talk = Talk::new(crate::prompt::instructions())
             .named(self.active_talk.clone())
             .with(FloorTools)
+            .with(PluginTools)
             .say(content);
         Ai.ask(&talk);
     }
@@ -448,6 +451,19 @@ impl Agent {
             self.forget_plan();
         }
         Storage.save(CHATS_FILE, &self.chats);
+    }
+
+    fn fail(&mut self, why: String) {
+        self.asking = false;
+        self.error = why;
+        self.joy_until = None;
+        if self.prompt.trim().is_empty() {
+            self.prompt = std::mem::take(&mut self.asked);
+        } else {
+            self.asked.clear();
+        }
+        self.clear_mentions();
+        self.sent.clear();
     }
 
     fn finish_text(&mut self, content: String) {
@@ -777,16 +793,11 @@ impl Events for Agent {
             return;
         }
         if let Some(failure) = &reply.failure {
-            self.asking = false;
-            self.error = failure.clone();
-            self.joy_until = None;
-            if self.prompt.trim().is_empty() {
-                self.prompt = std::mem::take(&mut self.asked);
-            } else {
-                self.asked.clear();
-            }
-            self.clear_mentions();
-            self.sent.clear();
+            self.fail(failure.clone());
+            return;
+        }
+        if reply.text.len() > MOST_ANSWER_BYTES {
+            self.fail("The answer was too long".to_owned());
             return;
         }
         self.finish_text(reply.text.trim().to_owned());

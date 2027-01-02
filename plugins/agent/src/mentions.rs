@@ -120,25 +120,30 @@ fn matching(query: &str) -> Vec<Mention> {
         })
         .collect();
     let mut seen: Vec<String> = Vec::new();
-    for offer in Plugins.installed() {
+    let plugins = Plugins.search("");
+    for offer in plugins.offers.into_iter().filter(|offer| offer.installed) {
         if offer.id == "agent" {
             continue;
         }
         let slug = slugify(&offer.name);
-        let slug = if slug.is_empty() {
-            slugify(&offer.id)
-        } else {
-            slug
-        };
+        let slug = if slug.is_empty() { slugify(&offer.id) } else { slug };
         if slug.is_empty() || seen.contains(&slug) {
             continue;
         }
         seen.push(slug.clone());
-        found.push(Mention {
-            slug,
-            detail: offer.description,
-            group: Group::Plugin,
-        });
+        found.push(Mention { slug, detail: offer.description, group: Group::Plugin });
+    }
+    for action in plugins.actions {
+        if action.plugin == "agent" {
+            continue;
+        }
+        let slug = slugify(&action.plugin_name);
+        let slug = if slug.is_empty() { slugify(&action.plugin) } else { slug };
+        if slug.is_empty() || seen.contains(&slug) {
+            continue;
+        }
+        seen.push(slug.clone());
+        found.push(Mention { slug, detail: action.help, group: Group::Plugin });
     }
     if query.is_empty() {
         return found;

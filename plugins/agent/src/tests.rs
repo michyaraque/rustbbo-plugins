@@ -365,6 +365,18 @@ fn agent_says_when_the_plugin_shop_is_still_loading() {
 }
 
 #[test]
+fn an_oversized_answer_is_refused_without_parsing() {
+    let mut client = room_with_furniture();
+    let mut window = client.open(Agent::PANEL);
+    window.write("Describe the room you want", "A cosy corner");
+    window.click("Send");
+    let huge = format!("{{\"reply\":\"{}\"}}", "x".repeat(MOST_ANSWER_BYTES));
+    client.ai_says(&huge);
+    assert!(!client.plugin().asking);
+    assert_eq!(client.plugin().error, "The answer was too long");
+}
+
+#[test]
 fn the_mention_picker_lists_internal_tools_and_installed_plugins() {
     let mut client = room_with_furniture();
     client.shop_has(PluginOffer {

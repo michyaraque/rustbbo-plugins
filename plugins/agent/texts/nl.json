@@ -74,5 +74,7 @@
   "No matching plugins or tools": "Geen plugins of hulpmiddelen gevonden",
   "Change the floor and the door in the room's floor editor": "Verandert de vloer en de deur in de vloereditor van de kamer",
   "Look up Wired classes, options and limits in the Wired Club catalog": "Zoekt Wired-klassen, opties en limieten op in de Wired Club-catalogus",
-  "Search the plugin shop for a plugin that can do something else": "Zoekt in de pluginwinkel naar een plugin die iets anders kan"
+  "Search the plugin shop for a plugin that can do something else": "Zoekt in de pluginwinkel naar een plugin die iets anders kan",
+  "Type @ or press + to mention a plugin or tool": "Typ @ of druk op + om een plugin of hulpmiddel te vermelden",
+  "The answer was too long": "Het antwoord was te lang"
 }

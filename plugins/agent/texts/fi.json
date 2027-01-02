@@ -74,5 +74,7 @@
   "No matching plugins or tools": "Ei vastaavia liitännäisiä tai työkaluja",
   "Change the floor and the door in the room's floor editor": "Muuta lattia ja ovi huoneen lattiaeditorissa",
   "Look up Wired classes, options and limits in the Wired Club catalog": "Hae Wired-luokat, valinnat ja rajoitukset Wired Club -luettelosta",
-  "Search the plugin shop for a plugin that can do something else": "Hae liitännäiskaupasta liitännäistä, joka osaa jotain muuta"
+  "Search the plugin shop for a plugin that can do something else": "Hae liitännäiskaupasta liitännäistä, joka osaa jotain muuta",
+  "Type @ or press + to mention a plugin or tool": "Kirjoita @ tai paina + mainitaksesi liitännäisen tai työkalun",
+  "The answer was too long": "Vastaus oli liian pitkä"
 }

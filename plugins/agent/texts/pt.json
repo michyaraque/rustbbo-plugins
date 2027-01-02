@@ -74,5 +74,7 @@
   "No matching plugins or tools": "Nenhum plugin ou ferramenta corresponde",
   "Change the floor and the door in the room's floor editor": "Altera o piso e a porta no editor de piso do quarto",
   "Look up Wired classes, options and limits in the Wired Club catalog": "Consulta classes, opções e limites do Wired no catálogo do Wired Club",
-  "Search the plugin shop for a plugin that can do something else": "Pesquisa na loja de plugins um plugin que possa fazer outra coisa"
+  "Search the plugin shop for a plugin that can do something else": "Pesquisa na loja de plugins um plugin que possa fazer outra coisa",
+  "Type @ or press + to mention a plugin or tool": "Escreve @ ou carrega em + para mencionar um plugin ou ferramenta",
+  "The answer was too long": "A resposta era demasiado longa"
 }

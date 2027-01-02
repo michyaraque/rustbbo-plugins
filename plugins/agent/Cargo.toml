@@ -138,6 +138,7 @@ clipboard = { en = "To copy the preset when you press Copy preset", es = "Para c
 
 floor = { en = "To change the floor of your rooms after you confirm it in the chat", es = "Para cambiar el suelo de tus salas después de que lo confirmes en el chat", pt = "Para mudar o piso dos seus quartos depois de você confirmar no chat", de = "Um den Boden deiner Räume zu ändern, nachdem du es im Chat bestätigt hast", fr = "Pour changer le sol de tes apparts après que tu l'aies confirmé dans le chat", it = "Per cambiare il pavimento delle tue stanze dopo che lo confermi nella chat", nl = "Om de vloer van je kamers te veranderen nadat je het in de chat bevestigt", fi = "Muuttaaksesi huoneidesi lattian, kun olet vahvistanut sen chatissa", tr = "Sohbette onayladıktan sonra odalarının zeminini değiştirmek için" }
 
+plugins = { en = "To use your other installed plugins: their commands, menus, windows and panels", es = "Para usar tus otros plugins instalados: sus comandos, menús, ventanas y paneles", pt = "Para usar os teus outros plugins instalados: os seus comandos, menus, janelas e painéis", de = "Um deine anderen installierten Plugins zu nutzen: ihre Befehle, Menüs, Fenster und Panels", fr = "Pour utiliser tes autres plugins installés : leurs commandes, menus, fenêtres et panneaux", it = "Per usare gli altri tuoi plugin installati: i loro comandi, menu, finestre e pannelli", nl = "Om je andere geïnstalleerde plugins te gebruiken: hun commando's, menu's, vensters en panelen", fi = "Käytä muita asennettuja liitännäisiäsi: niiden komentoja, valikoita, ikkunoita ja paneeleja", tr = "Diğer yüklü eklentilerini kullanmak için: komutları, menüleri, pencereleri ve panelleri" }
 [package.metadata.plugin.news]
 "0.1.0" = { en = "First version: describe a room, see the plan as blueprints and copy it as a G-Presets JSON for Ezbuilder or Presets.", es = "Primera versión: describe una sala, mira el plan como planos y cópialo como JSON de G-Presets para Ezbuilder o Presets.", pt = "Primeira versão: descreva um quarto, veja o plano como plantas e copie-o como JSON de G-Presets para o Ezbuilder ou o Presets.", de = "Erste Version: Beschreibe einen Raum, sieh den Plan als Blaupausen und kopiere ihn als G-Presets-JSON für Ezbuilder oder Presets.", fr = "Première version : décris un appart, vois le plan comme des plans et copie-le en JSON G-Presets pour Ezbuilder ou Presets.", it = "Prima versione: descrivi una stanza, guarda il piano come progetti e copialo come JSON di G-Presets per Ezbuilder o Presets.", nl = "Eerste versie: beschrijf een kamer, bekijk het plan als blauwdrukken en kopieer het als G-Presets-JSON voor Ezbuilder of Presets.", fi = "Ensimmäinen versio: kuvaile huone, katso suunnitelma suunnitelmina ja kopioi se G-Presets-JSONina Ezbuilderille tai Presetsille.", tr = "İlk sürüm: bir odayı tarif et, planı plan olarak gör ve Ezbuilder veya Presets için G-Presets JSON olarak kopyala." }
 
@@ -145,7 +146,7 @@ floor = { en = "To change the floor of your rooms after you confirm it in the ch
 crate-type = ["cdylib"]
 
 [dependencies]
-plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9" }
+plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "b77e89fd8a07456d38f9d45abcf64e9774557437" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

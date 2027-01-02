@@ -58,15 +58,15 @@ pub struct Parsed {
     pub wired_dropped: usize,
 }
 
-fn json_part(text: &str) -> Option<String> {
+fn json_part(text: &str) -> Option<Answer> {
     let start = text.find('{')?;
     let rest = &text[start..];
     let mut stream = serde_json::Deserializer::from_str(rest).into_iter::<Answer>();
-    if stream.next().is_some_and(|value| value.is_ok()) {
-        return Some(rest[..stream.byte_offset()].to_owned());
+    if let Some(Ok(answer)) = stream.next() {
+        return Some(answer);
     }
     let end = rest.rfind('}')?;
-    Some(rest[..=end].to_owned())
+    serde_json::from_str::<Answer>(&rest[..=end]).ok()
 }
 
 fn parse_floor(input: Option<FloorInput>) -> Option<FloorProposal> {
@@ -145,8 +145,7 @@ fn parse_save(input: Option<String>) -> Option<String> {
 }
 
 pub fn parse(text: &str, width: i32, length: i32, allowed: &BTreeMap<String, i32>) -> Parsed {
-    let Some(answer) = json_part(text).and_then(|part| serde_json::from_str::<Answer>(&part).ok())
-    else {
+    let Some(answer) = json_part(text) else {
         return Parsed {
             reply: text.trim().to_owned(),
             ..Default::default()

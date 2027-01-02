@@ -192,9 +192,6 @@
   "For": "Hahmo:",
   "Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.": "Jokaisella hahmolla on omat asetukset ja oma Discord. Kun kaksi niistä lähettää samaan Discordiin ja on samassa huoneessa, vain tämän listan ensimmäinen lähettää siellä sanotun, ja muut lähettävät vain omat kuiskauksensa.",
   "Forget this avatar and its settings?": "Unohdetaanko tämä hahmo ja sen asetukset?",
-  "Bottom bar": "Alapalkki",
-  "Show its icon in the bottom bar": "Näytä kuvake alapalkissa",
-  "Open it with :logger, or from its settings in the plugins.": "Avaa se komennolla :logger tai sen asetuksista lisäosissa.",
   "Like another avatar": "Kuten toinen hahmo",
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Lähetä samaan webhookiin tai bottiin kuin toinen hahmoistasi. Botilla tämä saa omat kanavansa.",
   "Use the Discord of": "Käytä samaa Discordia kuin",
@@ -212,5 +209,8 @@
   "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
   "1 lines": "1 rivi",
   "1 lines kept": "1 rivi tallessa",
-  "1 days": "1 päivä"
+  "1 days": "1 päivä",
+  "Not sent: {} is not in the room.": "Ei lähetetty: {} ei ole huoneessa.",
+  "Chat Logs": "Chat Logs",
+  "Not sent: you are not in a room.": "Ei lähetetty: et ole huoneessa."
 }

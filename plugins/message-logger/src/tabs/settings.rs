@@ -27,11 +27,6 @@ impl MessageLogger {
         if ui.button("Clear the logs").confirm("Delete every log kept on this computer?").clicked() {
             self.clear_logs();
         }
-        ui.title("Bottom bar");
-        ui.toggle("Show its icon in the bottom bar", &mut self.shows_icon);
-        if !self.shows_icon {
-            ui.text("Open it with :logger, or from its settings in the plugins.").small();
-        }
     }
 
     fn draw_avatars(&mut self, ui: &mut Ui) {

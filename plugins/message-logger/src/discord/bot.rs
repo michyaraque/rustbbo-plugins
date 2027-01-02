@@ -180,12 +180,14 @@ impl Bot {
         api::private(&self.place.guild, &self.bot_id, &owners)
     }
 
-    pub fn delivered(&mut self, is_delivered: bool, now: u64) {
+    pub fn delivered(&mut self, refusal: Option<String>, now: u64) {
         let Some((channel, message)) = self.told.pop_front() else { return };
-        if is_delivered {
-            self.push(Job::Remove { channel: channel.clone(), message: message.clone() }, api::remove(&channel, &message));
-        } else {
-            self.push(Job::React { channel: channel.clone(), message: message.clone() }, api::react(&channel, &message, api::UNSENT));
+        match refusal {
+            None => self.push(Job::Remove { channel: channel.clone(), message: message.clone() }, api::remove(&channel, &message)),
+            Some(why) => {
+                self.push(Job::React { channel: channel.clone(), message: message.clone() }, api::react(&channel, &message, api::UNSENT));
+                self.push(Job::Post(channel.clone()), api::post(&channel, &Message::answer(&message, why)));
+            }
         }
         self.rest.send(now, &self.token);
     }
@@ -609,7 +611,7 @@ mod tests {
     }
 
     fn message() -> Message {
-        Message { embeds: Vec::new(), allowed_mentions: crate::message::NoMentions::default() }
+        Message::of(Vec::new(), false)
     }
 
     fn ready() -> Bot {

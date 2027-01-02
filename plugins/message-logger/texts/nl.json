@@ -192,9 +192,6 @@
   "For": "Voor",
   "Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.": "Elke avatar heeft eigen instellingen en een eigen Discord. Als twee ervan naar dezelfde Discord sturen en in dezelfde kamer zijn, stuurt alleen de eerste in deze lijst wat daar gezegd wordt, en sturen de anderen alleen hun eigen gefluister.",
   "Forget this avatar and its settings?": "Deze avatar en de instellingen vergeten?",
-  "Bottom bar": "Onderbalk",
-  "Show its icon in the bottom bar": "Icoon in de onderbalk tonen",
-  "Open it with :logger, or from its settings in the plugins.": "Open hem met :logger, of via de instellingen bij de plugins.",
   "Like another avatar": "Zoals een andere avatar",
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Stuur naar dezelfde webhook of bot als een andere avatar van je. Met een bot krijgt deze eigen kanalen.",
   "Use the Discord of": "Gebruik de Discord van",
@@ -212,5 +209,8 @@
   "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
   "1 lines": "1 regel",
   "1 lines kept": "1 regel bewaard",
-  "1 days": "1 dag"
+  "1 days": "1 dag",
+  "Not sent: {} is not in the room.": "Niet verstuurd: {} is niet in de kamer.",
+  "Chat Logs": "Chat Logs",
+  "Not sent: you are not in a room.": "Niet verstuurd: je bent niet in een kamer."
 }

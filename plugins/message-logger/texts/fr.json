@@ -192,9 +192,6 @@
   "For": "Pour",
   "Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.": "Chaque avatar a ses propres réglages et son propre Discord. Quand deux d'entre eux envoient vers le même Discord et sont dans le même appart, seul le premier de cette liste envoie ce qui s'y dit, et les autres n'envoient que leurs propres chuchotements.",
   "Forget this avatar and its settings?": "Oublier cet avatar et ses réglages ?",
-  "Bottom bar": "Barre du bas",
-  "Show its icon in the bottom bar": "Afficher son icône dans la barre du bas",
-  "Open it with :logger, or from its settings in the plugins.": "Ouvre-le avec :logger, ou depuis ses réglages dans les plugins.",
   "Like another avatar": "Comme un autre avatar",
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Envoie au même webhook ou bot qu'un autre de tes avatars. Avec un bot, celui-ci a ses propres salons.",
   "Use the Discord of": "Utiliser le Discord de",
@@ -212,5 +209,8 @@
   "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
   "1 lines": "1 ligne",
   "1 lines kept": "1 ligne gardée",
-  "1 days": "1 jour"
+  "1 days": "1 jour",
+  "Not sent: {} is not in the room.": "Non envoyé : {} n'est pas dans l'appart.",
+  "Chat Logs": "Chat Logs",
+  "Not sent: you are not in a room.": "Non envoyé : tu n'es dans aucun appart."
 }

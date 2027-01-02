@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use plugins::prelude::*;
 
 use crate::entry::{Entry, Kind};
-use crate::message::{MOST_EMBEDS, Message, NoMentions, lines_together, one_embed_each};
+use crate::message::{MOST_EMBEDS, Message, lines_together, one_embed_each};
 
 pub const MOST_WAITING: usize = 2_000;
 pub const PAUSE_BETWEEN_SENDS_MS: u64 = 2_500;
@@ -91,7 +91,7 @@ impl Outbox {
         self.sending.is_none() && !self.waiting.is_empty() && now >= self.next_send_at
     }
 
-    pub fn send(&mut self, now: u64, imager: &str) -> Message {
+    pub fn send(&mut self, now: u64, imager: &str, me: &str) -> Message {
         let entries = self.waiting.make_contiguous();
         let (embeds, taken) = if entries.len() <= MOST_EMBEDS {
             let embeds = one_embed_each(entries, imager);
@@ -100,9 +100,10 @@ impl Outbox {
         } else {
             lines_together(entries)
         };
-        let entries = self.waiting.drain(..taken).collect();
+        let entries: Vec<Entry> = self.waiting.drain(..taken).collect();
+        let is_mine = entries.iter().all(|entry| entry.who.eq_ignore_ascii_case(me));
         self.sending = Some(Sending { entries, since: now });
-        Message { embeds, allowed_mentions: NoMentions::default() }
+        Message::of(embeds, is_mine)
     }
 
     pub fn answered(&mut self, now: u64, reply: &WebReply) -> Outcome {

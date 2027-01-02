@@ -472,7 +472,38 @@ fn an_answer_that_cannot_reach_the_hotel_stays_in_discord_with_a_cross() {
     assert!(!server.client.did(|| Chat.whisper("Pip", "still there?")));
     assert_eq!(asked(&server.client, &format!("{API}/channels/200/messages/300")), 0, "it is not removed");
     assert_eq!(asked(&server.client, &format!("{API}/channels/200/messages/300/reactions/%E2%9D%8C/@me")), 1, "{:?}", server.client.done());
+    let answers = bodies_tagged(&server.client, "bot:", &format!("{API}/channels/200/messages"));
+    let answer = answers.iter().find(|body| body.contains(r#""message_id":"300""#));
+    assert!(answer.is_some_and(|body| body.contains("Not sent: Pip is not in the room.")), "{answers:?}");
 }
+
+#[test]
+fn the_bot_answers_when_it_cannot_speak_out_of_a_room() {
+    let mut server = Server::connected();
+    server.client.when(|| Room.info(), None);
+    server.client.wait(Duration::from_secs(31));
+    server.reply("/channels/101/messages", &format!(r#"[{{"id": "500", "author": {{"id": "{OWNER}"}}, "content": "hello room"}}]"#));
+    assert!(!server.client.did(|| Chat.say("hello room")));
+    let answers = bodies_tagged(&server.client, "bot:", &format!("{API}/channels/101/messages"));
+    let answer = answers.iter().find(|body| body.contains(r#""message_id":"500""#));
+    assert!(answer.is_some_and(|body| body.contains("Not sent: you are not in a room.") && !body.contains("flags")), "{answers:?}");
+}
+#[test]
+fn what_you_say_yourself_reaches_discord_without_a_notification() {
+    let mut client = with_webhook(connected());
+    client.says("Me", "typed by me");
+    client.wait(Duration::from_secs(3));
+    client.page_replies_json(HOOK, 204, "");
+    client.says("Pip", "from somebody else");
+    client.says("Me", "and me again");
+    client.wait(Duration::from_secs(3));
+    let sent = posts(&client);
+    let mine = sent.iter().find(|body| body.contains("typed by me"));
+    let together = sent.iter().find(|body| body.contains("from somebody else"));
+    assert!(mine.is_some_and(|body| body.contains(r#""flags":4096"#)), "{sent:?}");
+    assert!(together.is_some_and(|body| body.contains("and me again") && !body.contains("flags")), "{sent:?}");
+}
+
 #[test]
 fn what_goes_to_discord_is_in_the_language_of_the_hotel() {
     let mut client = with_webhook(connected());
@@ -552,10 +583,63 @@ fn the_logs_are_saved_by_day_and_read_again_after_a_restart() {
     client.wait(Duration::from_secs(20));
     client.restart();
     at_today(&mut client);
+    assert_eq!(lines_kept(&client), 0, "no file is read while it starts");
+    client.wait(Duration::from_secs(1));
     assert_eq!(lines_kept(&client), 2);
     assert_eq!(client.plugin().journal.days().into_iter().collect::<Vec<_>>(), [day_of_text("2030-06-03").unwrap_or_default()]);
     let mut window = client.open(MessageLogger::PANEL);
     assert!(window.shows("remember me") && window.shows("a secret"));
+}
+
+#[test]
+fn the_logs_of_version_1_2_become_text_files_one_each_tick() {
+    let mut client = Client::with(only_logs());
+    at_today(&mut client);
+    let line = |at: i64, text: &str| {
+        format!(
+            r#"[{{"at":{at},"kind":"Shout","look":{{"figure":"{FIGURE}","gender":"Female"}},"room":"Café","text":"{text}","to":"","who":"Pip"}}]"#
+        )
+    };
+    Storage.write_bytes("log-2030-06-02-000.json", line(TODAY_AT_NOON - 86_400, "from yesterday").as_bytes());
+    Storage.write_bytes("log-2030-06-03-000.json", line(TODAY_AT_NOON, "from today").as_bytes());
+    Storage.write_bytes("index.json", br#"[{"day":1,"part":0,"count":9}]"#);
+    client.restart();
+    at_today(&mut client);
+    client.wait(Duration::from_secs(1));
+    assert_eq!(lines_kept(&client), 2);
+    client.says("Bob", "and a new one");
+    client.wait(Duration::from_secs(20));
+    let names: Vec<String> = Storage.names().into_iter().filter(|name| name != "avatars.json").collect();
+    assert_eq!(names, ["index.txt", "log-2030-06-02-000.txt", "log-2030-06-03-000.txt"]);
+    client.restart();
+    at_today(&mut client);
+    client.wait(Duration::from_secs(1));
+    client.open(MessageLogger::PANEL).tab("Logs");
+    client.wait(Duration::from_secs(2));
+    let mut window = client.open(MessageLogger::PANEL);
+    assert!(window.shows("from yesterday") && window.shows("from today") && window.shows("and a new one"), "{}", window.story());
+}
+
+#[test]
+fn turning_the_saving_on_writes_a_few_files_each_time() {
+    let mut client = Client::with(MessageLogger { keeps_logs: false, ..only_logs() });
+    at_today(&mut client);
+    for number in 0..CHUNK * 5 {
+        client.says("Pip", &number.to_string());
+    }
+    client.open(MessageLogger::PANEL).tab("Settings").toggle("Save the logs when the client closes");
+    let files = || Storage.names().iter().filter(|name| name.starts_with("log-")).count();
+    let mut first = 0;
+    for _ in 0..10 {
+        client.wait(Duration::from_millis(500));
+        first = files();
+        if first > 0 {
+            break;
+        }
+    }
+    assert!((1..=2).contains(&first), "{first} files at once");
+    client.wait(Duration::from_secs(10));
+    assert_eq!(files(), 5);
 }
 
 #[test]
@@ -926,13 +1010,10 @@ fn the_calendar_picks_a_day_or_a_range() {
 }
 
 #[test]
-fn the_icon_can_leave_the_bottom_bar() {
+fn the_icon_is_chat_logs_and_the_command_opens_it_too() {
     let mut client = Client::with(only_logs());
-    client.click_icon("Message Logger");
+    client.click_icon("Chat Logs");
     assert!(client.is_open(MessageLogger::PANEL));
-    client.open(MessageLogger::PANEL).tab("Settings").toggle("Show its icon in the bottom bar");
-    let clicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| client.click_icon("Message Logger")));
-    assert!(clicked.is_err(), "the icon is gone");
     client.close(MessageLogger::PANEL);
     client.command("logger");
     assert!(client.is_open(MessageLogger::PANEL));

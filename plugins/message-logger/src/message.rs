@@ -5,21 +5,47 @@ use crate::entry::{Entry, escaped};
 use crate::time;
 
 pub const MOST_EMBEDS: usize = 10;
+pub const SUPPRESS_NOTIFICATIONS: u32 = 1 << 12;
 const MOST_CHARACTERS: usize = 5_800;
 const COMPACT_EMBED_CHARACTERS: usize = 1_900;
 const COMPACT_COLOR: u32 = 0x4F545C;
+const REFUSAL_COLOR: u32 = 0xED4245;
 
 #[derive(Debug, Serialize)]
 #[serde(crate = "plugins::serde")]
 pub struct Message {
     pub embeds: Vec<Embed>,
     pub allowed_mentions: NoMentions,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message_reference: Option<Reference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flags: Option<u32>,
 }
 
 #[derive(Debug, Default, Serialize)]
 #[serde(crate = "plugins::serde")]
 pub struct NoMentions {
     pub parse: [&'static str; 0],
+}
+
+#[derive(Debug, Serialize)]
+#[serde(crate = "plugins::serde")]
+pub struct Reference {
+    pub message_id: String,
+    pub fail_if_not_exists: bool,
+}
+
+impl Message {
+    pub fn of(embeds: Vec<Embed>, is_silent: bool) -> Self {
+        let flags = is_silent.then_some(SUPPRESS_NOTIFICATIONS);
+        Self { embeds, allowed_mentions: NoMentions::default(), message_reference: None, flags }
+    }
+
+    pub fn answer(message_id: &str, why: String) -> Self {
+        let reference = Reference { message_id: message_id.to_owned(), fail_if_not_exists: false };
+        let refusal = Embed { author: None, description: escaped(&why), color: REFUSAL_COLOR, footer: None, timestamp: None };
+        Self { message_reference: Some(reference), ..Self::of(vec![refusal], false) }
+    }
 }
 
 #[derive(Debug, Serialize)]

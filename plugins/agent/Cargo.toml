@@ -21,20 +21,21 @@ fi = "Agent"
 tr = "Agent"
 
 [package.metadata.plugin.description]
-en = "Designs your room with AI, shows it as blueprints in the room and copies it as a preset for Ezbuilder or Presets"
-es = "Diseña tu sala con IA, la muestra como planos en la sala y la copia como preset para Ezbuilder o Presets"
-pt = "Desenha o seu quarto com IA, mostra-o como plantas no quarto e copia-o como um preset para o Ezbuilder ou o Presets"
-de = "Gestaltet deinen Raum mit KI, zeigt ihn als Blaupausen im Raum und kopiert ihn als Preset für Ezbuilder oder Presets"
-fr = "Conçoit ton appart avec l'IA, l'affiche comme des plans dans l'appart et le copie comme preset pour Ezbuilder ou Presets"
-it = "Progetta la tua stanza con l'IA, la mostra come progetti nella stanza e la copia come preset per Ezbuilder o Presets"
-nl = "Ontwerpt je kamer met AI, toont die als blauwdrukken in de kamer en kopieert die als preset voor Ezbuilder of Presets"
-fi = "Suunnittelee huoneesi tekoälyllä, näyttää sen suunnitelmina huoneessa ja kopioi sen esiasetuksena Ezbuilderille tai Presetsille"
-tr = "Odanı yapay zekâ ile tasarlar, odada plan olarak gösterir ve Ezbuilder veya Presets için ön ayar olarak kopyalar"
+en = "An AI assistant that helps you discover plugins and design rooms with blueprints"
+es = "Un asistente de IA que te ayuda a descubrir plugins y diseñar salas con planos"
+pt = "Um assistente de IA que ajuda a descobrir plugins e desenhar quartos com plantas"
+de = "Ein KI-Assistent, der Plugins entdeckt und Räume als Blaupausen gestaltet"
+fr = "Un assistant IA pour découvrir les plugins et concevoir des apparts avec des plans"
+it = "Un assistente IA per scoprire i plugin e progettare stanze con progetti"
+nl = "Een AI-assistent om plugins te ontdekken en kamers met blauwdrukken te ontwerpen"
+fi = "Tekoälyavustaja lisäosien löytämiseen ja huoneiden suunnitteluun"
+tr = "Eklentileri keşfetmeye ve odaları planlarla tasarlamaya yardımcı olan bir yapay zekâ asistanı"
 
 [package.metadata.plugin.details]
 en = """
 Describe the room you want and Agent asks the AI you chose in Rustbbo to design it with the furniture in the room and, if you allow it, the one you own in your inventory and the one the Builders Club lends in the room.
 
+- Find installed plugins and read what their windows and panels show
 - You see the proposed pieces as blueprints in the room, only for you
 - Copy the result as a G-Presets JSON and paste it in Ezbuilder with From clipboard, or leave it in presets.data for Presets
 - Agent never moves, uses or places anything: it only designs
@@ -46,6 +47,7 @@ Commands: :agent."""
 es = """
 Describe la sala que quieres y Agent le pide a la IA que elijas en Rustbbo que la diseñe con los furnis que hay en la sala y, si lo permites, con los que tienes en tu inventario y los que presta el Builders Club en la sala.
 
+- Encuentra plugins instalados y lee lo que muestran sus ventanas y paneles
 - Ves las piezas propuestas como planos en la sala, solo para ti
 - Copia el resultado como JSON de G-Presets y pégalo en Ezbuilder con From clipboard, o déjalo en presets.data para Presets
 - Agent nunca mueve, usa ni coloca nada: solo diseña
@@ -57,6 +59,7 @@ Comandos: :agent."""
 pt = """
 Descreva o quarto que você quer e a Agent pede à IA que você escolheu no Rustbbo para o desenhar com os móveis do quarto e, se você permitir, com os que você tem no seu inventário e os que o Builders Club empresta no quarto.
 
+- Encontra plugins instalados e lê o que as suas janelas e painéis mostram
 - Você vê as peças propostas como plantas no quarto, só para você
 - Copie o resultado como JSON de G-Presets e cole-o no Ezbuilder com From clipboard, ou deixe-o em presets.data para o Presets
 - A Agent nunca move, usa nem coloca nada: só desenha
@@ -68,6 +71,7 @@ Comandos: :agent."""
 de = """
 Beschreibe den Raum, den du willst, und Agent bittet die KI, die du in Rustbbo gewählt hast, ihn mit den Möbeln im Raum und, wenn du es erlaubst, mit denen in deinem Inventar und denen, die der Builders Club im Raum verleiht, zu gestalten.
 
+- Finde installierte Plugins und lies, was ihre Fenster und Bereiche zeigen
 - Du siehst die vorgeschlagenen Stücke als Blaupausen im Raum, nur für dich
 - Kopiere das Ergebnis als G-Presets-JSON und füge es in Ezbuilder mit From clipboard ein, oder lege es für Presets in presets.data ab
 - Agent bewegt, benutzt oder platziert nie etwas: es gestaltet nur
@@ -79,6 +83,7 @@ Befehle: :agent."""
 fr = """
 Décris l'appart que tu veux et Agent demande à l'IA que tu as choisie dans Rustbbo de le concevoir avec les meubles de l'appart et, si tu le permets, ceux de ton inventaire et ceux que le Builders Club prête dans l'appart.
 
+- Trouve les plugins installés et lis ce que montrent leurs fenêtres et panneaux
 - Tu vois les pièces proposées comme des plans dans l'appart, rien que pour toi
 - Copie le résultat en JSON G-Presets et colle-le dans Ezbuilder avec From clipboard, ou laisse-le dans presets.data pour Presets
 - Agent ne déplace, n'utilise et ne place jamais rien : il conçoit seulement
@@ -90,6 +95,7 @@ Commandes : :agent."""
 it = """
 Descrivi la stanza che vuoi e Agent chiede all'IA che hai scelto in Rustbbo di progettarla con i mobili della stanza e, se lo permetti, con quelli del tuo inventario e quelli che il Builders Club presta nella stanza.
 
+- Trova i plugin installati e leggi cosa mostrano le loro finestre e i pannelli
 - Vedi i pezzi proposti come progetti nella stanza, solo per te
 - Copia il risultato come JSON di G-Presets e incollalo in Ezbuilder con From clipboard, oppure lascialo in presets.data per Presets
 - Agent non muove, usa né posiziona mai nulla: progetta soltanto
@@ -101,6 +107,7 @@ Comandi: :agent."""
 nl = """
 Beschrijf de kamer die je wilt en Agent vraagt de AI die je in Rustbbo hebt gekozen om die te ontwerpen met de meubels in de kamer en, als je het toestaat, met die uit je inventaris en die het Builders Club in de kamer uitleent.
 
+- Vind geïnstalleerde plugins en lees wat hun vensters en panelen tonen
 - Je ziet de voorgestelde stukken als blauwdrukken in de kamer, alleen voor jou
 - Kopieer het resultaat als G-Presets-JSON en plak het in Ezbuilder met From clipboard, of laat het in presets.data staan voor Presets
 - Agent verplaatst, gebruikt of plaatst nooit iets: het ontwerpt alleen
@@ -112,6 +119,7 @@ Opdrachten: :agent."""
 fi = """
 Kuvaile huone, jonka haluat, ja Agent pyytää Rustbboon yhdistämääsi tekoälyä suunnittelemaan sen huoneen kalusteilla ja, jos sallit, myös varastossasi olevilla ja Builders Clubin huoneeseen lainaamilla kalusteilla.
 
+- Löydä asennetut lisäosat ja lue niiden ikkunoiden ja paneelien sisältö
 - Näet ehdotetut kalusteet suunnitelmina huoneessa, vain itsellesi
 - Kopioi tulos G-Presets-JSONina ja liitä se Ezbuilderiin kohdasta From clipboard, tai jätä se presets.data-tiedostoon Presetsille
 - Agent ei koskaan siirrä, käytä tai aseta mitään: se vain suunnittelee
@@ -123,6 +131,7 @@ Komennot: :agent."""
 tr = """
 İstediğin odayı tarif et ve Agent, Rustbbo'da seçtiğin yapay zekâdan onu odadaki mobilyalarla ve izin verirsen envanterindeki ve Builders Club'ın odada ödünç verdiği mobilyalarla tasarlamasını ister.
 
+- Yüklü eklentileri bul ve pencerelerinde ve panellerinde gösterilenleri oku
 - Önerilen parçaları odada yalnızca senin için plan olarak görürsün
 - Sonucu G-Presets JSON olarak kopyala ve Ezbuilder'da From clipboard ile yapıştır ya da Presets için presets.data içinde bırak
 - Agent hiçbir şeyi taşımaz, kullanmaz veya yerleştirmez: yalnızca tasarlar
@@ -139,6 +148,9 @@ clipboard = { en = "To copy the preset when you press Copy preset", es = "Para c
 floor = { en = "To change the floor of your rooms after you confirm it in the chat", es = "Para cambiar el suelo de tus salas después de que lo confirmes en el chat", pt = "Para mudar o piso dos seus quartos depois de você confirmar no chat", de = "Um den Boden deiner Räume zu ändern, nachdem du es im Chat bestätigt hast", fr = "Pour changer le sol de tes apparts après que tu l'aies confirmé dans le chat", it = "Per cambiare il pavimento delle tue stanze dopo che lo confermi nella chat", nl = "Om de vloer van je kamers te veranderen nadat je het in de chat bevestigt", fi = "Muuttaaksesi huoneidesi lattian, kun olet vahvistanut sen chatissa", tr = "Sohbette onayladıktan sonra odalarının zeminini değiştirmek için" }
 
 plugins = { en = "To use your other installed plugins: their commands, menus, windows and panels", es = "Para usar tus otros plugins instalados: sus comandos, menús, ventanas y paneles", pt = "Para usar os teus outros plugins instalados: os seus comandos, menus, janelas e painéis", de = "Um deine anderen installierten Plugins zu nutzen: ihre Befehle, Menüs, Fenster und Panels", fr = "Pour utiliser tes autres plugins installés : leurs commandes, menus, fenêtres et panneaux", it = "Per usare gli altri tuoi plugin installati: i loro comandi, menu, finestre e pannelli", nl = "Om je andere geïnstalleerde plugins te gebruiken: hun commando's, menu's, vensters en panelen", fi = "Käytä muita asennettuja liitännäisiäsi: niiden komentoja, valikoita, ikkunoita ja paneeleja", tr = "Diğer yüklü eklentilerini kullanmak için: komutları, menüleri, pencereleri ve panelleri" }
+automation = { en = "To use installed building plugins and update wired after you press Build with plugins", es = "Para usar plugins de construcción y modificar wired cuando pulses Construir con plugins", pt = "Para usar plugins de construção e alterar wired depois de pressionar Construir com plugins", de = "Um installierte Bau-Plugins zu nutzen und Wired zu ändern, nachdem du Mit Plugins bauen gedrückt hast", fr = "Pour utiliser les plugins de construction et modifier le wired après avoir appuyé sur Construire avec les plugins", it = "Per usare i plugin di costruzione e modificare il wired dopo aver premuto Costruisci con i plugin", nl = "Om bouwplugins te gebruiken en wired aan te passen nadat je Bouwen met plugins hebt gekozen", fi = "Käyttääksesi rakennuslisäosia ja muuttaaksesi wired-asetuksia, kun olet valinnut Rakenna lisäosilla", tr = "Eklentilerle İnşa Et'e bastıktan sonra yapı eklentilerini kullanmak ve wired'ı güncellemek için" }
+wired = { en = "To inspect and update wired boxes and variables in your rooms", es = "Para inspeccionar y cambiar cajas wired y variables de tus salas", pt = "Para inspecionar e alterar caixas wired e variáveis dos seus quartos", de = "Um Wired-Boxen und Variablen in deinen Räumen zu prüfen und zu ändern", fr = "Pour examiner et modifier les boîtes wired et les variables de tes apparts", it = "Per ispezionare e modificare le scatole wired e le variabili delle tue stanze", nl = "Om wired-boxen en variabelen in je kamers te bekijken en aan te passen", fi = "Huoneidesi wired-laatikoiden ja muuttujien tarkasteluun ja päivittämiseen", tr = "Odalarındaki wired kutularını ve değişkenleri incelemek ve güncellemek için" }
+users = { en = "To inspect user-scoped wired variables when you ask Agent to debug a room", es = "Para inspeccionar variables wired de usuarios cuando pides a Agent depurar una sala", pt = "Para inspecionar variáveis wired dos usuários quando você pede à Agent para depurar um quarto", de = "Um benutzerbezogene Wired-Variablen zu prüfen, wenn du Agent um eine Raumdiagnose bittest", fr = "Pour examiner les variables wired des utilisateurs quand tu demandes à Agent de diagnostiquer un appart", it = "Per ispezionare le variabili wired degli utenti quando chiedi ad Agent di analizzare una stanza", nl = "Om wired-variabelen van gebruikers te bekijken wanneer je Agent vraagt een kamer te debuggen", fi = "Käyttäjäkohtaisten wired-muuttujien tarkasteluun, kun pyydät Agentia tutkimaan huoneen virheitä", tr = "Agent'tan bir odayı hata ayıklamasını istediğinde kullanıcı kapsamındaki wired değişkenlerini incelemek için" }
 [package.metadata.plugin.news]
 "0.1.0" = { en = "First version: describe a room, see the plan as blueprints and copy it as a G-Presets JSON for Ezbuilder or Presets.", es = "Primera versión: describe una sala, mira el plan como planos y cópialo como JSON de G-Presets para Ezbuilder o Presets.", pt = "Primeira versão: descreva um quarto, veja o plano como plantas e copie-o como JSON de G-Presets para o Ezbuilder ou o Presets.", de = "Erste Version: Beschreibe einen Raum, sieh den Plan als Blaupausen und kopiere ihn als G-Presets-JSON für Ezbuilder oder Presets.", fr = "Première version : décris un appart, vois le plan comme des plans et copie-le en JSON G-Presets pour Ezbuilder ou Presets.", it = "Prima versione: descrivi una stanza, guarda il piano come progetti e copialo come JSON di G-Presets per Ezbuilder o Presets.", nl = "Eerste versie: beschrijf een kamer, bekijk het plan als blauwdrukken en kopieer het als G-Presets-JSON voor Ezbuilder of Presets.", fi = "Ensimmäinen versio: kuvaile huone, katso suunnitelma suunnitelmina ja kopioi se G-Presets-JSONina Ezbuilderille tai Presetsille.", tr = "İlk sürüm: bir odayı tarif et, planı plan olarak gör ve Ezbuilder veya Presets için G-Presets JSON olarak kopyala." }
 
@@ -146,7 +158,7 @@ plugins = { en = "To use your other installed plugins: their commands, menus, wi
 crate-type = ["cdylib"]
 
 [dependencies]
-plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "b77e89fd8a07456d38f9d45abcf64e9774557437" }
+plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "a57221ae6ba922aef2581481eb9f3ceec6572c49" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

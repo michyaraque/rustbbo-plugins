@@ -1,8 +1,13 @@
 # Agent
 
-Designs your room with AI in a chat, shows the plan as blueprints in the room and copies it as a preset for **Ezbuilder** or **Presets**. It also plans wired logic, edits the room floor, uses the other installed plugins through the client's `PluginTools` when the player allows it, and searches the plugin shop when a capability is missing.
+An AI assistant that helps you discover installed plugins and read their windows and panels. It can also design rooms, show a plan as blueprints and copy it as a preset for **Ezbuilder** or **Presets**. It plans wired logic, previews the floor in the editor and searches the plugin shop when a capability is missing.
 
-Made by CKGrafico. Needs Rustbbo with the plugins API and the `ai`, `inventory`, `clipboard`, `floor` and `plugins` permissions. The AI connection and the keys live in Rustbbo: the player connects the service in AI for plugins and Agent never sees a key.
+Made by CKGrafico. Needs Rustbbo with the plugins API and the `ai`, `inventory`, `clipboard`, `floor`, `plugins`, `wired`, `users` and `automation` permissions. The AI connection and the keys live in Rustbbo: the player connects the service in AI for plugins and Agent never sees a key.
+
+## Screenshots
+
+![Agent chat and contextual installed plugin cards with each plugin icon](pictures/4-installed-plugins.png)
+
 
 ## What it does
 
@@ -16,12 +21,13 @@ Made by CKGrafico. Needs Rustbbo with the plugins API and the `ai`, `inventory`,
 8. **Wired**: ask for a button, a sign, a counter or a small game and Agent adds the wired boxes and their settings to the G-Presets JSON (195 classes from the Wired Club catalog, with variables, conditions, selectors, effects, add-ons and triggers; the 15 classes with multiple free-text fields or unsupported data are not written by this JSON format).
 9. **Floor**: ask for a raised platform, a pool or a new shape and Agent shows a preview card; you open the floor editor, preview and save it with buttons in the chat.
 10. **Prices and shop**: there is a dedicated **Furni price** plugin. Agent reads its prices through `PluginTools` and relays them; it keeps no price data or market permissions of its own.
-11. **Other plugins**: the talk includes `PluginTools`, so Agent can search installed plugins and read their windows and panels as text, including prices. It never runs commands or touches their controls; every plugin runs with its own permissions.
-12. **Mentions**: press the `+` button left of the message field or type `@` to pick an installed plugin or an internal tool such as `@floor-editor`, `@wired-reference` or `@plugin-shop`.
-13. The plan is shown in the chat and as **blueprint furniture in the room**, only for you: you see it before building it. The bot skips/blinks while idle and shows little dots while thinking.
-14. **Copy preset** copies a G-Presets JSON (with heights in `z`). Asking to save it (for example "save it as bar.json") writes `bar.json` in this plugin's folder (`agent.data`). Use **Ezbuilder -> Library -> From clipboard** and paste it, or leave the file in `presets.data` and restart for **Presets**.
+11. **Other plugins**: Agent searches installed plugins and reads their windows and panels as text, including prices. After a plan is ready, press **Build with plugins** to let the AI run building plugins and update wired through `Ai.automate`; each plugin still checks its own permissions. The button is the player's explicit approval for that run.
+12. **Wired debugging**: ask Agent to inspect a room's wired, trace each trigger, condition, selector and effect, and map variables. It can return a Mermaid diagram in the chat and copy it for an external editor. To make changes, press **Build with plugins** after reviewing the plan.
+13. **Mentions**: press the `+` button left of the message field or type `@` to pick an installed plugin or an internal tool such as `@floor-editor`, `@wired-reference` or `@plugin-shop`.
+14. The plan appears in the chat before **blueprint furniture in the room** is revealed in stages. Stop pauses it and Continue resumes it. The preview is visible only to you; real construction starts only after you press **Build with plugins**.
+15. **Copy preset** copies a G-Presets JSON (with heights in `z`). Asking to save it (for example "save it as bar.json") writes `bar.json` in this plugin's folder (`agent.data`). Use **Ezbuilder -> Library -> From clipboard** and paste it, or leave the file in `presets.data` and restart for **Presets**.
 
-Agent never moves, uses, places or picks up anything, and never speaks, walks or trades. The builders do that, with their own checks and your rights.
+Agent never changes the room while it is designing. After you press **Build with plugins**, the installed builders or `WiredTools` carry out the approved plan, with their own checks and your rights. Agent does not directly move furni, speak, walk or trade.
 
 ## Settings (fold at the top of the chat)
 
@@ -37,7 +43,7 @@ The bot is drawn in code (no image assets): it floats, blinks and looks around; 
 ## Current limits
 
 - Floor furniture only, without wall items or furni colours. Height (`z`), wired and floor plans are supported.
-- It needs a room and at least one piece of furniture to design with.
+- Room designs need a room and available furniture. Plugin questions can be asked without them.
 - The floating circular button and movable overlay of web widgets is not part of the Rustbbo plugins API yet: the bot lives in the bottom bar and its chat opens as a client window.
 
 ## Skills

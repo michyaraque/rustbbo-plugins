@@ -2,7 +2,7 @@ use plugins::prelude::*;
 
 use crate::mentions;
 use crate::plan::FloorProposal;
-use crate::{ACCENT, Agent, BotColor, BotShape, CARD_BG, CARD_BORDER, USER_BG};
+use crate::{ACCENT, Agent, BotColor, BotShape, CARD_BG, CARD_BORDER, PLUGINS_REFRESH, USER_BG};
 
 const SIDEBAR_WIDTH: u32 = 168;
 const SIDEBAR_BG: Color = Color::of(0xeff7f9);
@@ -11,6 +11,13 @@ const ACTIVE_BG: Color = Color::of(0xd6edf3);
 const ACTIVE_BORDER: Color = Color::of(0x8fcbd8);
 const CHAT_HEIGHT: u32 = 300;
 const SIDEBAR_LIST_HEIGHT: u32 = 325;
+
+fn mermaid(text: &str) -> Option<&str> {
+    let start = text.find("```mermaid")? + "```mermaid".len();
+    let tail = &text[start..];
+    let end = tail.find("```")?;
+    Some(tail[..end].trim())
+}
 
 impl Agent {
     pub(crate) fn draw_panel(&mut self, ui: &mut Ui) {
@@ -107,6 +114,15 @@ impl Agent {
             self.draw_top(ui);
             ui.list(CHAT_HEIGHT, |ui| {
                 self.draw_chat(ui);
+                let now = Clock.open_for();
+                if self.plugins_refresh_at.is_none_or(|at| now >= at) {
+                    (self.plugins_ready, self.installed_plugins) = mentions::installed();
+                    self.plugins_refresh_at = Some(now + PLUGINS_REFRESH);
+                }
+                let request = if self.asking { self.asked.as_str() } else { self.turns.last().map_or("", |turn| turn.ask.as_str()) };
+                if mentions::show_installed_for(request, &self.installed_plugins) {
+                    self.draw_installed_plugins(ui);
+                }
                 self.draw_alerts(ui);
                 self.draw_floor_card(ui);
                 self.draw_plan_card(ui);
@@ -133,7 +149,7 @@ impl Agent {
                         Some(room) => format!("{} x {}", room.width, room.length),
                         None => "Not in a room".to_owned(),
                     };
-                    ui.text(format!("AI room assistant · {place}")).small();
+                    ui.text(format!("AI assistant · {place}")).small();
                 }
             });
         });
@@ -141,9 +157,47 @@ impl Agent {
     }
 
     fn draw_onboarding(&mut self, ui: &mut Ui) {
-        ui.text("Choose an AI in AI for plugins to start designing rooms.");
+        ui.text("Choose an AI in AI for plugins to start using Agent.");
         if ui.button("Choose AI").clicked() {
             Ai.choose();
+        }
+    }
+
+    fn draw_installed_plugins(&mut self, ui: &mut Ui) {
+        let (ready, plugins) = (self.plugins_ready, &self.installed_plugins);
+        let mut picked = None;
+        ui.boxed(|ui| {
+            ui.fold("Installed plugins", |ui| {
+                if plugins.is_empty() {
+                    ui.text("No installed plugins found").small();
+                } else {
+                    ui.list((plugins.len() as u32 * 68).clamp(68, 204), |ui| {
+                        for plugin in plugins {
+                            ui.boxed(|ui| {
+                                if ui.item(&plugin.name, |_| {}).detail(&plugin.description).icon(Icon::plugin(plugin.id.clone())).clicked() {
+                                    picked = Some(mentions::slugify(&plugin.id));
+                                }
+                            })
+                            .color(USER_BG)
+                            .border(CARD_BORDER)
+                            .round(8)
+                            .padding(4);
+                            ui.space(4);
+                        }
+                    });
+                }
+                if !ready {
+                    ui.text("The plugin list may be incomplete while the shop loads").small();
+                }
+            });
+        })
+        .color(CARD_BG)
+        .border(CARD_BORDER)
+        .round(10)
+        .padding(9);
+        if let Some(slug) = picked {
+            mentions::apply(&mut self.prompt, None, &slug);
+            self.clear_mentions();
         }
     }
 
@@ -297,9 +351,11 @@ impl Agent {
             String::new()
         };
         let mut chosen: Option<&'static str> = None;
+        let mut start_build = false;
+        let mut stop_ai = false;
         if turns.is_empty() {
             ui.boxed(|ui| {
-                ui.text("Hi, I'm Agent. Tell me how you want your room and I'll draw it with blueprints so you can see it before building it.");
+                ui.text("Hi, I'm Agent. I can help you discover your plugins and design rooms.");
             })
             .color(USER_BG)
             .border(Color::of(0xcfe8ef))
@@ -310,8 +366,8 @@ impl Agent {
                 ui.grid(1, |ui| {
                     for idea in [
                         "Design a cosy reading corner",
-                        "Raise everything 2 blocks",
-                        "Tell me what you would change here",
+                        "What can my plugins do?",
+                        "Find a plugin for furniture prices",
                     ] {
                         let clicked = ui
                             .boxed(|ui| {
@@ -348,6 +404,11 @@ impl Agent {
                 .border(CARD_BORDER)
                 .round(10)
                 .padding(9);
+                if let Some(diagram) = mermaid(&turn.reply)
+                    && ui.button(Hotel.translate("Copy diagram")).clicked()
+                {
+                    Clipboard.write(diagram.to_owned());
+                }
                 ui.space(8);
             });
         }
@@ -363,8 +424,20 @@ impl Agent {
                 .padding(9);
                 ui.space(4);
             }
+            let progress = Ai.progress(&self.active_talk);
             ui.boxed(|ui| {
                 ui.text("Thinking…").color(Color::of(0x5c7b86));
+                if let Some(progress) = &progress {
+                    if !progress.note.trim().is_empty() {
+                        ui.text(&progress.note);
+                    }
+                    if !progress.tool.trim().is_empty() {
+                        ui.text(&progress.tool).small();
+                    }
+                }
+                if ui.button(Hotel.translate("Stop")).clicked() {
+                    stop_ai = true;
+                }
             })
             .color(CARD_BG)
             .border(CARD_BORDER)
@@ -372,8 +445,61 @@ impl Agent {
             .padding(9);
             ui.space(8);
         }
+        if let Some(now) = self.step_now {
+            for (index, step) in self.plan_steps.iter().enumerate().take(now + 1) {
+                let line = format!("{} {} / {}: {}", Hotel.translate("Step"), index + 1, self.plan_steps.len(), step.label);
+                ui.boxed(|ui| {
+                    ui.text("Agent").small().bold().color(ACCENT);
+                    ui.text(line);
+                })
+                .color(CARD_BG)
+                .border(CARD_BORDER)
+                .round(10)
+                .padding(9);
+                ui.space(8);
+            }
+        }
+        if !self.plan_steps.is_empty() && !self.plan_running && !self.plan_finished() {
+            ui.boxed(|ui| {
+                ui.text("Agent").small().bold().color(ACCENT);
+                ui.text("Plan paused");
+            })
+            .color(CARD_BG)
+            .border(CARD_BORDER)
+            .round(10)
+            .padding(9);
+            ui.space(8);
+        }
+        if self.plan_finished() && (!self.builders.is_empty() || self.wired.boxes() > 0) {
+            let builders = if self.builders.is_empty() { "WiredTools".to_owned() } else { self.builders.join(", ") };
+            let line = format!(
+                "{}: {}. {}",
+                Hotel.translate("Plan finished"),
+                builders,
+                Hotel.translate("Do you want me to use one of them for the real build?")
+            );
+            ui.boxed(|ui| {
+                ui.text("Agent").small().bold().color(ACCENT);
+                ui.text(line);
+                if ui.button(Hotel.translate("Build with plugins")).main().clicked() {
+                    start_build = true;
+                }
+            })
+            .color(USER_BG)
+            .border(Color::of(0xcfe8ef))
+            .round(10)
+            .padding(9);
+            ui.space(8);
+        }
         if let Some(idea) = chosen {
             self.suggest(idea);
+        }
+        if stop_ai {
+            Ai.stop(self.active_talk.clone());
+            self.fail(Hotel.translate("Stopped"));
+        }
+        if start_build {
+            self.build_with_plugins();
         }
     }
 
@@ -455,15 +581,58 @@ impl Agent {
     }
 
     fn draw_plan_card(&mut self, ui: &mut Ui) {
-        if self.pieces.is_empty() && self.wired.boxes() == 0 {
+        if self.pieces.is_empty() && self.wired.boxes() == 0 && self.plan_steps.is_empty() {
             return;
         }
+        let mut stop_plan = false;
+        let mut resume_plan = false;
         ui.boxed(|ui| {
             ui.grid(3, |ui| {
                 metric(ui, "Pieces", self.pieces.len() as i32);
                 metric(ui, "Wired boxes", self.wired.boxes() as i32);
                 metric(ui, "Variables", self.wired.variables_map.len() as i32);
             });
+            let steps = self.plan_steps.clone();
+            if !steps.is_empty() {
+                ui.separator();
+                ui.text("Plan").bold();
+                let running = self.plan_running;
+                let finished = self.plan_finished();
+                let now = self.step_now;
+                for (index, step) in steps.iter().enumerate() {
+                    let marker = if running {
+                        if now == Some(index) {
+                            "[>]"
+                        } else if now.is_some_and(|at| index < at) {
+                            "[x]"
+                        } else {
+                            "[ ]"
+                        }
+                    } else if finished {
+                        "[x]"
+                    } else if let Some(at) = now {
+                        if index < at {
+                            "[x]"
+                        } else if index == at {
+                            "[>]"
+                        } else {
+                            "[ ]"
+                        }
+                    } else {
+                        "[ ]"
+                    };
+                    ui.text(format!("{marker} {}", step.label));
+                }
+                if running {
+                    if ui.button("Stop").clicked() {
+                        stop_plan = true;
+                    }
+                } else if !finished
+                    && ui.button("Continue").main().clicked()
+                {
+                    resume_plan = true;
+                }
+            }
             let mut toggle = false;
             let mut copy = false;
             let mut another = false;
@@ -519,6 +688,12 @@ impl Agent {
         .border(CARD_BORDER)
         .round(10)
         .padding(8);
+        if stop_plan {
+            self.stop_plan();
+        }
+        if resume_plan {
+            self.resume_plan();
+        }
     }
 
     fn draw_composer(&mut self, ui: &mut Ui) {
@@ -542,10 +717,9 @@ impl Agent {
             });
             self.mentions_open = open;
             ready = ui
-                .input("Describe the room you want", &mut self.prompt)
+                .input("", &mut self.prompt)
                 .lines(2)
                 .longest(600)
-                .placeholder("A cosy reading corner with what I have")
                 .submitted();
             if ui
                 .button("")
@@ -605,4 +779,16 @@ fn floor_preview(ui: &mut Ui, floor: &FloorProposal) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mermaid;
+
+    #[test]
+    fn a_mermaid_card_copies_only_its_diagram() {
+        assert_eq!(mermaid("Wired map\n```mermaid\nflowchart TD\n A --> B\n```"), Some("flowchart TD\n A --> B"));
+        assert_eq!(mermaid("No diagram"), None);
+        assert_eq!(mermaid("```mermaid\nmissing closing fence"), None);
+    }
 }

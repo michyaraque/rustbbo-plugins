@@ -138,7 +138,7 @@ pub fn current(send_inventory: bool, use_club: bool) -> Option<Snapshot> {
             if class.on_wall || is_wired(&class.code) || !Inventory.is_lent(&class.code) {
                 continue;
             }
-            allowed.entry(class.code.clone()).or_insert(MOST_ROOM as i32);
+            allowed.insert(class.code.clone(), MOST_ROOM as i32);
             lent.push(Stock {
                 code: class.code,
                 name: class.name,

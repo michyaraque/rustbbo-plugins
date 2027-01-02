@@ -21,6 +21,8 @@ use crate::wired::Wired;
 const CHATS_FILE: &str = "chats.json";
 const MOST_TURNS: usize = 6;
 const MOST_ANSWER_BYTES: usize = 128 * 1024;
+const PLAN_STEP_WAIT: Duration = Duration::from_millis(3000);
+const PLUGINS_REFRESH: Duration = Duration::from_secs(5);
 const BLUEPRINT_TINT: Color = Color::of(0xA8E6FF);
 const BLUEPRINT_OUTLINE: Color = Color::of(0x2F9BFF);
 pub(crate) const ACCENT: Color = Color::of(0x0f7794);
@@ -122,6 +124,12 @@ struct Turn {
     reply: String,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct PlanStep {
+    label: String,
+    up_to: usize,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 struct Chat {
     id: i64,
@@ -216,12 +224,48 @@ struct Agent {
     mention_query: String,
     #[skip]
     mention_seen: String,
+    #[skip]
+    plan_steps: Vec<PlanStep>,
+    #[skip]
+    step_now: Option<usize>,
+    #[skip]
+    plan_running: bool,
+    #[skip]
+    plan_complete: bool,
+    #[skip]
+    revealed: usize,
+    #[skip]
+    plan_timer: Timer,
+    #[skip]
+    builders: Vec<String>,
+    #[skip]
+    installed_plugins: Vec<mentions::InstalledPlugin>,
+    #[skip]
+    plugins_ready: bool,
+    #[skip]
+    plugins_refresh_at: Option<Duration>,
 }
 
 impl Agent {
     fn show(&mut self) {
+        if self.plan_steps.is_empty() || self.plan_finished() {
+            self.revealed = self.pieces.len();
+        }
+        self.draw_revealed();
+    }
+
+    fn hide(&mut self) {
         Scenery.remove_ghosts();
-        for piece in &self.pieces {
+        self.ghosts = false;
+    }
+
+    fn draw_revealed(&mut self) {
+        Scenery.remove_ghosts();
+        self.ghosts = false;
+        if !self.show_ghosts {
+            return;
+        }
+        for piece in self.pieces.iter().take(self.revealed) {
             let direction = Direction::ALL
                 .get(piece.rotation.rem_euclid(8) as usize)
                 .copied()
@@ -235,14 +279,97 @@ impl Agent {
                 .outline(BLUEPRINT_OUTLINE)
                 .show();
         }
-        self.ghosts = true;
+        self.ghosts = self.revealed > 0 && !self.pieces.is_empty();
     }
 
-    fn hide(&mut self) {
-        if self.ghosts {
-            Scenery.remove_ghosts();
-            self.ghosts = false;
+    fn build_plan(&mut self) {
+        self.plan_steps.clear();
+        if self.floor.is_some() {
+            self.plan_steps.push(PlanStep {
+                label: Hotel.translate("Change the floor and the door"),
+                up_to: 0,
+            });
         }
+        let chunks = self.pieces.len().div_ceil(4);
+        for chunk in 0..chunks {
+            let up_to = ((chunk + 1) * 4).min(self.pieces.len());
+            self.plan_steps.push(PlanStep {
+                label: format!("{} ({}/{})", Hotel.translate("Place furniture"), chunk + 1, chunks),
+                up_to,
+            });
+        }
+        if self.wired.boxes() > 0 {
+            self.plan_steps.push(PlanStep {
+                label: Hotel.translate("Program the wired and its variables"),
+                up_to: self.pieces.len(),
+            });
+        }
+    }
+
+    fn start_plan(&mut self) {
+        self.plan_timer.stop();
+        self.build_plan();
+        self.builders.clear();
+        self.step_now = None;
+        self.plan_complete = false;
+        self.revealed = 0;
+        self.plan_running = !self.plan_steps.is_empty();
+        if self.plan_running {
+            self.hide();
+            self.plan_timer.after(PLAN_STEP_WAIT, Self::advance_plan);
+        } else if self.show_ghosts && !self.pieces.is_empty() {
+            self.show();
+        } else {
+            self.hide();
+        }
+    }
+
+    fn advance_plan(&mut self) {
+        if !self.plan_running {
+            return;
+        }
+        let next = self.step_now.map_or(0, |index| index + 1);
+        let Some(step) = self.plan_steps.get(next) else {
+            self.plan_running = false;
+            self.plan_complete = true;
+            self.builders = self.construction_plugins();
+            return;
+        };
+        self.step_now = Some(next);
+        self.revealed = self.revealed.max(step.up_to);
+        if self.show_ghosts {
+            self.draw_revealed();
+        } else {
+            self.hide();
+        }
+        self.plan_timer.after(PLAN_STEP_WAIT, Self::advance_plan);
+    }
+
+    fn stop_plan(&mut self) {
+        if self.plan_running {
+            self.plan_timer.stop();
+            self.plan_running = false;
+        }
+    }
+
+    fn resume_plan(&mut self) {
+        if self.plan_running || self.plan_steps.is_empty() || self.plan_complete {
+            return;
+        }
+        self.plan_running = true;
+        self.advance_plan();
+    }
+
+    fn plan_finished(&self) -> bool {
+        self.plan_complete
+    }
+
+    fn construction_plugins(&self) -> Vec<String> {
+        let found = Plugins.search("");
+        found.offers.into_iter()
+            .filter(|offer| offer.installed && offer.id != "agent" && offer.category.as_deref() == Some("building"))
+            .map(|offer| offer.name)
+            .collect()
     }
 
     fn forget_plan(&mut self) {
@@ -272,6 +399,13 @@ impl Agent {
         self.allowed.clear();
         self.joy_until = None;
         self.prompt.clear();
+        self.plan_timer.stop();
+        self.plan_steps.clear();
+        self.step_now = None;
+        self.plan_running = false;
+        self.plan_complete = false;
+        self.revealed = 0;
+        self.builders.clear();
     }
 
     fn ask(&mut self) {
@@ -310,6 +444,10 @@ impl Agent {
     }
 
     fn ask_words(&mut self, words: &str) -> bool {
+        self.ask_words_as(words, false)
+    }
+
+    fn ask_words_as(&mut self, words: &str, automate: bool) -> bool {
         if self.asking {
             return false;
         }
@@ -322,14 +460,7 @@ impl Agent {
             self.error = "Choose an AI in AI for plugins".to_owned();
             return false;
         }
-        let Some(snapshot) = room::current(self.send_inventory, self.use_club) else {
-            self.error = "You are not in a room".to_owned();
-            return false;
-        };
-        if snapshot.room.is_empty() && snapshot.stock.is_empty() && snapshot.lent.is_empty() {
-            self.error = "There is nothing to design with".to_owned();
-            return false;
-        }
+        let snapshot = room::current(self.send_inventory, self.use_club).unwrap_or_default();
         self.error.clear();
         self.copied = false;
         self.saved.clear();
@@ -339,7 +470,19 @@ impl Agent {
         self.length = snapshot.length;
         self.door = snapshot.door;
         self.allowed = snapshot.allowed.clone();
-        let content = user_content(words, &snapshot);
+        let mut content = user_content(words, &snapshot);
+        let (ready, installed) = mentions::installed();
+        content.push_str("\nInstalled plugins visible to Agent (id | name | description):\n");
+        if installed.is_empty() {
+            content.push_str("- none found\n");
+        } else {
+            for plugin in installed {
+                content.push_str(&format!("- {} | {} | {}\n", plugin.id, plugin.name, plugin.description));
+            }
+        }
+        if !ready {
+            content.push_str("The shop list is still loading; this list may be incomplete.\n");
+        }
         self.asked = words.to_owned();
         self.sent = content.clone();
         if self.chat_id == 0 {
@@ -347,17 +490,37 @@ impl Agent {
         }
         self.active_talk = format!("agent-{}", self.chat_id);
         self.asking = true;
-        self.send_talk(content);
+        self.send_talk(content, automate);
         true
     }
 
-    fn send_talk(&mut self, content: String) {
-        let talk = Talk::new(crate::prompt::instructions())
+    fn build_with_plugins(&mut self) {
+        if !self.plan_finished() || (self.builders.is_empty() && self.wired.boxes() == 0) {
+            return;
+        }
+        let builders = self.builders.join(", ");
+        let words = if builders.is_empty() {
+            "The room plan is finished. Apply its wired programming with the available WiredTools, verify each change and tell me what worked or could not be completed.".to_owned()
+        } else {
+            format!(
+                "The room plan is finished. Use these installed building plugins where they fit: {builders}. First inspect their commands and controls with PluginTools.search and PluginTools.read. Then carry out the room and wired plan in phases using PluginTools.run or PluginTools.touch. Verify each change, show progress as you work, stop if a step needs a purchase or a confirmation the player has not given, and tell me what worked or could not be completed."
+            )
+        };
+        self.ask_words_as(&words, true);
+    }
+
+    fn send_talk(&mut self, content: String, automate: bool) {
+        let talk = Talk::new(crate::prompt::instructions_for(&self.asked))
             .named(self.active_talk.clone())
             .with(FloorTools)
+            .with(WiredTools)
             .with(PluginTools)
             .say(content);
-        Ai.ask(&talk);
+        if automate {
+            Ai.automate(&talk);
+        } else {
+            Ai.ask(&talk);
+        }
     }
 
     fn create_chat(&mut self, words: &str) {
@@ -445,6 +608,12 @@ impl Agent {
             .last()
             .map(|turn| turn.reply.clone())
             .unwrap_or_default();
+        self.build_plan();
+        self.revealed = self.pieces.len();
+        self.step_now = self.plan_steps.len().checked_sub(1);
+        self.plan_running = false;
+        self.plan_complete = !self.plan_steps.is_empty();
+        self.builders = self.construction_plugins();
         if self.show_ghosts && !self.pieces.is_empty() {
             self.show();
         } else {
@@ -480,12 +649,13 @@ impl Agent {
     fn finish_text(&mut self, content: String) {
         self.asking = false;
         self.copied = false;
-        if self.width <= 0 || self.length <= 0 {
+        let allowed = std::mem::take(&mut self.allowed);
+        let parsed = plan::parse(&content, self.width, self.length, &allowed);
+        let has_plan = parsed.pieces.is_some() || parsed.floor.is_some() || parsed.wired.is_some();
+        if has_plan && (self.width <= 0 || self.length <= 0) {
             self.error = "You are not in a room".to_owned();
             return;
         }
-        let allowed = std::mem::take(&mut self.allowed);
-        let parsed = plan::parse(&content, self.width, self.length, &allowed);
         if parsed.reply.is_empty()
             && parsed
                 .pieces
@@ -519,11 +689,12 @@ impl Agent {
                 Some(wired) => wired,
                 None => self.wired.prune(&self.pieces),
             };
-            if self.show_ghosts && !self.pieces.is_empty() {
-                self.show();
-            } else {
-                self.hide();
-            }
+        } else if let Some(wired) = parsed.wired {
+            self.wired_dropped = parsed.wired_dropped;
+            self.wired = wired;
+        }
+        if has_plan {
+            self.start_plan();
         }
         if let Some(name) = parsed.save.clone()
             && !self.pieces.is_empty()
@@ -827,7 +998,15 @@ impl Agent {
     fn search_plugins(&mut self, words: String) -> String {
         let found = Plugins.search(&words);
         if !found.ready {
-            return "The plugin shop is still loading. Try again in a moment.".to_owned();
+            let mut installed = BTreeMap::new();
+            for action in found.actions {
+                installed.entry(action.plugin).or_insert((action.plugin_name, action.help));
+            }
+            let mut answer = "The plugin shop is still loading; its list may be incomplete.".to_owned();
+            for (id, (name, help)) in installed {
+                answer.push_str(&format!("\n- {name} ({id}), installed: {help}"));
+            }
+            return answer;
         }
         if found.offers.is_empty() {
             return format!("No plugin in the shop matches \"{}\".", words.trim());

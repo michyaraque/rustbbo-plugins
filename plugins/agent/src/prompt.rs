@@ -8,6 +8,7 @@ const DESIGN: &str = include_str!("design.md");
 const FURNI: &str = include_str!("furni.md");
 const HISTORY: &str = include_str!("history.md");
 const WIRED: &str = include_str!("wired.md");
+const WIRED_DIAGNOSIS: &str = include_str!("wired-diagnosis.md");
 const PLUGINS: &str = include_str!("plugins.md");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,8 +17,25 @@ pub struct Message {
     pub content: String,
 }
 
-pub fn instructions() -> String {
-    format!("{GUIDE}\n\n{DESIGN}\n\n{FURNI}\n\n{HISTORY}\n\n{WIRED}\n\n{PLUGINS}")
+pub fn instructions_for(request: &str) -> String {
+    let words = request.to_lowercase();
+    let has = |terms: &[&str]| terms.iter().any(|term| words.split(|c: char| !c.is_alphanumeric()).any(|word| word == *term));
+    let mut parts = vec![GUIDE, PLUGINS];
+    if has(&["design", "room", "rooms", "sala", "salas", "habitación", "habitacion", "bar", "café", "cafe", "garden", "jardín", "jardin", "bedroom", "dormitorio", "build", "construye", "construir", "furni", "furniture", "mueble", "muebles", "floor", "suelo", "pared", "wall", "blueprint", "plano", "layout", "another", "idea", "different", "change", "changes", "edit", "move", "cambia", "cambiar", "modificar", "cambio", "otro", "otra", "diferente", "mover", "rustic", "rústico", "rustico", "moderno", "pirata", "cozy", "cosy", "acogedor"]) {
+        parts.extend([DESIGN, FURNI]);
+    }
+    let diagnosing_wired = has(&[
+        "debug", "debugging", "depurar", "depuración", "depuracion", "diagram", "diagrama", "map", "mapa", "trace", "trazar", "inspect", "inspeccionar", "circuit", "circuito",
+    ]);
+    if diagnosing_wired {
+        parts.push(WIRED_DIAGNOSIS);
+    } else if has(&["wired", "cableado", "trigger", "triggers", "condition", "conditions", "condición", "condicion", "efecto", "effects", "lógica", "logica", "logic", "contador", "timer", "temporizador"]) {
+        parts.push(WIRED);
+    }
+    if has(&["history", "historia", "origin", "origen", "when", "cuándo", "cuando", "released", "salió", "salio", "appear", "apareció", "aparecio"]) {
+        parts.push(HISTORY);
+    }
+    parts.join("\n\n")
 }
 
 pub fn user_content(words: &str, snapshot: &Snapshot) -> String {
@@ -37,13 +55,17 @@ pub fn user_content(words: &str, snapshot: &Snapshot) -> String {
             .unwrap_or_default()
     };
     let mut text = String::new();
-    text.push_str(&format!(
-        "Room size: {} x {} tiles (x from 0 to {}, y from 0 to {}).\n",
-        snapshot.width,
-        snapshot.length,
-        snapshot.width - 1,
-        snapshot.length - 1
-    ));
+    if snapshot.width > 0 && snapshot.length > 0 {
+        text.push_str(&format!(
+            "Room size: {} x {} tiles (x from 0 to {}, y from 0 to {}).\n",
+            snapshot.width,
+            snapshot.length,
+            snapshot.width - 1,
+            snapshot.length - 1
+        ));
+    } else {
+        text.push_str("No room is open. Do not propose a layout until the player enters a room.\n");
+    }
     if let Some((x, y)) = snapshot.door {
         text.push_str(&format!("Door tile: ({x}, {y}). Keep it free.\n"));
     }

@@ -1,5 +1,6 @@
 use plugins::api::Plugins;
 use plugins::prelude::*;
+use std::collections::BTreeMap;
 
 use crate::CARD_BG;
 
@@ -17,6 +18,36 @@ const TOOLS: [(&str, &str); 3] = [
         "Search the plugin shop for a plugin that can do something else",
     ),
 ];
+
+pub(crate) struct InstalledPlugin {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+}
+
+pub(crate) fn installed() -> (bool, Vec<InstalledPlugin>) {
+    let found = Plugins.search("");
+    let mut plugins = BTreeMap::new();
+    for offer in found.offers.into_iter().filter(|offer| offer.installed && offer.id != "agent") {
+        plugins.insert(offer.id, (offer.name, offer.description));
+    }
+    for action in found.actions.into_iter().filter(|action| action.plugin != "agent") {
+        plugins.entry(action.plugin).or_insert((action.plugin_name, action.help));
+    }
+    let plugins = plugins.into_iter().map(|(id, (name, description))| InstalledPlugin { id, name, description }).collect();
+    (found.ready, plugins)
+}
+
+pub(crate) fn show_installed_for(request: &str, installed: &[InstalledPlugin]) -> bool {
+    let lower = request.to_lowercase();
+    let asks = lower.contains('?') || lower.contains('¿') || ["what", "which", "how", "qué", "que", "cuál", "cual", "cuáles", "cuales", "cómo", "como", "list", "lista", "muestra", "show", "use", "using", "usar", "usa", "usar", "aplica", "ejecuta", "run"].iter().any(|word| lower.split(|c: char| !c.is_alphanumeric()).any(|part| part == *word));
+    let about_plugins = lower.contains("plugin") || lower.contains("complemento") || lower.contains("extension") || lower.contains("extensión");
+    let missing_mention = lower.split_whitespace().filter_map(|word| word.strip_prefix('@')).any(|id| {
+        let id = id.trim_matches(|c: char| !c.is_alphanumeric() && c != '-' && c != '_');
+        !id.is_empty() && !installed.iter().any(|plugin| plugin.id.eq_ignore_ascii_case(id))
+    });
+    (asks && about_plugins) || missing_mention
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Group {
@@ -52,7 +83,7 @@ pub fn pick(ui: &mut Ui, query: &str) -> Option<String> {
             .count() as u32;
         let height = (mentions.len() as u32 * 42 + groups * 20 + 8).clamp(70, 360);
         ui.list(height, |ui| {
-            for (group, heading) in [(Group::Tool, "Internal tools"), (Group::Plugin, "Plugins")] {
+            for (group, heading) in [(Group::Plugin, "Plugins"), (Group::Tool, "Internal tools")] {
                 let mut first = true;
                 for mention in mentions.iter().filter(|mention| mention.group == group) {
                     if first {
@@ -120,13 +151,12 @@ fn matching(query: &str) -> Vec<Mention> {
         })
         .collect();
     let mut seen: Vec<String> = Vec::new();
-    let plugins = Plugins.search("");
+    let plugins = Plugins.search(&query);
     for offer in plugins.offers.into_iter().filter(|offer| offer.installed) {
         if offer.id == "agent" {
             continue;
         }
-        let slug = slugify(&offer.name);
-        let slug = if slug.is_empty() { slugify(&offer.id) } else { slug };
+        let slug = slugify(&offer.id);
         if slug.is_empty() || seen.contains(&slug) {
             continue;
         }
@@ -137,8 +167,7 @@ fn matching(query: &str) -> Vec<Mention> {
         if action.plugin == "agent" {
             continue;
         }
-        let slug = slugify(&action.plugin_name);
-        let slug = if slug.is_empty() { slugify(&action.plugin) } else { slug };
+        let slug = slugify(&action.plugin);
         if slug.is_empty() || seen.contains(&slug) {
             continue;
         }
@@ -149,14 +178,15 @@ fn matching(query: &str) -> Vec<Mention> {
         return found;
     }
     found.retain(|mention| {
-        mention.slug.contains(&query)
+        mention.group == Group::Plugin
+            || mention.slug.contains(&query)
             || mention.detail.to_lowercase().contains(&query)
             || mention.label().to_lowercase().contains(&query)
     });
     found
 }
 
-fn slugify(text: &str) -> String {
+pub(crate) fn slugify(text: &str) -> String {
     let mut out = String::new();
     let mut pending_dash = false;
     for ch in text.chars().flat_map(char::to_lowercase) {
@@ -205,6 +235,16 @@ mod tests {
         assert_eq!(active_token("hola @pre "), None);
         assert_eq!(active_token("correo@example"), None);
         assert_eq!(active_token("hola @pre, mira"), None);
+    }
+
+    #[test]
+    fn the_plugin_card_is_contextual_to_plugin_questions_and_missing_mentions() {
+        let installed = [InstalledPlugin { id: "furni-price".into(), name: "Furni price".into(), description: String::new() }];
+        assert!(!show_installed_for("Design a cosy bar", &installed));
+        assert!(show_installed_for("What plugins are installed?", &installed));
+        assert!(show_installed_for("Use the plugin for wired games", &installed));
+        assert!(show_installed_for("Please use @room-builder", &installed));
+        assert!(!show_installed_for("Use @furni-price", &installed));
     }
 
     #[test]

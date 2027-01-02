@@ -1,0 +1,53 @@
+[package]
+name = "quickaction"
+version = "1.8.0"
+edition = "2024"
+authors = ["Lil"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "looks"
+name = { en = "Quick", es = "Quick" }
+description = { en = "Quick access to actions with just one click", es = "Acceso rapido a las acciones con solo un click" }
+
+[package.metadata.plugin.details]
+en = """
+Compact Quick panel with crisp icons and one-click actions for your avatar.
+
+- 9 actions: Sit, Stand, Wave, Laugh, Kiss, Jump, Idle, 67 and Thumbs Up (below 67)
+- Dances section header with music icon and 5 dances (Normal, Pogo, Stop, Rollie, Duck)
+- 18 signs in a 2x9 grid (0-10, smile, skull, heart, yellow card, red card, football and exclamation)
+- Built-in pencil reorder button: click Edit order, pick two buttons in the same section to swap them, then click Confirm order
+- Option to keep the panel closed when entering a room
+"""
+es = """
+Panel Quick compacto con iconos nitidos y acciones con un solo clic para tu avatar.
+
+- 9 acciones: Sentar, Parar, Saludar, Reir, Beso, Saltar, Aus, 67 y Pulgar (debajo de 67)
+- Encabezado Bailes con icono musical y 5 bailes (Norm, Pogo, Parar, Rollie, Duck)
+- 18 carteles en cuadricula 2x9 (0-10, sonrisa, calavera, corazon, amarilla, roja, balon y exclamacion)
+- Boton de lapiz integrado para reordenar: pulsa Editar orden, elige 2 botones del mismo grupo para intercambiarlos y pulsa Confirmar orden
+- Opcion para mantener el panel cerrado al entrar en una sala
+"""
+
+[package.metadata.plugin.permissions]
+look = { en = "To sit, stand, wave, laugh, kiss, jump, idle, 67, give thumbs up, dance and hold signs with one click", es = "Para sentarte, parar, saludar, reir, beso, saltar, ausente, 67, pulgar arriba, bailar y mostrar carteles con un clic" }
+
+[package.metadata.plugin.news]
+"1.8.0" = { en = "Added Thumbs Up below 67, Dances header with music icon, crisp icon-only assets with translated text labels, working keep-closed toggle and built-in pencil reorder mode.", es = "Se agrego Pulgar arriba debajo de 67, encabezado Bailes con icono musical, iconos nitidos con texto traducible, opcion funcional de mantener cerrado y modo de reordenar con lapiz." }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

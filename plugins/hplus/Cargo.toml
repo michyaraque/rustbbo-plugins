@@ -1,6 +1,6 @@
 [package]
 name = "hplus"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2024"
 authors = ["LilithRainbows"]
 publish = false
@@ -27,7 +27,7 @@ Por ejemplo, puedes personalizar los colores del cliente, asignar atajos a frase
 Los cambios realizados pueden exportarse, importarse o restablecerse con un solo clic."""
 
 [package.metadata.plugin.permissions]
-automation = { en = "For :flood, :totem, :tplants and :afk; :afk stops when leaving a room or with :afk again.", es = "Para :flood, :totem, :tplants y :afk; se detiene al salir de la sala o al decir :afk otra vez." }
+automation = { en = "For :autoclick, :flood, :totem, :tplants and :afk; sequences run automatically until stopped or you leave the room.", es = "Para :autoclick, :flood, :totem, :tplants y :afk; las secuencias se detienen al pararlas o salir de la sala." }
 chat = { en = "To silence who you choose and ring when somebody says a word", es = "Para silenciar a quien elijas y sonar cuando alguien dice una palabra" }
 click = { en = "For :clickuser and :clickfurni, which click what you say, and for blocking right-click context menus", es = "Para :clickuser y :clickfurni, que hacen clic en lo que digas, y para bloquear los menús contextuales del clic derecho" }
 clipboard = { en = "To copy your settings, a look, a number or diagnostic information such as :mpudebug", es = "Para copiar tus ajustes, un look, un número o información de diagnóstico como :mpudebug" }

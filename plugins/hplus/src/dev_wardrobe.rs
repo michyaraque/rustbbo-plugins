@@ -31,7 +31,7 @@ const PAGES: [&[(LookPart, &str)]; 5] = [
 
 const FIRST_PARTS: [LookPart; 5] = [
     LookPart::Body,
-    LookPart::Hat,
+    LookPart::Hair,
     LookPart::Shirt,
     LookPart::Trousers,
     LookPart::Pet,
@@ -264,6 +264,13 @@ mod tests {
         set_color_area(&mut look, LookPart::Shirt, 0, 10, 1);
         set_color_area(&mut look, LookPart::Shirt, 1, 20, 1);
         assert_eq!(look.figure, "ch-210-10-20");
+    }
+
+    #[test]
+    fn devwar_pages_start_with_their_first_subcategory() {
+        for (page, parts) in PAGES.iter().enumerate() {
+            assert_eq!(FIRST_PARTS[page], parts[0].0);
+        }
     }
 }
 

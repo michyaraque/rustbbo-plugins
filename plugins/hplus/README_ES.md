@@ -37,10 +37,11 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 - `:spawn` — Pregunta el nombre de un furni y lo muestra en la sala solo para ti, en tu posición.
 - `:cspawn` — Quita los furnis que hayas creado con `:spawn`.
 - `:furnimark [objetivos]` — Marca furnis con un contorno y una etiqueta visibles para ti. Sin argumento, marca el furni seleccionado; también acepta uno o varios IDs o códigos técnicos. `all` marca todos los furnis del mismo código técnico que el seleccionado. Los códigos base también incluyen sus variantes de color, como `present_wrap*8` y `present_wrap*10`; si indicas una variante con `*n`, solo coincide ese color.
-- `:fmclear` — Quita las marcas creadas con `:furnimark`.
+- `:fmclear` (`:furnimarkclear`) — Quita las marcas creadas con `:furnimark`.
 - `:furnirem [objetivos]` — Oculta furnis solo para ti. Usa la misma selección y sintaxis de objetivos que `:furnimark`, incluido `all` y las variantes de color.
-- `:frclear` — Vuelve a mostrar los furnis ocultados con `:furnirem`.
+- `:frclear` (`:furniremclear`) — Vuelve a mostrar los furnis ocultados con `:furnirem`.
 - `:totem` — Inicia o detiene el ciclo automático de usar, recoger y volver a colocar el totem seleccionado; cada paso ocurre cada 500 ms.
+- `:autoclick` — Abre el editor de secuencias de la sala o detiene una secuencia activa sin borrar sus elementos. Activa «Capturar clics en la sala» para agregar furnis a la lista; volver a hacer clic en uno ya agregado lo quita. Arrastra las filas para reordenarlas y elige Auto, Caminar o Usar para cada elemento. La ventana permanece abierta al iniciar y el botón cambia de Start a Stop durante la secuencia. Con «Esperar a que el usuario llegue a cada furni antes de la siguiente acción» activado, las acciones de caminar esperan el evento `Arrived` en una casilla de la huella del furni y las acciones de usar esperan el evento `Arrived` a una casilla o menos. Si el evento informa una casilla fuera del objetivo de caminar, el plugin vuelve a caminar y espera la siguiente llegada. Para la primera transpixelar de cada grupo consecutivo, camina hasta la casilla adyacente hacia donde apunta su giro y la abre apenas recibe `Arrived` allí. Las transpixelares consecutivas siguientes se abren mediante el temporizador, sin caminar ni esperar otra llegada. El delay de transpixelares empieza después de abrir la puerta; el delay general, después de las demás acciones. Auto camina hasta los furnis con `can_walk`, `can_sit` o `can_lie`; los demás se usan inmediatamente. Para furnis que ocupan varias casillas, elige una casilla alcanzable y libre dentro de su área; si ninguna está disponible, espera sin avanzar mientras la opción de llegada esté activada. Un `one_way_door` siempre se usa, aunque tenga alguno de esos indicadores activado. La repetición viene activada por defecto. Los delays predeterminados son 250 ms para las acciones generales y 500 ms para las transpixelares (mínimo 100 ms). Al decir `:autoclick` durante la secuencia, se detiene y trae el editor al frente. Al cambiar de sala, la secuencia se detiene y se borra.
 - `:mpu <URL>` — Añade un fondo personalizado en tu casilla actual de esta sala y la recarga. Puedes añadir varios; quedan configurados para esta sala hasta que cierres el cliente.
 - `:mpuoffset <x> <y> <z>` — Cambia los desplazamientos de imagen del último fondo añadido manualmente en esta sala y la recarga.
 - `:nompu` — Quita todos los fondos añadidos manualmente en esta sala y la recarga.
@@ -72,7 +73,11 @@ Esta extensión fue desarrollada con asistencia de IA, basándose en las ideas o
 
 - `:say <texto>` — Dice el texto tal cual, aunque parezca un comando.
 - `:shout <texto>` — Grita el texto tal cual.
-- `:whisper <texto>` — Susurra el texto al usuario seleccionado.
+- `:whisper [nombre de usuario] <texto>` o `:whisper [ID de cuenta] <texto>` — Susurra al usuario de la sala indicado por nombre o ID; los IDs deben ir entre corchetes. Por ejemplo: `:whisper [388238324] hola mundo`.
+- `:whisper <texto>` — Susurra el texto al usuario seleccionado, a menos que se indique entre corchetes un nombre o ID de cuenta.
+- `:whisper [texto]` — Si no hay texto después del corchete de cierre, envía literalmente su contenido al usuario seleccionado, aunque coincida con un nombre de la sala. Por ejemplo: `:whisper [hola mundo]`.
+- Mientras escribes, al añadir un espacio después del nombre de un usuario de la sala en `:whisper <nombre de usuario> `, el nombre se encierra automáticamente entre corchetes; el nombre sin corchetes es solo un paso de autocompletado, no una sintaxis válida para elegir destinatario. Después de enviarle un mensaje, el chat deja listo `:whisper [nombre de usuario] ` para escribirle otro.
+- Si se indica entre corchetes un nombre o ID seguido de un mensaje, pero el usuario no está en la sala, HPlus muestra un aviso de que no lo encontró. Si no hay un usuario seleccionado para recibir el mensaje, pide que primero se haga clic en uno.
 - `:chatmute` — Silencia o vuelve a escuchar el chat de la sala; los mensajes silenciados siguen en el historial.
 - `:fmutepets` — Silencia o vuelve a escuchar a las mascotas.
 - `:fmutebots` — Silencia o vuelve a escuchar a los bots.

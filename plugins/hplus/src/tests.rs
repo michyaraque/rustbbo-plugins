@@ -14,6 +14,10 @@ fn count_calls(client: &Client<Toolbox>, call: &str) -> usize {
         .count()
 }
 
+fn enable_autoclick_capture(client: &mut Client<Toolbox>) {
+    client.open(AutoClick::WINDOW).toggle("Capture room clicks");
+}
+
 #[test]
 fn at_first_it_changes_nothing() {
     let mut client = client();
@@ -55,6 +59,943 @@ fn showfps_and_showstats_toggle_the_performance_panel() {
         count_calls(&client, "Client.set(PerformancePanel, true)"),
         2
     );
+}
+
+#[test]
+fn whisper_accepts_a_bracketed_room_user_name_or_id() {
+    let mut client = client();
+    let target = client.is_here("Lilith");
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper [Lilith] hello world");
+    assert!(client.did(|| Chat.whisper("Lilith", "hello world")));
+
+    client.command(&format!("whisper [{}] hello by ID", target.id));
+    assert!(client.did(|| Chat.whisper("Lilith", "hello by ID")));
+}
+
+#[test]
+fn whisper_treats_a_bracketed_value_without_a_following_message_as_text() {
+    let mut client = client();
+    client.is_here("hello");
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper [hello world]");
+    assert!(client.did(|| Chat.whisper("Pip", "hello world")));
+
+    client.command("whisper [hello]");
+    assert!(client.did(|| Chat.whisper("Pip", "hello")));
+}
+
+#[test]
+fn autoclick_captures_furni_in_order_and_marks_them() {
+    let mut client = client();
+    let first = client.room_has("chair");
+    let second = client.room_has("table");
+
+    client.command("autoclick");
+    assert!(!client.click(&first).is_cancelled());
+    client.open(AutoClick::WINDOW).toggle("Capture room clicks");
+
+    assert!(client.walk((6, 7)).is_cancelled());
+    assert!(client.click(&first).is_cancelled());
+    assert!(client.click(&second).is_cancelled());
+    assert!(client.click(&first).is_cancelled());
+    assert!(client.draws("1"));
+    assert!(!client.draws("2"));
+
+    client.open(AutoClick::WINDOW).toggle("Capture room clicks");
+    assert!(!client.walk((6, 7)).is_cancelled());
+}
+
+#[test]
+fn autoclick_start_and_stop_keep_the_window_open() {
+    let mut client = client();
+    let furni = client.room_has("chair");
+    let other_furni = client.room_has("table");
+
+    client.command("autoclick");
+    let mut window = client.open(AutoClick::WINDOW);
+    window.toggle("Capture room clicks");
+    drop(window);
+    client.click(&furni);
+    client.open(AutoClick::WINDOW).click("Start");
+    assert!(client.is_open(AutoClick::WINDOW));
+
+    client.open(AutoClick::WINDOW).click("Stop");
+
+    assert!(client.is_open(AutoClick::WINDOW));
+    assert!(!client.click(&other_furni).is_cancelled());
+    assert!(!client.draws("2"));
+}
+
+#[test]
+fn autoclick_command_stops_a_repeat_without_clearing_its_sequence() {
+    let mut client = client();
+    let mut furni = client.room_has("chair");
+    let tile = furni.tile.expect("room furni has a tile");
+    furni.class.can_walk = true;
+    client.furni_moves(furni.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&furni);
+
+    let mut window = client.open(AutoClick::WINDOW);
+    window.click("Start");
+    drop(window);
+    assert!(client.is_open(AutoClick::WINDOW));
+    assert!(client.did(|| Me.walk(tile)));
+
+    client.command("autoclick");
+    assert!(client.is_open(AutoClick::WINDOW));
+    assert!(client.draws("1"));
+    let walks = client
+        .done()
+        .iter()
+        .filter(|done| done.as_str().starts_with("Me.walk("))
+        .count();
+    client.wait(Duration::from_millis(1100));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count(),
+        walks
+    );
+}
+
+#[test]
+fn autoclick_use_waits_until_within_one_tile_even_for_walkable_furni() {
+    let mut client = client();
+    let mut first = client.room_has("chair");
+    first.class.can_walk = true;
+    first.class.can_sit = true;
+    first.class.can_lie = true;
+    client.furni_moves(first.clone());
+    let mut second = client.room_has("table");
+    second.tile = Some((5, 5).into());
+    second.class.can_walk = false;
+    second.class.can_sit = false;
+    second.class.can_lie = false;
+    client.furni_moves(second.clone());
+    let first_tile = first.tile.expect("room furni has a tile");
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&first);
+    client.click(&second);
+    let mut window = client.open(AutoClick::WINDOW);
+    let first_row = if first.class.name.is_empty() {
+        format!("Furni {}", first.id.number)
+    } else {
+        format!("{} ({})", first.class.name, first.id.number)
+    };
+    window.row(&first_row).pick("Action", "Use");
+    window.number("Delay between actions (ms)", 100);
+    window.toggle("Repeat the sequence");
+    window.click("Start");
+    drop(window);
+
+    assert!(client.is_open(AutoClick::WINDOW));
+    assert!(client.did(|| first.use_it()));
+    let walks = client
+        .done()
+        .iter()
+        .filter(|done| done.as_str().starts_with("Me.walk("))
+        .count();
+
+    client.walks("Me", (first_tile.x, first_tile.y + 2));
+    client.wait(Duration::from_millis(210));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count(),
+        walks
+    );
+
+    client.walks("Me", (first_tile.x, first_tile.y + 1));
+    client.wait(Duration::from_millis(90));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.wait(Duration::from_millis(20));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count(),
+        walks
+    );
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn autoclick_auto_uses_furni_without_can_walk_and_repeats_by_default() {
+    let mut client = client();
+    let mut furni = client.room_has("chair");
+    let tile = furni.tile.expect("room furni has a tile");
+    furni.class.can_walk = false;
+    furni.class.can_sit = false;
+    furni.class.can_lie = false;
+    client.furni_moves(furni.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&furni);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.click("Start");
+    drop(window);
+    assert!(client.is_open(AutoClick::WINDOW));
+    assert!(client.did(|| furni.use_it()));
+    assert!(!client.did(|| Me.walk(tile)));
+
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.walks("Me", (tile.x, tile.y + 1));
+    client.wait(Duration::from_millis(180));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.wait(Duration::from_millis(20));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn autoclick_repeat_uses_each_item_once_per_interval() {
+    let mut client = client();
+    let mut first = client.room_has("chair");
+    first.class.can_walk = false;
+    first.class.can_sit = false;
+    first.class.can_lie = false;
+    client.furni_moves(first.clone());
+    let mut second = client.room_has("table");
+    second.class.can_walk = false;
+    second.class.can_sit = false;
+    second.class.can_lie = false;
+    client.furni_moves(second.clone());
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&first);
+    client.click(&second);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.toggle("Wait for the user to reach each furni before the next action");
+    window.click("Start");
+
+    let first_call = format!(
+        "Furniture.use_it(FurniId {{ number: {}, on_wall: false }})",
+        first.id.number
+    );
+    let second_call = format!(
+        "Furniture.use_it(FurniId {{ number: {}, on_wall: false }})",
+        second.id.number
+    );
+    assert_eq!(count_calls(&client, &first_call), 1);
+    assert_eq!(count_calls(&client, &second_call), 0);
+
+    client.wait(Duration::from_millis(180));
+    assert_eq!(count_calls(&client, &first_call), 1);
+    assert_eq!(count_calls(&client, &second_call), 0);
+    client.wait(Duration::from_millis(20));
+    assert_eq!(count_calls(&client, &first_call), 1);
+    assert_eq!(count_calls(&client, &second_call), 1);
+
+    client.wait(Duration::from_millis(180));
+    assert_eq!(count_calls(&client, &first_call), 1);
+    assert_eq!(count_calls(&client, &second_call), 1);
+    client.wait(Duration::from_millis(20));
+    assert_eq!(count_calls(&client, &first_call), 2);
+    assert_eq!(count_calls(&client, &second_call), 1);
+}
+
+#[test]
+fn autoclick_auto_walks_when_furni_can_be_sat_or_lay_on() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.class.can_sit = true;
+    chair.class.can_walk = false;
+    let chair_tile = chair.tile.expect("room furni has a tile");
+    client.furni_moves(chair.clone());
+
+    let mut bed = client.room_has("bed");
+    bed.tile = Some((5, 5).into());
+    bed.class.can_lie = true;
+    bed.class.can_walk = false;
+    client.furni_moves(bed.clone());
+    client.walks("Me", (8, 8));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    client.click(&bed);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.click("Start");
+
+    let walks = client
+        .done()
+        .iter()
+        .filter(|done| done.as_str().starts_with("Me.walk("))
+        .count();
+    assert_eq!(walks, 1);
+    assert!(
+        !client
+            .done()
+            .iter()
+            .any(|done| done.as_str().starts_with("Furniture.use_it("))
+    );
+
+    client.walks("Me", (8, 9));
+    client.wait(Duration::from_millis(210));
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count()
+            >= walks + 2
+    );
+    assert!(!client.did(|| chair.use_it()));
+
+    client.walks("Me", chair_tile);
+    client.wait(Duration::from_millis(210));
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count()
+            >= walks + 3
+    );
+    assert!(!client.did(|| chair.use_it()));
+    assert!(!client.did(|| bed.use_it()));
+}
+
+#[test]
+fn autoclick_walks_to_an_open_tile_within_a_large_furnis_footprint() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((5, 5).into());
+    chair.class.width = 2;
+    chair.class.length = 1;
+    chair.class.can_sit = true;
+    client.furni_moves(chair.clone());
+    let mut bed = client.room_has("bed");
+    bed.tile = Some((8, 8).into());
+    bed.class.can_lie = true;
+    client.furni_moves(bed.clone());
+    client.walks("Me", (10, 10));
+    client.when(
+        || Room.way(Tile { x: 10, y: 10 }, Tile { x: 5, y: 5 }),
+        Vec::<Tile>::new(),
+    );
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    client.click(&bed);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.click("Start");
+
+    assert!(client.did(|| Me.walk((6, 5))));
+    assert!(!client.did(|| Me.walk((5, 4))));
+
+    client.walks("Me", (5, 4));
+    client.wait(Duration::from_millis(210));
+    assert!(!client.did(|| Me.walk((8, 8))));
+
+    client.walks("Me", (5, 5));
+    client.wait(Duration::from_millis(210));
+    assert!(client.did(|| Me.walk((8, 8))));
+}
+
+#[test]
+fn autoclick_waits_on_an_occupied_footprint_when_arrival_wait_is_enabled() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((5, 5).into());
+    chair.class.width = 1;
+    chair.class.length = 1;
+    chair.class.can_sit = true;
+    client.furni_moves(chair.clone());
+    let mut table = client.room_has("table");
+    table.class.can_walk = false;
+    table.class.can_sit = false;
+    table.class.can_lie = false;
+    client.furni_moves(table.clone());
+    client.walks("Me", (10, 10));
+    client.when(
+        || Room.way(Tile { x: 10, y: 10 }, Tile { x: 5, y: 5 }),
+        Vec::<Tile>::new(),
+    );
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    client.click(&table);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 100);
+    window.toggle("Repeat the sequence");
+    window.click("Start");
+    drop(window);
+    client.wait(Duration::from_millis(210));
+
+    assert!(!client.did(|| Me.walk((5, 5))));
+    assert!(!client.did(|| chair.use_it()));
+    assert!(!client.did(|| table.use_it()));
+
+    client.when(
+        || Room.way(Tile { x: 10, y: 10 }, Tile { x: 5, y: 5 }),
+        vec![Tile { x: 5, y: 5 }],
+    );
+    client.wait(Duration::from_millis(210));
+    assert!(client.did(|| Me.walk((5, 5))));
+    assert!(!client.did(|| chair.use_it()));
+
+    client.walks("Me", (5, 5));
+    client.wait(Duration::from_millis(210));
+    assert!(!client.did(|| chair.use_it()));
+}
+
+#[test]
+fn autoclick_retries_walk_when_arrived_outside_the_furni() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((5, 5).into());
+    chair.class.can_walk = true;
+    client.furni_moves(chair.clone());
+    client.walks("Me", (10, 10));
+    client.when(
+        || Room.way(Tile { x: 10, y: 10 }, Tile { x: 5, y: 5 }),
+        vec![Tile { x: 5, y: 5 }],
+    );
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    let mut window = client.open(AutoClick::WINDOW);
+    window
+        .number("Delay between actions (ms)", 100)
+        .click("Start");
+    drop(window);
+
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count(),
+        1
+    );
+
+    client.wait(Duration::from_millis(210));
+
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count()
+            >= 2
+    );
+
+    client.walks("Me", (10, 10));
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count()
+            >= 2
+    );
+}
+
+#[test]
+fn autoclick_auto_uses_one_way_doors_even_when_can_walk_is_true() {
+    let mut client = client();
+    let mut door = client.room_has("one_way_door");
+    door.tile = Some((7, 8).into());
+    let tile = door.tile.expect("door has a tile");
+    door.class.code = "one_way_door*5".to_owned();
+    door.direction = Direction::East;
+    door.class.can_walk = true;
+    client.furni_moves(door.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&door);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 100);
+    window.number("Delay between one-way gates (ms)", 100);
+    window.toggle("Repeat the sequence");
+    window.click("Start");
+    drop(window);
+
+    let approach = door.direction.from(tile);
+    assert!(client.did(|| Me.walk(approach)));
+    assert!(!client.did(|| door.use_it()));
+    client.walks("Me", approach);
+    assert!(client.did(|| door.use_it()));
+    assert!(!client.did(|| Me.walk(tile)));
+    assert!(!client.did(|| Me.look_at(tile)));
+}
+
+#[test]
+fn autoclick_continues_to_next_furni_after_using_one_way_door_with_arrival_wait() {
+    let mut client = client();
+    let mut door = client.room_has("one_way_door");
+    door.tile = Some((7, 8).into());
+    door.direction = Direction::East;
+    door.class.code = "one_way_door*5".to_owned();
+    client.furni_moves(door.clone());
+    let approach = door.direction.from(door.tile.expect("door has a tile"));
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((4, 4).into());
+    chair.class.can_walk = true;
+    client.furni_moves(chair.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&door);
+    client.click(&chair);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 100);
+    window.number("Delay between one-way gates (ms)", 200);
+    window.toggle("Repeat the sequence");
+    window.click("Start");
+    drop(window);
+
+    assert!(client.did(|| Me.walk(approach)));
+    assert!(!client.did(|| door.use_it()));
+    client.walks("Me", approach);
+    assert!(client.did(|| door.use_it()));
+    assert!(!client.did(|| Me.walk((4, 4))));
+    client.wait(Duration::from_millis(190));
+    assert!(!client.did(|| Me.walk((4, 4))));
+    client.wait(Duration::from_millis(20));
+    assert!(client.did(|| Me.walk((4, 4))));
+    assert!(!client.did(|| chair.use_it()));
+}
+
+#[test]
+fn autoclick_consecutive_one_way_doors_advance_by_delay_without_arrival() {
+    let mut client = client();
+    let mut first = client.room_has("one_way_door");
+    first.tile = Some((5, 5).into());
+    first.class.code = "one_way_door*2".to_owned();
+    client.furni_moves(first.clone());
+    let mut second = client.room_has("one_way_door");
+    second.tile = Some((8, 8).into());
+    second.class.code = "one_way_door*5".to_owned();
+    client.furni_moves(second.clone());
+    let mut third = client.room_has("one_way_door");
+    third.tile = Some((11, 11).into());
+    third.class.code = "one_way_door*8".to_owned();
+    client.furni_moves(third.clone());
+    let mut table = client.room_has("table");
+    table.tile = Some((2, 2).into());
+    table.class.can_walk = false;
+    table.class.can_sit = false;
+    table.class.can_lie = false;
+    client.furni_moves(table.clone());
+    client.walks("Me", (6, 5));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    for furni in [&first, &second, &third, &table] {
+        client.click(furni);
+    }
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.number("Delay between one-way gates (ms)", 200);
+    window.toggle("Repeat the sequence");
+    window.click("Start");
+    drop(window);
+
+    let first_approach = first
+        .direction
+        .from(first.tile.expect("first door has a tile"));
+    assert!(client.did(|| Me.walk(first_approach)));
+    assert!(!client.did(|| first.use_it()));
+    client.wait(Duration::from_millis(210));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Me.walk("))
+            .count(),
+        1
+    );
+    client.walks("Me", first_approach);
+    assert!(client.did(|| first.use_it()));
+    assert!(!client.did(|| Me.look_at(first.tile.expect("first door has a tile"))));
+    assert!(!client.did(|| second.use_it()));
+    assert!(!client.did(|| {
+        Me.walk(
+            second
+                .direction
+                .from(second.tile.expect("second door has a tile")),
+        )
+    }));
+
+    client.wait(Duration::from_millis(180));
+    assert!(!client.did(|| second.use_it()));
+    client.wait(Duration::from_millis(20));
+    assert!(client.did(|| second.use_it()));
+    assert!(!client.did(|| third.use_it()));
+    assert!(!client.did(|| {
+        Me.walk(
+            third
+                .direction
+                .from(third.tile.expect("third door has a tile")),
+        )
+    }));
+
+    client.wait(Duration::from_millis(180));
+    assert!(!client.did(|| third.use_it()));
+    client.wait(Duration::from_millis(20));
+    assert!(client.did(|| third.use_it()));
+    assert!(!client.did(|| table.use_it()));
+
+    client.wait(Duration::from_millis(180));
+    assert!(!client.did(|| table.use_it()));
+    client.wait(Duration::from_millis(20));
+    assert!(client.did(|| table.use_it()));
+}
+
+#[test]
+fn autoclick_approaches_a_new_one_way_group_after_a_walk_action() {
+    let mut client = client();
+    let mut first = client.room_has("one_way_door");
+    first.tile = Some((4, 4).into());
+    first.direction = Direction::East;
+    first.class.code = "one_way_door*2".to_owned();
+    client.furni_moves(first.clone());
+
+    let mut roller = client.room_has("roller");
+    roller.tile = Some((6, 6).into());
+    roller.class.can_walk = true;
+    client.furni_moves(roller.clone());
+
+    let mut second = client.room_has("one_way_door");
+    second.tile = Some((9, 9).into());
+    second.direction = Direction::East;
+    second.class.code = "one_way_door*5".to_owned();
+    client.furni_moves(second.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    for furni in [&first, &roller, &second] {
+        client.click(furni);
+    }
+    let mut window = client.open(AutoClick::WINDOW);
+    window.number("Delay between actions (ms)", 200);
+    window.number("Delay between one-way gates (ms)", 200);
+    window.click("Start");
+    drop(window);
+
+    let first_approach = first
+        .direction
+        .from(first.tile.expect("first gate has a tile"));
+    assert!(client.did(|| Me.walk(first_approach)));
+    client.walks("Me", first_approach);
+    assert!(client.did(|| first.use_it()));
+
+    client.wait(Duration::from_millis(210));
+    assert!(client.did(|| Me.walk(roller.tile.expect("roller has a tile"))));
+    client.walks("Me", roller.tile.expect("roller has a tile"));
+    client.wait(Duration::from_millis(210));
+
+    let second_approach = second
+        .direction
+        .from(second.tile.expect("second gate has a tile"));
+    assert!(client.did(|| Me.walk(second_approach)));
+    assert!(!client.did(|| second.use_it()));
+    client.walks("Me", second_approach);
+    assert!(client.did(|| second.use_it()));
+}
+
+#[test]
+fn autoclick_general_delay_defaults_to_250_ms() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((5, 5).into());
+    chair.class.can_walk = false;
+    chair.class.can_sit = false;
+    chair.class.can_lie = false;
+    client.furni_moves(chair.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    client.open(AutoClick::WINDOW).click("Start");
+
+    assert!(client.did(|| chair.use_it()));
+    client.wait(Duration::from_millis(260));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.walks("Me", (5, 5));
+    client.wait(Duration::from_millis(239));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.wait(Duration::from_millis(20));
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count()
+            >= 2
+    );
+}
+
+#[test]
+fn autoclick_one_way_delay_defaults_to_500_ms() {
+    let mut client = client();
+    let mut door = client.room_has("one_way_door");
+    door.tile = Some((5, 5).into());
+    door.class.code = "one_way_door*5".to_owned();
+    client.furni_moves(door.clone());
+    let approach = door.direction.from(door.tile.expect("door has a tile"));
+    client.walks("Me", approach);
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&door);
+    let mut window = client.open(AutoClick::WINDOW);
+    window.click("Start");
+    drop(window);
+
+    assert!(client.did(|| door.use_it()));
+    client.wait(Duration::from_millis(480));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.wait(Duration::from_millis(40));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn autoclick_delay_is_at_least_100_ms() {
+    let mut client = client();
+    let mut chair = client.room_has("chair");
+    chair.tile = Some((5, 5).into());
+    chair.class.can_walk = false;
+    chair.class.can_sit = false;
+    chair.class.can_lie = false;
+    client.furni_moves(chair.clone());
+    client.walks("Me", (10, 10));
+
+    client.command("autoclick");
+    enable_autoclick_capture(&mut client);
+    client.click(&chair);
+    let mut window = client.open(AutoClick::WINDOW);
+    window
+        .number("Delay between actions (ms)", 0)
+        .click("Start");
+    drop(window);
+
+    assert!(client.did(|| chair.use_it()));
+    client.wait(Duration::from_millis(110));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.walks("Me", (5, 5));
+    client.wait(Duration::from_millis(89));
+    assert_eq!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count(),
+        1
+    );
+    client.wait(Duration::from_millis(20));
+    assert!(
+        client
+            .done()
+            .iter()
+            .filter(|done| done.as_str().starts_with("Furniture.use_it("))
+            .count()
+            >= 2
+    );
+}
+
+#[test]
+fn whisper_uses_the_selected_user_when_the_first_word_is_not_a_room_user() {
+    let mut client = client();
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper hello world");
+
+    assert!(client.did(|| Chat.whisper("Pip", "hello world")));
+}
+
+#[test]
+fn whisper_does_not_treat_an_unbracketed_room_user_name_as_a_recipient() {
+    let mut client = client();
+    client.is_here("Lilith");
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper Lilith hello world");
+
+    assert!(client.did(|| Chat.whisper("Pip", "Lilith hello world")));
+}
+
+#[test]
+fn whisper_uses_the_selected_user_for_an_unbracketed_account_id() {
+    let mut client = client();
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper 393943284 hello world");
+
+    assert!(client.did(|| Chat.whisper("Pip", "393943284 hello world")));
+}
+
+#[test]
+fn whisper_reports_a_missing_bracketed_user() {
+    let mut client = client();
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper [Missing] hello world");
+
+    assert!(client.did(|| Chat.notice("No user was found to whisper to")));
+}
+
+#[test]
+fn whisper_reports_a_missing_bracketed_account_id() {
+    let mut client = client();
+    client.is_here("Pip");
+    client.click("Pip");
+
+    client.command("whisper [393943284] hello world");
+
+    assert!(client.did(|| Chat.notice("No user was found to whisper to")));
+}
+
+#[test]
+fn whisper_completes_a_room_user_name_in_the_chat_box() {
+    let mut client = client();
+    client.is_here("Lilith");
+    client.when(|| Chat.commands(), Vec::new());
+
+    client.happens(Written {
+        text: ":whisper Lilith ".to_owned(),
+    });
+
+    assert_eq!(client.written(), ":whisper [Lilith] ");
+}
+
+#[test]
+fn whisper_keeps_the_bracketed_recipient_prompt_after_enter() {
+    let mut client = client();
+    let target = client.is_here("Lilith");
+    client.when(|| Chat.commands(), Vec::new());
+    client.happens(Written {
+        text: ":whisper [Lilith] ".to_owned(),
+    });
+
+    client.command("whisper [Lilith]");
+
+    assert!(!client.did(|| Chat.whisper("Lilith", "")));
+    assert!(client.did(|| Chat.write(&format!(":whisper [{}] ", target.name))));
+    assert_eq!(client.written(), ":whisper [Lilith] ");
+}
+
+#[test]
+fn whisper_restores_the_recipient_prompt_after_sending_a_message() {
+    let mut client = client();
+    let target = client.is_here("Lilith");
+    client.when(|| Chat.commands(), Vec::new());
+    client.happens(Written {
+        text: ":whisper [Lilith] hello".to_owned(),
+    });
+
+    client.command("whisper [Lilith] hello");
+
+    assert!(client.did(|| Chat.whisper("Lilith", "hello")));
+    assert!(client.did(|| Chat.write(&format!(":whisper [{}] ", target.name))));
+    assert_eq!(client.written(), ":whisper [Lilith] ");
 }
 
 #[test]
@@ -757,6 +1698,17 @@ fn general_opens_developer_wardrobe() {
 }
 
 #[test]
+fn general_opens_auto_click() {
+    let mut client = client();
+    client
+        .open(Toolbox::PANEL)
+        .tab("General")
+        .click("Open AutoClick");
+
+    assert!(client.is_open(AutoClick::WINDOW));
+}
+
+#[test]
 fn devwar_save_applies_a_local_look_and_stop_restores_it() {
     let mut client = client();
     for gender in [Gender::Male, Gender::Female] {
@@ -1183,6 +2135,17 @@ fn furnimark_marks_matching_codes_and_ids_until_cleared() {
 }
 
 #[test]
+fn furnimarkclear_alias_clears_marks() {
+    let mut client = client();
+    let furni = client.room_has("xmas_c17_girl");
+    client.command("furnimark xmas_c17_girl");
+
+    client.command("furnimarkclear");
+
+    assert!(client.did(|| Scenery.clean(&Things::OneFurni(furni.id))));
+}
+
+#[test]
 fn furnimarks_are_removed_when_leaving_the_room() {
     let mut client = client();
     let furni = client.room_has("xmas_c17_girl");
@@ -1268,6 +2231,18 @@ fn furnirem_hides_by_code_or_id_and_frclear_restores_them() {
     for furni in [&by_code, &by_id] {
         assert!(client.did(|| Scenery.clean(&Things::OneFurni(furni.id))));
     }
+}
+
+#[test]
+fn furniremclear_alias_restores_hidden_furni() {
+    let mut client = client();
+    let furni = client.room_has("xmas_c17_girl");
+    client.command("furnirem xmas_c17_girl");
+    assert!(client.did(|| Scenery.paint(&Things::OneFurni(furni.id), &Paint::new().hide())));
+
+    client.command("furniremclear");
+
+    assert!(client.did(|| Scenery.clean(&Things::OneFurni(furni.id))));
 }
 
 #[test]

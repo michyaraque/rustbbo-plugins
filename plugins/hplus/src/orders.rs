@@ -2,7 +2,66 @@ use plugins::prelude::*;
 
 /// Commands for what the client does with the mouse, to write them or to give them a key.
 #[part]
-pub struct Orders;
+pub struct Orders {
+    #[skip]
+    whisper_recipient: Option<String>,
+}
+
+#[events]
+impl Events for Orders {
+    fn room_left(&mut self, _: &RoomLeft) {
+        self.whisper_recipient = None;
+    }
+
+    fn chat_written(&mut self, written: &Written) {
+        let Some((command, arguments)) = written
+            .text
+            .strip_prefix(':')
+            .and_then(|line| line.split_once(' '))
+        else {
+            if !written.text.is_empty() {
+                self.whisper_recipient = None;
+            }
+            return;
+        };
+        if !command.eq_ignore_ascii_case("whisper") {
+            self.whisper_recipient = None;
+            return;
+        }
+
+        let arguments = arguments.trim_start();
+        if arguments.ends_with(char::is_whitespace) && !arguments.starts_with('[') {
+            let name = arguments.trim_end();
+            if let Some(user) = Users.named(name) {
+                self.whisper_recipient = Some(user.name.clone());
+                Chat.write(format!(":whisper [{}] ", user.name));
+                return;
+            }
+        }
+
+        let Some(bracket_contents) = arguments.strip_prefix('[') else {
+            self.whisper_recipient = None;
+            return;
+        };
+        let Some(end) = bracket_contents.find(']') else {
+            self.whisper_recipient = None;
+            return;
+        };
+        let recipient = &bracket_contents[..end];
+        let after_recipient = &bracket_contents[end + 1..];
+        if !after_recipient.starts_with(char::is_whitespace) {
+            self.whisper_recipient = None;
+            return;
+        }
+
+        self.whisper_recipient = recipient
+            .parse::<i32>()
+            .ok()
+            .and_then(|id| Users.with_id(id))
+            .or_else(|| Users.named(recipient))
+            .map(|user| user.name);
+    }
+}
 
 #[actions]
 impl Orders {
@@ -24,9 +83,66 @@ impl Orders {
         Chat.shout(text);
     }
 
-    /// Whispers something to the user you have selected.
+    /// Whispers to a user by name or account ID, or to the selected user.
     #[command("whisper")]
     fn whisper(&mut self, text: String) {
+        let users = Users.all();
+        let bracketed = text.strip_prefix('[').and_then(|text| {
+            let end = text.find(']')?;
+            Some((&text[..end], &text[end + 1..]))
+        });
+        if let Some((recipient, message)) = bracketed {
+            if message.trim().is_empty() {
+                let user = recipient
+                    .parse::<i32>()
+                    .ok()
+                    .and_then(|id| users.iter().find(|user| user.id == id))
+                    .or_else(|| {
+                        users
+                            .iter()
+                            .find(|user| user.name.eq_ignore_ascii_case(recipient))
+                    });
+                let active = self.whisper_recipient.as_deref();
+                if let Some(user) = user.filter(|user| {
+                    active.is_some_and(|active| active.eq_ignore_ascii_case(&user.name))
+                }) {
+                    Chat.write(format!(":whisper [{}] ", user.name));
+                    return;
+                }
+            }
+            if message.trim().is_empty() {
+                match Users.selected() {
+                    Some(user) => user.whisper(recipient),
+                    None => Chat.notice("Click a user first"),
+                }
+                return;
+            }
+
+            let user = recipient
+                .parse::<i32>()
+                .ok()
+                .and_then(|id| users.iter().find(|user| user.id == id))
+                .or_else(|| {
+                    users
+                        .iter()
+                        .find(|user| user.name.eq_ignore_ascii_case(recipient))
+                });
+            match user {
+                Some(user) => {
+                    user.whisper(message.trim_start());
+                    if self
+                        .whisper_recipient
+                        .as_deref()
+                        .is_some_and(|active| active.eq_ignore_ascii_case(&user.name))
+                    {
+                        Chat.write(format!(":whisper [{}] ", user.name));
+                    }
+                }
+                None => Chat.notice("No user was found to whisper to"),
+            }
+            return;
+        }
+
         match Users.selected() {
             Some(user) => user.whisper(text),
             None => Chat.notice("Click a user first"),

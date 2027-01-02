@@ -37,10 +37,11 @@ This extension was developed with AI assistance, based on the original ideas beh
 - `:spawn` — Prompts for a furni name and shows that furni in your current position, only for you.
 - `:cspawn` — Removes the furni you created with `:spawn`.
 - `:furnimark [targets]` — Marks furni with an outline and label visible to you. Without targets, marks the selected furni; also accepts one or more IDs or technical codes. `all` marks every furni with the selected furni's technical code. Base codes also match colour variants, such as `present_wrap*8` and `present_wrap*10`; providing a specific `*n` variant matches only that colour.
-- `:fmclear` — Removes marks created by `:furnimark`.
+- `:fmclear` (`:furnimarkclear`) — Removes marks created by `:furnimark`.
 - `:furnirem [targets]` — Hides furni only for you. Uses the same target syntax as `:furnimark`, including `all` and colour variants.
-- `:frclear` — Shows again the furni hidden with `:furnirem`.
+- `:frclear` (`:furniremclear`) — Shows again the furni hidden with `:furnirem`.
 - `:totem` — Starts or stops automatically using, picking up, and replacing the selected totem; each step is 500 ms apart.
+- `:autoclick` — Opens the room sequence editor, or stops a running sequence while keeping its items. Enable “Capture room clicks” to click furni into the list; clicking an item already in the list removes it. Drag rows to reorder and choose Auto, Walk, or Use for each item. Start keeps the window open and becomes Stop during playback. With “Wait for the user to reach each furni before the next action” on, walking actions wait for the `Arrived` event on any tile in the furni's footprint, while use actions wait for the `Arrived` event within one tile of the furni. If the event reports a tile outside a walk target, the plugin retries walking and waits for the next arrival. For the first one-way door in each consecutive group, it walks to the adjacent tile in the door's facing direction and opens it as soon as `Arrived` is received there. Consecutive one-way doors after it are opened by the timer without additional walking or arrival waits. The one-way delay starts after opening a gate; the general delay starts after other actions. Auto walks to furni with `can_walk`, `can_sit`, or `can_lie`; other furni are used immediately. For multi-tile walk targets, it picks a reachable open tile within the furni's footprint; if none is available, it waits without advancing while the arrival option is on. A `one_way_door` is always used, even if any of those flags are true. Repeat is on by default. Delays default to 250 ms for general actions and 500 ms for one-way gates (minimum 100 ms). Saying `:autoclick` during playback stops it and brings the editor to the front. Changing rooms stops and clears it.
 - `:mpu <URL>` — Adds a custom background at your current tile in this room and reloads it. Multiple backgrounds can be added; they stay configured for this room until the client closes.
 - `:mpuoffset <x> <y> <z>` — Changes the image offsets of the latest manually added background in this room and reloads it.
 - `:nompu` — Removes all manually added backgrounds in this room and reloads it.
@@ -72,7 +73,11 @@ This extension was developed with AI assistance, based on the original ideas beh
 
 - `:say <text>` — Says the text as-is, even if it looks like a command.
 - `:shout <text>` — Shouts the text as-is.
-- `:whisper <text>` — Whispers the text to the selected user.
+- `:whisper [user name] <text>` or `:whisper [account ID] <text>` — Whispers to the named user or account ID in the room; IDs must be in brackets, for example, `:whisper [388238324] hello world`.
+- `:whisper <text>` — Whispers the text to the selected user unless a bracketed name or account ID is supplied.
+- `:whisper [text]` — With no text after the closing bracket, whispers the bracket contents literally to the selected user, even if they match a user's name (for example, `:whisper [hello world]`).
+- While typing, adding a space after a room user's name in `:whisper <user name> ` automatically wraps the name in brackets; the unbracketed name is only an autocomplete step, not a valid recipient syntax. After sending a message to that recipient, the chat box keeps `:whisper [user name] ` ready for another message.
+- When a bracketed name or ID is followed by a message but the user is not found in the room, HPlus shows a not-found notice. If no recipient is selected for a message, it asks you to click a user first.
 - `:chatmute` — Mutes or unmutes room chat; muted messages remain in history.
 - `:fmutepets` — Mutes or unmutes pets.
 - `:fmutebots` — Mutes or unmutes bots.

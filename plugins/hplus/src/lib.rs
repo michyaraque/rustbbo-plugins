@@ -1,6 +1,7 @@
 mod appearance;
 mod area;
 mod arrivals;
+mod autoclick;
 mod clicks;
 mod dev_wardrobe;
 mod feedback;
@@ -28,6 +29,7 @@ use plugins::prelude::*;
 use appearance::Appearance;
 use area::Area;
 use arrivals::Arrivals;
+use autoclick::AutoClick;
 use clicks::Clicks;
 use dev_wardrobe::DeveloperWardrobe;
 use furnimarks::Furnimarks;
@@ -68,6 +70,8 @@ struct Toolbox {
     hotkeys: Hotkeys,
     #[part]
     arrivals: Arrivals,
+    #[part]
+    autoclick: AutoClick,
     #[part]
     filter: RoomFilter,
     #[part]

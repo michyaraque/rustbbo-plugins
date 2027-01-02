@@ -9,6 +9,9 @@ impl Toolbox {
         ui.group("Not as usual", |ui| self.draw_changes(ui));
         ui.group("For the curious", |ui| {
             self.numbers.draw(ui);
+            if ui.button("Open AutoClick").clicked() {
+                self.autoclick.open_or_stop();
+            }
             if ui.button("Advanced Quest Viewer").clicked() {
                 self.quests.open();
             }

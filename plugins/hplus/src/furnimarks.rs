@@ -158,6 +158,7 @@ impl Furnimarks {
 
     /// Clears every furni mark in the room.
     #[command("fmclear")]
+    #[command("furnimarkclear")]
     fn clear_marks(&mut self) {
         self.reset_marks();
         Chat.notice("Furnimarks cleared");
@@ -197,6 +198,7 @@ impl Furnimarks {
 
     /// Restores every furni hidden by :furnirem in the room.
     #[command("frclear")]
+    #[command("furniremclear")]
     fn clear_removed(&mut self) {
         self.restore_removed();
         Chat.notice("Removed furnis restored");

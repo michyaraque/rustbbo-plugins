@@ -26,5 +26,6 @@
   "Immutable …": "Immutable …",
   "Show Immutable prices in USD": "Mostrar preços da Immutable em USD",
   "When enabled, only NFT product codes are sent to Immutable. The avatar name and look stay private.": "Ao ativar, apenas os códigos dos produtos NFT são enviados à Immutable. O nome e a figura do avatar ficam privados.",
-  "No confirmed emerald price": "Sem preço confirmado em esmeraldas"
+  "No confirmed emerald price": "Sem preço confirmado em esmeraldas",
+  "Loading clothing catalog…": "Carregando o catálogo de roupas…"
 }

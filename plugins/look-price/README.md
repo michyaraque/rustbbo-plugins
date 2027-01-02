@@ -18,6 +18,6 @@ Immutable receives a GET request with product codes only. The request does not c
 
 The icon was drawn for this plugin. The two catalog images are cropped screenshots of earlier Look Price builds running in Rustbbo. The second shows optional Immutable pricing. Prices are examples from the time of capture.
 
-The mapping in data/hats.txt comes from plugins/look-organizer. The marketplace decoder, JSON reader and Immutable lookup are adapted from plugins/furni-price. Unknown garments are excluded.
+Garment IDs and product codes come from the Rustbbo 1.8.0 client catalog. On room entry, clothing details are read in batches of at most 150 every 50 ms; prices appear when the catalog is ready, including for newly added garments. The client metadata identifies NFT clothing. The marketplace decoder, JSON reader and Immutable lookup are adapted from plugins/furni-price. Unknown garments are excluded.
 
 Run cargo plugin check and cargo plugin dev from this directory. The mixed-panel test uses simulated replies.

@@ -1,39 +1,6 @@
 use std::collections::HashMap;
 
 #[derive(Default)]
-pub struct Catalog(HashMap<u32, (&'static str, bool)>);
-
-impl Catalog {
-    pub fn outfit(&mut self, figure: &str) -> (Vec<String>, Vec<String>) {
-        if self.0.is_empty() {
-            for line in include_str!("../data/hats.txt").lines() {
-                let mut fields = line.split_whitespace();
-                if let (Some(id), Some(kind), Some(code)) = (
-                    fields.next().and_then(|s| s.parse().ok()),
-                    fields.next(),
-                    fields.next(),
-                ) {
-                    self.0.insert(id, (code, kind == "n"));
-                }
-            }
-        }
-        let mut regular = Vec::new();
-        let mut nfts = Vec::new();
-        for part in figure.split('.') {
-            if let Some(id) = part.split('-').nth(1).and_then(|s| s.parse::<u32>().ok())
-                && let Some(&(code, nft)) = self.0.get(&id)
-            {
-                let codes = if nft { &mut nfts } else { &mut regular };
-                if !codes.iter().any(|known| known == code) {
-                    codes.push(code.to_owned());
-                }
-            }
-        }
-        (regular, nfts)
-    }
-}
-
-#[derive(Default)]
 pub struct Quote {
     pub asked: i64,
     attempts: u8,
@@ -101,35 +68,6 @@ impl Prices {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn ruth_in_the_demo_room() {
-        let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90.ha-1003-88";
-        assert_eq!(
-            Catalog::default().outfit(figure).0,
-            ["hween_cloth_r26_wizardgarb"]
-        );
-    }
-
-    #[test]
-    fn one_price_per_bundle() {
-        assert_eq!(
-            Catalog::default()
-                .outfit("hd-180-1.ch-3331-2.lg-3334-4.bad.ha-3329-3")
-                .0,
-            ["clothing_meowtfit", "clothing_flowercrown"]
-        );
-    }
-
-    #[test]
-    fn mixed_look_keeps_nft_bundles_out_of_credit_requests() {
-        let (regular, nfts) = Catalog::default().outfit("ch-4950-1.cc-4951-2.ha-3329-3");
-        assert_eq!(nfts, ["clothing_nfthabboshirt"]);
-        assert_eq!(regular, ["clothing_flowercrown"]);
-        let mut prices = Prices::default();
-        assert_eq!(prices.request(&regular, 1), Some("clothing_flowercrown"));
-        assert_eq!(prices.request(&regular, 2), None);
-    }
 
     #[test]
     fn retries_do_not_block_new_items_or_overwrite_answers() {

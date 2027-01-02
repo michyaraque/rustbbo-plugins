@@ -1,16 +1,23 @@
 use plugins::prelude::*;
+mod catalog;
 mod emeralds;
 mod immutable;
 mod json;
 mod offers;
 mod prices;
+use catalog::Catalog;
 use emeralds::Emeralds;
-use prices::{Catalog, Prices};
+use prices::Prices;
+use std::time::Duration;
+
+const CATALOG_DELAY: Duration = Duration::from_millis(50);
 
 #[plugin]
 struct LookPrice {
     #[skip]
     catalog: Catalog,
+    #[skip]
+    catalog_timer: Timer,
     #[skip]
     prices: Prices,
     #[skip]
@@ -48,10 +55,37 @@ impl Events for LookPrice {
         }
     }
 
+    fn room_entered(&mut self, _: &RoomEntered) {
+        self.catalog = Catalog::default();
+        self.catalog_timer
+            .after(CATALOG_DELAY, |plugin: &mut Self| {
+                plugin.catalog.ask();
+                plugin.next_catalog_batch();
+            });
+    }
+
     fn room_left(&mut self, _: &RoomLeft) {
+        self.catalog_timer.stop();
+        self.catalog = Catalog::default();
+        self.figure.clear();
+        self.codes.clear();
+        self.nfts.clear();
         self.prices = Prices::default();
         self.emeralds = Emeralds::default();
         self.page = 0;
+    }
+}
+
+impl LookPrice {
+    fn next_catalog_batch(&mut self) {
+        self.catalog_timer
+            .after(CATALOG_DELAY, |plugin: &mut Self| {
+                if plugin.catalog.go_on() {
+                    plugin.next_catalog_batch();
+                } else {
+                    plugin.figure.clear();
+                }
+            });
     }
 }
 
@@ -75,9 +109,13 @@ impl LookPrice {
 
     #[panel(Panel::User, "Look prices", if !user.look.figure.is_empty())]
     fn of_user(&mut self, ui: &mut Ui, user: User) {
+        if !self.catalog.ready() {
+            ui.text("Loading clothing catalog…").small();
+            return;
+        }
         if self.figure != user.look.figure {
             self.figure = user.look.figure.clone();
-            (self.codes, self.nfts) = self.catalog.outfit(&self.figure);
+            (self.codes, self.nfts) = self.catalog.outfit(&user.look);
             self.page = 0;
         }
         if self.codes.is_empty() && self.nfts.is_empty() {
@@ -151,6 +189,11 @@ impl LookPrice {
         {
             ui.separator();
             let name = FurniClass::named(code)
+                .or_else(|| {
+                    (index >= size)
+                        .then(|| FurniClass::named(format!("nft_{code}")))
+                        .flatten()
+                })
                 .map(|class| class.name)
                 .filter(|name| !name.is_empty())
                 .unwrap_or_else(|| code.clone());
@@ -196,15 +239,103 @@ mod tests {
     use super::*;
     use plugins::testing::Client;
 
+    fn catalog_fixture(client: &mut Client<LookPrice>) {
+        let normal = "clothing_flowercrown";
+        let nft = "clothing_nft26_snowcoat";
+        let token = format!("nft_{nft}");
+        let codes = vec![normal.to_owned(), token.clone()];
+        client.when(
+            || Furniture.class_named(&token),
+            Some(FurniClass {
+                code: token.clone(),
+                name: "NFT Snowcoat".into(),
+                ..Default::default()
+            }),
+        );
+        client.when(
+            || Furniture.classes(FurniKind::Clothing),
+            codes
+                .iter()
+                .map(|code| FurniClass {
+                    code: code.clone(),
+                    ..Default::default()
+                })
+                .collect(),
+        );
+        client.when(
+            || Furniture.details(&codes),
+            vec![
+                Some(FurniDetails {
+                    garments: vec![3329],
+                    ..Default::default()
+                }),
+                Some(FurniDetails {
+                    garments: vec![6653, 6654],
+                    line: "nft26".into(),
+                    ..Default::default()
+                }),
+            ],
+        );
+    }
+
+    #[test]
+    fn open_panel_refreshes_after_catalog_finishes() {
+        let mut client = Client::with(LookPrice::default());
+        let mut user = client.enters("Ruth");
+        user.look.figure = "ha-90001-1".into();
+        let codes: Vec<_> = (0..151).map(|i| format!("new_clothing_{i}")).collect();
+        client.when(
+            || Furniture.classes(FurniKind::Clothing),
+            codes
+                .iter()
+                .map(|code| FurniClass {
+                    code: code.clone(),
+                    ..Default::default()
+                })
+                .collect(),
+        );
+        client.when(|| Furniture.details(&codes[..150]), vec![None; 150]);
+        client.when(
+            || Furniture.details(&codes[150..]),
+            vec![Some(FurniDetails {
+                garments: vec![90001],
+                ..Default::default()
+            })],
+        );
+        client.when(|| Furniture.class_named(&codes[150]), None);
+        assert!(
+            client
+                .open_on(LookPrice::OF_USER, &user)
+                .shows("Loading clothing catalog…")
+        );
+        client.wait(Duration::from_millis(100));
+        assert!(!client.plugin().catalog.ready());
+        assert!(
+            client
+                .open_on(LookPrice::OF_USER, &user)
+                .shows("Loading clothing catalog…")
+        );
+        client.wait(Duration::from_millis(50));
+        assert!(client.plugin().catalog.ready());
+        assert!(client.open_on(LookPrice::OF_USER, &user).shows(&codes[150]));
+        assert!(client.did(|| Market.ask_prices(&codes[150])));
+    }
+
     #[test]
     fn emerald_prices_work_without_immutable() {
         let mut client = Client::with(LookPrice::default());
+        catalog_fixture(&mut client);
+        client.wait(Duration::from_millis(100));
         let mut user = client.enters("Ruth");
         user.look.figure = "ch-6653-1.lg-6654-3".into();
         let nft = "clothing_nft26_snowcoat";
         client.when(|| Furniture.class_named(nft), None);
         let mut packet = PacketIn::new(Incoming::MarketPlaceOffers, Vec::new());
-        packet.write((1, ((1, 1, 5), (nft, 7, 1), (32, 60, 37, 1)), 1));
+        packet.write((
+            1,
+            ((1, 1, 5), (format!("nft_{nft}"), 7, 1), (32, 60, 37, 1)),
+            1,
+        ));
         assert!(!client.happens(packet).is_cancelled());
         let mut panel = client.open_on(LookPrice::OF_USER, &user);
         assert!(panel.shows("32 emeralds"));
@@ -215,6 +346,8 @@ mod tests {
     #[test]
     fn mixed_panel_keeps_credit_and_immutable_quotes_separate() {
         let mut client = Client::with(LookPrice::default());
+        catalog_fixture(&mut client);
+        client.wait(Duration::from_millis(100));
         let mut user = client.enters("Ruth");
         user.look.figure = "ha-3329-3.ch-6653-1.lg-6654-3".into();
         let normal = "clothing_flowercrown";

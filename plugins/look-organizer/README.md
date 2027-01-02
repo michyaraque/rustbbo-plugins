@@ -21,12 +21,10 @@ A window to change your look, like the one of the client, with your clothes in o
 
 ## Where its data comes from
 
-- **The kind of a garment.** `data/hats.txt` has, for each garment that is sold, its number, its kind and the code of its furni.
-  It comes from the public list of furni of Habbo and goes inside the plugin. A garment newer than it is shown as Claimed until the
-  next version.
+- **The kind and the name of a garment.** The client tells them, from the furni that gives it, so new clothes are known without a new
+  version. `data/exceptions.txt` has the few furni whose code does not say what they are.
 - **Where the avatar stands.** `data/boxes.bin` has the box of each garment in its eight directions, measured from the clothes of
   Habbo. It only centres the avatar. A garment that is not there is worn just the same.
-- **The small looks** are asked to the imaging of Habbo, with the look and nothing else.
 
 The pictures of the tabs, the hat of the icon and the marks of HC, rare, limited and NFT come from the Habbo client. The rest was
 made for this plugin.

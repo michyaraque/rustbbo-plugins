@@ -1,7 +1,6 @@
 use plugins::prelude::*;
 
 pub const WIDTH: i32 = 17;
-/// The height of the button at each end.
 pub const BUTTON: i32 = 16;
 const WHITE: u32 = 0xFFFFFF;
 const FACE: u32 = 0xD9D9D9;
@@ -9,7 +8,6 @@ const NOTCH: u32 = 0xA0A0A0;
 const TRACK: u32 = 0xBEBBB4;
 const TRACK_EDGE: u32 = 0x85837E;
 
-/// What a click in each piece of the bar does.
 #[derive(Debug, Clone, Copy)]
 pub struct Ids {
     pub thumb: u32,
@@ -23,13 +21,11 @@ fn block(draw: &mut Sketch, (x, y): (i32, i32), (width, height): (i32, i32), col
     }
 }
 
-/// A white piece with its grey face.
 fn piece(draw: &mut Sketch, (x, y): (i32, i32), height: i32, id: u32) {
     block(draw, (x + 1, y), (WIDTH - 2, height), WHITE, id);
     block(draw, (x + 3, y + 2), (WIDTH - 6, height - 4), FACE, id);
 }
 
-/// The bar of the lists of the client, with its thumb this far from the button above.
 pub fn draw(draw: &mut Sketch, x: i32, height: i32, (top, size): (i32, i32), ids: Ids) {
     draw.rect((x, 0), (WIDTH as u32, height as u32)).color(Color::BLACK).round(3).id(ids.thumb);
     let track = height - 2 * BUTTON;

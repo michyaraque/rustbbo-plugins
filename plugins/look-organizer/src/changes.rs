@@ -1,6 +1,5 @@
 use plugins::prelude::*;
 
-/// The parts of the look that the player changed and may not have saved.
 #[derive(Debug, Default)]
 pub struct Changes(Vec<LookPart>);
 
@@ -14,7 +13,6 @@ impl Changes {
         self.0.clear();
     }
 
-    /// Adds what is not the same in both looks.
     pub fn note(&mut self, before: &Look, after: &Look) {
         if before == after {
             return;
@@ -26,7 +24,6 @@ impl Changes {
         }
     }
 
-    /// What is worn now with only the changes of the one that is tried on. The clothes of a gender do not go with those of the other.
     pub fn over(&self, tried: &Look, now: &Look) -> Look {
         if tried.gender != now.gender {
             return tried.clone();

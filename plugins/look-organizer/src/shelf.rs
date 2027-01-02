@@ -10,15 +10,12 @@ use crate::standing;
 pub const COLUMNS: usize = 6;
 pub const SIDE: i32 = 50;
 const PITCH: i32 = 54;
-/// What is left free over and under the tallest garment of a row.
 const AIR: i32 = 4;
 const WIDTH: i32 = 350;
 pub const HEIGHT: i32 = 200;
-/// The height of the bar of filters, which is of the clothes when it is not seen.
 pub const LIFT: i32 = 27;
 pub const TITLE: i32 = 21;
 const SHORTEST_THUMB: i32 = 30;
-/// How much is seen of what the player does not have.
 const MISSING: u8 = 50;
 const NOTHING: u32 = 0;
 const STAR: u32 = 1_000_000;
@@ -27,7 +24,6 @@ const SCROLL: u32 = 2_000_000;
 const UP: u32 = SCROLL + 1;
 const DOWN: u32 = SCROLL + 2;
 
-/// What the player did in the shelf.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Wish {
     Wear(u32),
@@ -47,30 +43,24 @@ enum Thing<'a> {
 struct Placed<'a> {
     x: i32,
     y: i32,
-    /// The room it has, which is more for the garments that would step on others.
     wide: i32,
     tall: i32,
-    /// Where it ends. A title is only seen with the row under it.
     end: i32,
     thing: Thing<'a>,
 }
 
 impl Thing<'_> {
-    /// How many columns it takes, and how tall its row must be at least.
     fn room(&self) -> (usize, i32) {
         let (wide, tall) = if let Thing::Hat(hat) = self { hat.size } else { (0, 0) };
         (if wide > PITCH { 2 } else { 1 }, (tall + AIR).max(SIDE))
     }
 }
 
-/// Every hat in its place, in a drawing that is taller than what is seen of it.
 #[derive(Debug)]
 pub struct Shelf<'a> {
     things: Vec<Placed<'a>>,
     height: i32,
-    /// Where each row starts. The shelf always starts at one of them, for no row to be cut.
     starts: Vec<i32>,
-    /// How much of it is seen at once.
     seen: i32,
 }
 
@@ -93,29 +83,24 @@ impl<'a> Shelf<'a> {
         shelf
     }
 
-    /// One for other things, which are drawn apart and are told by their number.
     pub fn plain(starts: Vec<i32>, height: i32, seen: i32) -> Self {
         Self { things: Vec::new(), height, starts, seen }
     }
 
-    /// Whether all of something is seen, from where it starts to where it ends. What is taller than the shelf is seen at its start.
     pub fn sees(&self, y: i32, end: i32) -> bool {
         y == 0 || y > 0 && end <= self.seen
     }
 
-    /// The last row that starts here or before, without going past the end.
     pub fn row_at(&self, scroll: i32) -> i32 {
         let at = self.starts.partition_point(|start| *start <= scroll.clamp(0, self.farthest()));
         at.checked_sub(1).map_or(0, |at| self.starts[at])
     }
 
-    /// The row that is so many rows under this one, or over it.
     fn row_after(&self, scroll: i32, rows: i32) -> i32 {
         let at = self.starts.partition_point(|start| *start < scroll) as i32 + rows;
         self.starts.get(at.max(0) as usize).copied().unwrap_or(i32::MAX).min(self.farthest())
     }
 
-    /// Puts things in rows, each one as tall as the tallest of its garments.
     fn fill(&mut self, things: impl Iterator<Item = Thing<'a>>) {
         let (mut row, mut column) = (self.things.len(), 0);
         for thing in things {
@@ -149,7 +134,6 @@ impl<'a> Shelf<'a> {
         self.seen - 2 * bar::BUTTON
     }
 
-    /// The first row from which everything that is left is seen.
     pub fn farthest(&self) -> i32 {
         let is_last = |start: &&i32| self.height - **start <= self.seen;
         self.starts.iter().find(is_last).or(self.starts.last()).copied().unwrap_or_default()
@@ -163,9 +147,7 @@ impl<'a> Shelf<'a> {
     pub fn draw(&self, draw: &mut Sketch, scroll: i32, part: LookPart, worn: Option<&Garment>, inks: &Inks, hand: Hand) {
         let worn_key = worn.map(|worn| (worn.number, worn.colors.as_slice()));
         let seen: Vec<_> = self.things.iter().filter(|placed| self.sees(placed.y - scroll, placed.end - scroll)).collect();
-        // Most of what the player does changes nothing here, and a garment costs more than anything else of the window.
         draw.layer((&seen, part, worn_key, inks, self.height, self.seen, scroll), |draw| self.draw_seen(draw, &seen, scroll, part, worn, inks));
-        // The star of the one under the pointer is drawn apart, for the garments not to be drawn again with each move.
         let is_under = |hat: &Hat| hand.on(hat.number) != Feel::Still || hand.on(STAR + hat.number) != Feel::Still;
         let under = seen.iter().find_map(|placed| match placed.thing {
             Thing::Hat(hat) if !hat.is_favourite && is_under(hat) => Some((placed.x, placed.y - scroll, STAR + hat.number)),
@@ -239,7 +221,6 @@ fn draw_garment(draw: &mut Sketch, hat: &Hat, (x, y): (i32, i32), (wide, tall): 
     }
     draw.rect((x, y), (wide as u32, tall as u32)).opacity(0).id(hat.number);
     let (alone, middle) = (alone(hat, part, worn, inks), (x + 3 + wide / 2, y + tall / 2));
-    // The marks are in the corners below.
     let foot = y + tall - SIDE;
     let opacity = if hat.is_mine { 100 } else { MISSING };
     if part == LookPart::Body {
@@ -261,7 +242,6 @@ fn draw_garment(draw: &mut Sketch, hat: &Hat, (x, y): (i32, i32), (wide, tall): 
     draw.rect((x, y), STAR_SIZE).opacity(0).id(STAR + hat.number);
 }
 
-/// A look that only has this garment, with the colours of the one that is worn.
 fn alone(hat: &Hat, part: LookPart, worn: Option<&Garment>, inks: &Inks) -> Look {
     let mut look = Look::new("", Gender::Male);
     look.put_on(painted(part, hat.number, hat.areas, worn, inks));

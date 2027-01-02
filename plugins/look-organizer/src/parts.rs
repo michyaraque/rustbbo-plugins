@@ -1,7 +1,6 @@
 use plugins::prelude::*;
 
 pub const HEAD: usize = 1;
-/// The tabs with clothes, in their order: what can be changed in each one, with its picture in the editor.
 pub const PAGES: [&[(LookPart, &str)]; 5] = [
     &[(LookPart::Body, "")],
     &[
@@ -20,10 +19,8 @@ pub const PAGES: [&[(LookPart, &str)]; 5] = [
     &[(LookPart::Trousers, "bottom_trousers"), (LookPart::Shoes, "bottom_shoes"), (LookPart::Belt, "bottom_accessories")],
     &[(LookPart::Pet, "icon_misc_pets"), (LookPart::Extra, "icon_misc_misc")],
 ];
-/// What each tab shows first.
 pub const FIRSTS: [LookPart; PAGES.len()] = [LookPart::Body, LookPart::Hat, LookPart::Shirt, LookPart::Trousers, LookPart::Pet];
 
-/// What a garment without a name of its own is called.
 pub fn name_of(part: LookPart) -> &'static str {
     match part {
         LookPart::Body => "Face",
@@ -44,7 +41,6 @@ pub fn name_of(part: LookPart) -> &'static str {
     }
 }
 
-/// The look the editor begins with when the gender changes.
 pub fn usual_look(gender: Gender) -> Look {
     let figure = match gender {
         Gender::Female => "hr-515-33.hd-600-1.ch-635-70.lg-716-66-62.sh-735-68",

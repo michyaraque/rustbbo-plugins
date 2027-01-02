@@ -3,19 +3,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use plugins::prelude::*;
 
-/// What needs the club in a part of the look: its clothes, with how many colours each one has, and its colours.
 #[derive(Debug, Default)]
 struct Needs {
     clothes: BTreeMap<u32, (u32, bool)>,
     colors: BTreeSet<u32>,
 }
 
-/// What needs the club in each part. It never changes and its lists are long, so each one is asked for only once.
 #[derive(Debug, Default)]
 pub struct ClubNeeds(RefCell<BTreeMap<(String, bool), Needs>>);
 
 impl ClubNeeds {
-    /// Whether a garment, or a colour that is seen in it, is only for the club.
     pub fn has(&self, worn: &Garment, gender: Gender) -> bool {
         let mut known = self.0.borrow_mut();
         let needs = known.entry((worn.part.code().to_owned(), gender == Gender::Female)).or_default();
@@ -28,7 +25,6 @@ impl ClubNeeds {
     }
 }
 
-/// Whether the player has the club. While the client does not know it, they are not stopped.
 pub fn is_member() -> bool {
     Me.about().is_none_or(|me| me.club != Club::None)
 }

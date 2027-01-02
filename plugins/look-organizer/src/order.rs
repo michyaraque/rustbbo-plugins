@@ -25,16 +25,13 @@ pub enum Filter {
     Only(Group),
 }
 
-/// A garment of the shelf, of any part.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Hat {
     pub number: u32,
     pub areas: u32,
     pub kind: Kind,
     pub is_favourite: bool,
-    /// Whether the player has it. The others are only to try them on.
     pub is_mine: bool,
-    /// How wide and how tall it is drawn.
     pub size: (i32, i32),
 }
 
@@ -50,7 +47,6 @@ impl First {
     }
 }
 
-/// The clothes of each group that has any. With all of them in sight, the favourites go together on top; in the other lists, before the others of their group.
 pub fn grouped(hats: &[Hat], filter: Filter, first: First, age: Age) -> Vec<(Group, Vec<Hat>)> {
     let is_seen = |hat: &&Hat| match filter {
         Filter::All => true,
@@ -65,7 +61,6 @@ pub fn grouped(hats: &[Hat], filter: Filter, first: First, age: Age) -> Vec<(Gro
     let order = first.groups();
     let of = |group: Group| {
         let mut found: Vec<Hat> = hats.iter().filter(is_seen).filter(|hat| place(hat) == group).cloned().collect();
-        // The favourites that go together follow the order of the groups they leave.
         let turn = |hat: &Hat| order.iter().position(|one| group == Group::Favourite && *one == hat.kind.group());
         found.sort_by_key(|hat| (!hat.is_favourite, turn(hat), if age == Age::Newest { u32::MAX - hat.number } else { hat.number }));
         (group, found)

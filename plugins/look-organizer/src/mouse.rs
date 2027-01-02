@@ -1,6 +1,5 @@
 use plugins::ui::{CanvasTouch, Gesture};
 
-/// How something that can be clicked is now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Feel {
     Still,
@@ -8,7 +7,6 @@ pub enum Feel {
     Down,
 }
 
-/// Each of the drawings that have buttons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Place {
     Band,
@@ -22,8 +20,6 @@ pub enum Place {
     Wardrobe(u32),
 }
 
-/// Where the pointer is, for the buttons to look like the ones of the hotel. There is one for all the drawings, because the one that
-/// the pointer leaves for another is not told.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Mouse {
     at: Option<Place>,
@@ -31,7 +27,6 @@ pub struct Mouse {
     is_down: bool,
 }
 
-/// The same for one of the drawings, which only changes when something of its own does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Hand(Option<(u32, bool)>);
 

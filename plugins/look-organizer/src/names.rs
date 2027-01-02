@@ -1,4 +1,3 @@
-/// The words without capital letters or accents, to find them however they are written.
 pub fn plain(words: &str) -> String {
     let without_accent = |letter: char| match letter {
         'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
@@ -13,7 +12,6 @@ pub fn plain(words: &str) -> String {
     words.to_lowercase().chars().map(without_accent).collect()
 }
 
-/// Whether a name has every word that is looked for, in any order. Both are already plain.
 pub fn has(name: &str, wanted: &str) -> bool {
     !name.is_empty() && wanted.split_whitespace().all(|word| name.contains(word))
 }

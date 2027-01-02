@@ -43,18 +43,43 @@ fn without_sections_the_next_kind_goes_on_in_the_same_line() {
     assert_eq!(Shelf::new(&groups, true, false).farthest(), 11 * 50 + 2 * shelf::TITLE - shelf::HEIGHT);
 }
 
+const SOLD: [(&str, &str, &str, &[u32]); 8] = [
+    ("clothing_nftsilkbandana", "Silk bandana", "", &[5866]),
+    ("clothing_birdmask", "Bird mask", "nft2022", &[5867]),
+    ("clothing_r22_crown", "Crown", "", &[6052]),
+    ("clothing_ltd21_wings", "Wings", "", &[5364, 5365]),
+    ("clothing_goldpack2", "Gold pack", "clothing", &[3574]),
+    ("clothing_r25_habubu", "Habubu", "", &[6500]),
+    ("clothing_r2d2", "clothing_r2d2 name", "", &[3843]),
+    ("clothing_copy", "Another crown", "", &[6052]),
+];
+
+fn hotel_sells(client: &mut Client<LookOrganizer>) {
+    let class = |(code, name, ..): (&str, &str, &str, &[u32])| FurniClass { code: code.to_owned(), name: name.to_owned(), ..FurniClass::default() };
+    let details = |(.., line, garments): (&str, &str, &str, &[u32])| Some(FurniDetails { line: line.to_owned(), garments: garments.to_vec(), ..FurniDetails::default() });
+    client.when(|| Furniture.classes(FurniKind::Clothing), SOLD.map(class).to_vec());
+    let codes = SOLD.map(|(code, ..)| code.to_owned());
+    client.when(|| Furniture.details(&codes), SOLD.map(details).to_vec());
+}
+
 #[test]
-fn the_catalog_knows_every_line_of_its_file() {
-    let catalog = Catalog::load();
-    let sold = |number| GarmentChoice { number, colors: 1, needs_club: false, is_sold: true };
-    let kinds = [5866, 6052, 5364, 3843, 1].map(|number| catalog.kind(&sold(number)));
-    assert_eq!(kinds, [Kind::Nft, Kind::Rare, Kind::Limited, Kind::Redeemed, Kind::Redeemed]);
-    assert_eq!(catalog.code(5866), Some("clothing_nftsilkbandana"));
+fn the_kind_and_the_name_of_what_is_sold_come_from_the_hotel() {
+    let mut client = client(LookOrganizer::default());
+    client.command("clothes");
+    client.wait(Duration::from_millis(200));
+    let catalog = &client.plugin().catalog;
+    let kind = |number| catalog.kind(&GarmentChoice { number, colors: 1, needs_club: false, is_sold: true });
+    assert_eq!([5866, 5867].map(kind), [Kind::Nft; 2]);
+    assert_eq!([5364, 5365].map(kind), [Kind::Limited; 2]);
+    assert_eq!([6052, 3574].map(kind), [Kind::Rare; 2], "an old one does not say it in its code");
+    assert_eq!([6500, 3843, 1].map(kind), [Kind::Redeemed; 3]);
+    assert_eq!([6052, 3843, 1].map(|number| catalog.name(number)), [Some("Crown"), None, None]);
 }
 
 fn client(plugin: LookOrganizer) -> Client<LookOrganizer> {
     let mut client = Client::with(plugin);
     client.is_in_the_club(Club::Vip);
+    hotel_sells(&mut client);
     let choice = |number, is_sold| GarmentChoice { number, colors: 1, needs_club: false, is_sold };
     let gender = Me.user().map_or(Gender::Male, |me| me.look.gender);
     client.when(|| Looks.garments(LookPart::Hat, gender), vec![choice(1006, false), choice(5866, true), choice(6052, true)]);
@@ -169,25 +194,6 @@ fn going_back_takes_off_what_was_tried_on() {
 }
 
 #[test]
-fn the_saved_looks_are_asked_for_a_few_at_a_time_and_a_wrong_answer_does_not_stop_the_others() {
-    let mut client = client(LookOrganizer::default());
-    client.command("clothes");
-    let look = |place: u32| Look { figure: format!("hd-180-{place}"), ..parts::usual_look(Gender::Male) };
-    let looks: Vec<SavedLook> = (1..=6).map(|place| SavedLook { place, look: look(place) }).collect();
-    client.happens(Wardrobe { looks });
-    let state = |client: &Client<LookOrganizer>, place| match client.plugin().small.of(&look(place), 0) {
-        Seen::Waiting => 'w',
-        Seen::Missing => 'm',
-        Seen::Here(..) => 'h',
-    };
-    for place in 1..=6 {
-        assert_eq!(state(&client, place), 'w');
-        client.page_replies("https://www.habbo.com/habbo-imaging/avatarimage", WebReply { status: 200, body: b"not a picture".to_vec(), ..WebReply::default() });
-        assert_eq!(state(&client, place), 'm');
-    }
-}
-
-#[test]
 fn a_collectible_look_is_worn_whole_and_only_while_nothing_of_it_changes() {
     let own = CollectibleLook { id: "101".into(), look: boy("hd-190-8.ch-3111-73.lg-3116-1320.ha-6052-61") };
     let wears = |look: Look| {
@@ -253,7 +259,6 @@ fn a_garment_without_colours_does_not_forget_those_of_before() {
 #[test]
 fn a_garment_never_steps_on_another() {
     let sized = |number, size| Hat { size, ..hat(number, Kind::Rare, false) };
-    // One taller than its place makes its row taller, and one wider takes two columns.
     let taller = [(Group::Rare, (1..=12).map(|number| sized(number, (40, if number == 2 { 80 } else { 40 }))).collect())];
     assert_eq!(Shelf::new(&taller, false, false).seen(0).farthest(), 84);
     let wider = [(Group::Rare, (1..=6).map(|number| sized(number, (if number == 6 { 70 } else { 40 }, 40))).collect())];
@@ -285,7 +290,6 @@ fn before_entering_again_the_clothes_of_the_wardrobe_are_known_to_be_yours() {
 fn the_shelf_only_shows_whole_rows() {
     let sized = |number| Hat { size: (40, if number == 8 { 80 } else { 40 }), ..hat(number, Kind::Rare, false) };
     let groups = [(Group::Rare, (1..=36).map(sized).collect())];
-    // The rows start at 0, 21 (the first one, after its title), 71, 155, 205, 255 and 305, and the last one ends at 305.
     let shelf = Shelf::new(&groups, true, false);
     assert_eq!([0, 20, 21, 70, 71, 999].map(|scroll| shelf.row_at(scroll)), [0, 0, 21, 21, 71, 155]);
     assert!(shelf.sees(0, 71) && shelf.sees(155, 200) && shelf.sees(0, 300));
@@ -357,4 +361,22 @@ fn what_needs_the_club_is_not_saved_without_it() {
     assert_eq!(lack(Club::None, "ha-1006-61-1320", "ha-1006-61"), None, "a colour that the garment does not have");
     assert_eq!(lack(Club::None, "ha-1024-61", "ha-1024-61"), None, "what they already wear");
     assert_eq!(lack(Club::Club, "ha-1024-1320", "ha-1006-61"), None);
+}
+
+#[test]
+fn three_lines_of_looks_fit_in_the_window() {
+    assert_eq!([0, 21, 22, 28].map(|looks| extras::fit(looks, shelf::HEIGHT)), [true, true, false, false]);
+    assert_eq!([shelf::HEIGHT, shelf::HEIGHT + 4 * shelf::SIDE].map(extras::whole_lines), [192, 390]);
+}
+
+#[test]
+fn a_garment_that_is_already_worn_does_not_stop_saving() {
+    let number = boy(WORN).garments()[0].number;
+    let can_save = |outside: &str| {
+        let plugin = LookOrganizer { look: boy(WORN), borrowed: [number].into(), owned: Some(vec![]), ..LookOrganizer::default() };
+        let mut client = client(plugin);
+        client.change_user("Me", |me| me.look = boy(outside));
+        client.plugin().can_save()
+    };
+    assert_eq!([WORN, "hd-99999-1"].map(can_save), [true, false]);
 }

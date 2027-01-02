@@ -1,12 +1,9 @@
 use plugins::prelude::*;
 
-/// Where the parts of each garment fall in the eight directions, as the client places them. Its index, sorted by number, comes
-/// first: number, the kinds it hides, where its boxes start and how many kinds it has.
 const BOXES: &[u8] = include_bytes!("../data/boxes.bin");
 const ENTRY: usize = 16;
 const KIND: usize = 1 + 8 * 8;
 const EMPTY: i16 = i16::MAX;
-/// Half of the picture of an avatar in a canvas.
 const HALF: (i32, i32) = (32, 55);
 
 type Box4 = [i32; 4];
@@ -15,7 +12,6 @@ fn word(at: usize) -> usize {
     BOXES.get(at..at + 4).and_then(|bytes| bytes.try_into().ok()).map_or(0, u32::from_le_bytes) as usize
 }
 
-/// The kinds a garment hides, where its boxes start and how many there are.
 fn garment(number: usize) -> Option<(usize, usize, usize)> {
     let (mut from, mut to) = (0, word(0));
     let boxes = 4 + to * ENTRY;
@@ -37,13 +33,11 @@ fn box_at(at: usize) -> Option<Box4> {
     (sides[0] != EMPTY).then(|| sides.map(i32::from))
 }
 
-/// The room a look takes around the place where it stands.
 fn bounds(look: &Look, facing: usize) -> Option<Box4> {
     let numbers = look.figure.split('.').filter_map(|part| part.split('-').nth(1)?.parse().ok());
     room_of(&numbers.filter_map(garment).collect::<Vec<_>>(), facing)
 }
 
-/// The room that some garments take together, each one as `garment` tells it.
 fn room_of(garments: &[(usize, usize, usize)], facing: usize) -> Option<Box4> {
     let hidden = garments.iter().fold(0, |all, (hides, ..)| all | hides);
     let kinds = garments.iter().flat_map(|(_, start, count)| (0..*count).map(move |kind| start + kind * KIND));
@@ -51,22 +45,18 @@ fn room_of(garments: &[(usize, usize, usize)], facing: usize) -> Option<Box4> {
     seen.reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])])
 }
 
-/// The middle that must be asked for so that the look stands at `feet`. The client puts there the middle of all that is drawn, and a
-/// tall hat would push the body down.
 pub fn middle(look: &Look, facing: usize, feet: (i32, i32)) -> (i32, i32) {
     let Some([left, top, right, bottom]) = bounds(look, facing % 8) else { return (feet.0, feet.1 - 44) };
     let moved = |half: i32, from: i32, to: i32| (2 * half - (to - from)).div_euclid(2) - from;
     (feet.0 + HALF.0 - moved(HALF.0, left, right), feet.1 + HALF.1 - moved(HALF.1, top, bottom))
 }
 
-/// The editor shows each garment from the first of these sides in which it is drawn.
 const SIDES: [Direction; 6] = [Direction::East, Direction::West, Direction::North, Direction::South, Direction::SouthEast, Direction::NorthEast];
 
 pub fn side_of(alone: &Look) -> Direction {
     SIDES.into_iter().find(|side| bounds(alone, *side as usize).is_some()).unwrap_or(Direction::East)
 }
 
-/// How wide and how tall a garment is as the shelf shows it, or nothing when it is newer than this list.
 pub fn size_of(number: u32) -> (i32, i32) {
     let Some(garment) = garment(number as usize) else { return (0, 0) };
     let room = SIDES.into_iter().find_map(|side| room_of(&[garment], side as usize));

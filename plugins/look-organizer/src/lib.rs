@@ -16,12 +16,11 @@ mod order;
 mod palette;
 mod parts;
 mod shelf;
-mod small;
 mod standing;
 #[cfg(test)]
 mod tests;
 
-use board::{AGES, COLUMNS, Click, FACE, FIGURE, FIRSTS, Menu, PLACES, PLACES_IN_COLUMN, Paper, draw_arrows, draw_band, draw_grip, draw_label, draw_menu, draw_reset, draw_save, draw_tip, draw_turn};
+use board::{AGES, COLUMNS, Click, FIRSTS, Menu, PLACES, PLACES_IN_COLUMN, Paper, draw_arrows, draw_band, draw_grip, draw_label, draw_menu, draw_reset, draw_save, draw_tip, draw_turn};
 use catalog::{Catalog, Group, Kind};
 use changes::Changes;
 use club::ClubNeeds;
@@ -29,10 +28,9 @@ use order::{Age, Filter, First, Hat, grouped};
 use palette::Palette;
 use extras::{EXTRAS, Extra, Icon, Life, Span};
 use inks::{Inks, LastInks};
-use mouse::{Feel, Hand, Mouse, Place};
+use mouse::{Feel, Mouse, Place};
 use parts::{HEAD, PAGES};
 use shelf::{Shelf, Wish, painted};
-use small::{Seen, Small, draw_small};
 
 const FACINGS: [Direction; 8] = [
     Direction::South,
@@ -44,25 +42,20 @@ const FACINGS: [Direction; 8] = [
     Direction::East,
     Direction::SouthEast,
 ];
-/// How much larger the avatar is seen.
+const ARROWS: u32 = 24;
+const SMALL: (u32, u32) = (30, 54);
+const MOMENT: Duration = Duration::from_millis(50);
 const LARGE: u32 = 2;
-/// Where the avatar stands in its canvas, and half of each line of its shadow.
 const FEET: (i32, i32) = (32, 101);
-/// The client only saves for a plugin in these places of the wardrobe. For the others the plugin tells it to the hotel.
 const SAVED_PLACES: u32 = 10;
-/// The first places of the wardrobe, which the club has. The others are of the VIP club.
 const CLUB_PLACES: u32 = 5;
-/// Where its feet are in the window, half of the height that the client gives to an avatar this large, and what it leaves between two things.
 const FLOOR: i32 = 230;
 const DRESSED: i32 = 105;
 const GAP: i32 = 3;
-/// Where the button that turns it is: the box of the avatar must end over it.
 const TURNED: i32 = 258;
 const SHADOW: [i32; 18] = [5, 9, 11, 13, 14, 15, 16, 16, 17, 17, 16, 16, 15, 14, 13, 11, 9, 5];
-/// The first tabs are of clothes.
 const CLOTHES: usize = PAGES.len();
 const HATS: &str = "\u{A0}";
-/// Its tabs have no words, and this one is told apart by a letter that is not seen.
 const TABS: [(&str, Image); 8] = [
     ("", image!("tab-generic.png")),
     (HATS, image!("tab-head.png")),
@@ -76,7 +69,6 @@ const TABS: [(&str, Image); 8] = [
 
 const ENTER_AGAIN: &str = "To see all your claimed clothes, leave Habbo and enter again. Only this once";
 
-/// What is drawn in the window, which is a view of its own in each of its heights.
 struct Board<'v> {
     me: &'v mut CanvasPart,
     paper: &'v mut CanvasPart,
@@ -119,19 +111,18 @@ heights! {
     (_, true) => FullBoard0 "board-0-full.html"
 }
 
-fn draw_place(draw: &mut Sketch, place: u32, seen: Option<&(&Look, Seen<'_>)>, hand: Hand) {
-    let ground = match hand.on(FACE + place) {
-        Feel::Still => 0xADADAD,
-        Feel::Under => 0xE1E1E1,
-        Feel::Down => 0x8A8A8A,
-    };
-    draw.rect((FIGURE, 0), (30, 46)).color(Color::of(ground)).round(4);
-    let Some((look, seen)) = seen else { return };
-    draw_small(draw, (FIGURE, 0), look, seen);
-    draw.rect((FIGURE, 0), (30, 46)).opacity(0).id(FACE + place);
+fn empty_place_style() -> Style {
+    Style::new().color(Color::of(0xADADAD)).round(4)
 }
 
-/// Why something that is tried on can't be saved.
+fn place_style() -> Style {
+    empty_place_style().hovered(|style| style.color(Color::of(0xE1E1E1))).pressed(|style| style.color(Color::of(0x8A8A8A)))
+}
+
+fn stand(ui: &mut Ui, look: &Look) {
+    ui.boxed(|ui| _ = ui.avatar(look).facing(Direction::South).small()).style(Style::new()).padding(0).width(SMALL.0).height(SMALL.1);
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Lack {
     Garment,
@@ -160,63 +151,48 @@ struct LookOrganizer {
     age: Age,
     favourites: BTreeSet<u32>,
     owned: Option<Vec<u32>>,
-    /// How long each effect of the player lasts.
     spans: BTreeMap<u32, Span>,
-    /// The last colours of each part of the look.
     last_inks: LastInks,
     #[skip]
     catalog: Catalog,
     #[skip]
+    is_asking: bool,
+    #[skip]
     choices: Vec<GarmentChoice>,
     #[skip]
     colors: Vec<GarmentColor>,
-    /// The clothes in their order, which only changes when the player does something.
     #[skip]
     sorted: Option<Vec<(Group, Vec<Hat>)>>,
-    /// The words about the garment that is worn, and which one it is.
     #[skip]
     words: Option<(u32, (String, Kind))>,
     #[skip]
     wardrobe: [Option<Look>; PLACES],
     #[skip]
-    small: Small,
-    /// Whether the small pictures are still being made.
-    #[skip]
-    is_drawing: bool,
-    #[skip]
     look: Look,
     #[skip]
     changes: Changes,
-    /// The open tab when it is one of the last, which are not of clothes.
     #[skip]
     extra: Option<Extra>,
-    /// The looks of the moment and the collectibles of the player, when they have come.
     #[skip]
     featured: Option<Vec<Look>>,
     #[skip]
     collectibles: Option<Vec<CollectibleLook>>,
-    /// The collectible that is tried on. It is worn whole, so it is only that while nothing of it changes.
     #[skip]
     collectible: Option<CollectibleLook>,
-    /// The effect to wear when saving, or none of them, once the player has chosen.
     #[skip]
     effect: Option<Option<u32>>,
-    /// The last look tried on for the other gender.
     #[skip]
     other: Look,
-    /// What the player has tried on without having it.
     #[skip]
     borrowed: BTreeSet<u32>,
     #[skip]
     club_needs: ClubNeeds,
-    /// The rows that the window has over those of the original. It is not saved, so it always opens as low as that one.
     #[skip]
     rows: i32,
     #[skip]
     mouse: Mouse,
     #[skip]
     hides_wardrobe: bool,
-    /// Which of the tabs is open, and what each one shows.
     #[skip]
     page: usize,
     #[skip]
@@ -225,17 +201,14 @@ struct LookOrganizer {
     is_ready: bool,
     #[skip]
     filter: Filter,
-    /// What the player looks for by its name, while the search is open.
     #[skip]
     search: Option<String>,
-    /// The names of the clothes, ready to look for something in them.
     #[skip]
     names: BTreeMap<u32, String>,
     #[skip]
     menu: Option<Menu>,
     #[skip]
     scroll: i32,
-    /// How far from the top of the bar the player holds it.
     #[skip]
     held: i32,
     #[skip]
@@ -249,7 +222,6 @@ struct LookOrganizer {
 }
 
 impl LookOrganizer {
-    /// Takes the look of the player to change it. There is none outside of a room.
     fn begin(&mut self) -> bool {
         let Some(me) = Me.user() else { return false };
         self.look = me.look;
@@ -257,22 +229,39 @@ impl LookOrganizer {
         self.changes.clear();
         (self.extra, self.collectibles, self.collectible, self.effect) = (None, None, None, None);
         self.other = parts::usual_look(parts::other_gender(self.look.gender));
-        self.catalog = Catalog::load();
         (self.page, self.parts) = (HEAD, parts::FIRSTS.to_vec());
         self.show_part();
         (self.facing, self.words, self.search) = (0, None, None);
         (self.is_ready, self.goes_to_hats) = (true, true);
-        self.small.retry();
         Looks.ask_wardrobe();
         true
     }
 
-    /// What can be chosen now, among the parts of the open tab.
+    fn ask_catalog(&mut self) {
+        if !self.is_asking {
+            self.is_asking = true;
+            Clock.after(MOMENT, |plugin: &mut Self| {
+                plugin.catalog.ask();
+                plugin.go_on_with_catalog();
+            });
+        }
+    }
+
+    fn go_on_with_catalog(&mut self) {
+        Clock.after(MOMENT, |plugin: &mut Self| {
+            plugin.is_asking = plugin.catalog.go_on();
+            if plugin.is_asking {
+                return plugin.go_on_with_catalog();
+            }
+            plugin.names.clear();
+            (plugin.sorted, plugin.words) = (None, None);
+        });
+    }
+
     fn part(&self) -> LookPart {
         self.parts.get(self.page).copied().unwrap_or(LookPart::Hat)
     }
 
-    /// Asks for the clothes and the colours of the chosen part. It is done only when it changes, because the lists are long.
     fn show_part(&mut self) {
         let part = self.part();
         self.choices = Looks.garments(part, self.look.gender);
@@ -302,7 +291,6 @@ impl LookOrganizer {
         }
     }
 
-    /// The looks of the open tab. Those of the moment are only the ones for who is dressed here.
     fn looks(&self) -> Vec<&Look> {
         match self.extra {
             Some(Extra::Looks) => self.featured.iter().flatten().filter(|look| look.gender == self.look.gender).collect(),
@@ -311,23 +299,6 @@ impl LookOrganizer {
         }
     }
 
-    /// A little each time, because all at once is too much for a plugin.
-    fn draw_pictures(&mut self) {
-        Clock.after(Duration::from_millis(50), |plugin: &mut Self| {
-            plugin.is_drawing = plugin.small.go_on();
-            if plugin.is_drawing {
-                plugin.draw_pictures();
-            }
-        });
-    }
-
-    /// Asks for the small pictures that are not here yet.
-    fn ask_pictures(&mut self) {
-        let collectibles = self.collectibles.iter().flatten().map(|own| &own.look).take(small::MOST_ASKED);
-        self.small.ask(self.wardrobe.iter().flatten().chain(self.featured.iter().flatten()).chain(collectibles));
-    }
-
-    /// Tries on a whole look, which can have clothes that the player does not have.
     fn try_on(&mut self, look: Look) {
         self.choose_gender(look.gender);
         for worn in look.garments() {
@@ -342,7 +313,6 @@ impl LookOrganizer {
         self.collectible.as_ref().filter(|own| own.look == self.look)
     }
 
-    /// The effect that is chosen here, or the one that the avatar has on.
     fn chosen_effect(&self, effects: &[OwnEffect]) -> Option<u32> {
         self.effect.unwrap_or_else(|| effects.iter().find(|own| own.is_on).map(|own| own.effect.number))
     }
@@ -361,14 +331,11 @@ impl LookOrganizer {
         }
     }
 
-    /// The colours for the clothes of the open tab when what is worn there has none.
     fn inks(&self) -> Inks {
         let last = self.last_inks.get(self.part().code()).cloned().unwrap_or_default();
         Inks { last, usual: self.colors.first().map_or(0, |color| color.number) }
     }
 
-    /// The claimed clothes of the player. The hotel only tells them when somebody enters: until then, those that they wear and those of
-    /// their wardrobe, which are theirs too.
     fn known_to_be_mine(&self) -> BTreeSet<u32> {
         if let Some(owned) = &self.owned {
             return owned.iter().copied().collect();
@@ -379,7 +346,6 @@ impl LookOrganizer {
 
     fn garments(&self) -> Vec<Hat> {
         let owned = self.known_to_be_mine();
-        // Faces are drawn cut, all alike.
         let size = |number| if self.part() == LookPart::Body { (0, 0) } else { standing::size_of(number) };
         let hat = |choice: &GarmentChoice| Hat {
             number: choice.number,
@@ -392,12 +358,11 @@ impl LookOrganizer {
         self.choices.iter().map(hat).filter(|hat| hat.is_mine || self.shows_missing).collect()
     }
 
-    /// Whether it was tried on without being of the player.
     fn is_missing(&self, number: u32) -> bool {
-        self.borrowed.contains(&number) && !self.known_to_be_mine().contains(&number)
+        let is_worn = Me.user().is_some_and(|me| me.look.garments().iter().any(|worn| worn.number == number));
+        self.borrowed.contains(&number) && !is_worn && !self.known_to_be_mine().contains(&number)
     }
 
-    /// Why the hotel would not keep what the avatar wears here, if it is so.
     fn lack(&self) -> Option<Lack> {
         if self.tried_collectible().is_some() {
             return None;
@@ -419,7 +384,6 @@ impl LookOrganizer {
         self.lack().is_none()
     }
 
-    /// Changes only what the player changed here of what they wear now, which may be another look since the window was opened.
     fn save(&self) {
         let Some(me) = Me.user().filter(|_| self.can_save()) else { return };
         let look = self.changes.over(&self.look, &me.look);
@@ -433,7 +397,6 @@ impl LookOrganizer {
         }
     }
 
-    /// Whether the hotel keeps what is saved in a place of the wardrobe, which is only for the club.
     fn has_place(place: u32) -> bool {
         match Me.about().map(|me| me.club).unwrap_or_default() {
             Club::Vip => true,
@@ -447,8 +410,6 @@ impl LookOrganizer {
         Shelf::new(groups, self.has_sections, can_take_off)
     }
 
-    /// Whether the window can be made taller, or lower again.
-    /// How much higher the clothes start when nothing is seen over them: neither the bar of filters nor the box to search.
     fn lift(&self) -> i32 {
         if self.has_filters || self.search.is_some() { 0 } else { shelf::LIFT }
     }
@@ -461,12 +422,10 @@ impl LookOrganizer {
         self.rows * shelf::SIDE
     }
 
-    /// Whether the player has written something to look for.
     fn is_searching(&self) -> bool {
         self.search.as_ref().is_some_and(|search| !search.trim().is_empty())
     }
 
-    /// Puts the clothes in order when something of it has changed. A search looks among all of them, whatever the bar says.
     fn sort(&mut self) {
         if self.sorted.is_some() {
             return;
@@ -477,7 +436,7 @@ impl LookOrganizer {
             let wanted = names::plain(self.search.as_deref().unwrap_or_default().trim());
             let (names, catalog) = (&mut self.names, &self.catalog);
             garments.retain(|garment| {
-                let name = names.entry(garment.number).or_insert_with(|| catalog.name(garment.number).map(|name| names::plain(&name)).unwrap_or_default());
+                let name = names.entry(garment.number).or_insert_with(|| catalog.name(garment.number).map(names::plain).unwrap_or_default());
                 names::has(name, &wanted)
             });
         }
@@ -496,7 +455,6 @@ impl LookOrganizer {
 
     fn draw_shelf(&mut self, board: &mut Board) {
         let part = self.part();
-        // A click in what is drawn before it can have changed what is seen.
         self.sort();
         let groups = self.sorted.take().unwrap_or_default();
         let shelf = self.shelf_of(&groups).seen(shelf::HEIGHT + self.lift() + self.extra());
@@ -538,17 +496,23 @@ impl LookOrganizer {
         Life::of(own, self.spans.get(&own.effect.number))
     }
 
-    /// One of the last tabs, in the place of the clothes. Only here can the avatar be seen with an effect on.
     fn draw_extra(&mut self, ui: &mut Ui, extra: Extra) {
         let effects = Me.effects();
         let chosen = self.chosen_effect(&effects);
         ui.column(|ui| {
             self.draw_extra_title(ui, extra, effects.is_empty());
-            self.draw_extra_shelf(ui, extra, &effects, chosen);
-            let top = shelf::HEIGHT + 75 + self.extra();
-            let looks = self.looks().len();
-            let shelf = if extra == Extra::Effects { extras::shelf_of_effects(effects.len(), shelf::HEIGHT) } else { extras::shelf_of_looks(looks, shelf::HEIGHT) };
-            let can_stretch = self.can_stretch(&shelf);
+            if extra == Extra::Effects {
+                self.draw_effects(ui, &effects, chosen);
+            } else {
+                self.draw_looks(ui, extra);
+            }
+            let tall = shelf::HEIGHT + self.extra();
+            let top = 75 + if extra == Extra::Effects { tall } else { extras::whole_lines(tall) };
+            let is_whole = match extra {
+                Extra::Effects => extras::shelf_of_effects(effects.len(), shelf::HEIGHT).farthest() == 0,
+                _ => extras::fit(self.looks().len(), shelf::HEIGHT),
+            };
+            let can_stretch = self.rows > 0 || !is_whole;
             let draw_it = |draw: &mut Sketch| {
                 if can_stretch {
                     draw_grip(draw, 0);
@@ -582,50 +546,55 @@ impl LookOrganizer {
         }
     }
 
-    fn draw_extra_shelf(&mut self, ui: &mut Ui, extra: Extra, effects: &[OwnEffect], chosen: Option<u32>) {
+    fn draw_effects(&mut self, ui: &mut Ui, effects: &[OwnEffect], chosen: Option<u32>) {
         let (seen, hand) = (shelf::HEIGHT + self.extra(), self.mouse.hand(Place::Shelf));
-        let count = self.looks().len();
-        let shelf = if extra == Extra::Effects { extras::shelf_of_effects(effects.len(), seen) } else { extras::shelf_of_looks(count, seen) };
-        let scroll = shelf.row_at(self.scroll);
-        let detail = self.detail((0..count).filter(|at| extras::sees_look(&shelf, scroll, *at)));
-        let looks: Vec<(&Look, Seen)> = self.looks().into_iter().map(|look| (look, self.small.of(look, detail))).collect();
+        let shelf = extras::shelf_of_effects(effects.len(), seen);
+        self.scroll = shelf.row_at(self.scroll);
+        let icon = |own: &OwnEffect| Icon { number: own.effect.number, amount: own.amount, left: self.life(own).line() };
+        let icons: Vec<Icon> = effects.iter().map(icon).collect();
         let canvas = ui.canvas(350, seen as u32, |draw| {
-            if extra == Extra::Effects {
-                let icon = |own: &OwnEffect| Icon { number: own.effect.number, amount: own.amount, left: self.life(own).line() };
-                let icons: Vec<Icon> = effects.iter().map(icon).collect();
-                draw.layer((&icons, chosen, scroll, seen, hand), |draw| extras::draw_effects(draw, &shelf, scroll, &icons, chosen, hand));
-            } else {
-                let key: Vec<_> = looks.iter().map(|(look, seen)| (&look.figure, seen.step(), *look == &self.look)).collect();
-                draw.layer((key, scroll, seen, hand), |draw| extras::draw_looks(draw, &shelf, scroll, &looks, &self.look, hand));
-            }
+            draw.layer((&icons, chosen, self.scroll, seen, hand), |draw| extras::draw_effects(draw, &shelf, self.scroll, &icons, chosen, hand));
         });
         let touch = canvas.follow_pointer().follow_wheel().touched();
-        self.scroll = scroll;
         self.mouse.follow(Place::Shelf, touch.as_ref());
-        let wish = touch.and_then(|touch| shelf.wish(&touch, scroll, &mut self.held));
-        match (wish, extra) {
-            (Some(Wish::Scroll(to)), _) => self.scroll = to,
-            (Some(Wish::TakeOff), Extra::Effects) => self.effect = Some(None),
-            (Some(Wish::Wear(id)), Extra::Effects) => self.effect = effects.get(extras::index(id)).map(|own| Some(own.effect.number)),
-            (Some(Wish::Wear(id)), Extra::Looks) => {
-                if let Some(look) = self.looks().get(extras::index(id)).copied().cloned() {
-                    self.try_on(look);
-                }
-            }
-            (Some(Wish::Wear(id)), Extra::Collectibles) => {
-                if let Some(own) = self.collectibles.iter().flatten().nth(extras::index(id)).cloned() {
-                    self.try_on(own.look.clone());
-                    self.collectible = Some(own);
-                }
-            }
+        match touch.and_then(|touch| shelf.wish(&touch, self.scroll, &mut self.held)) {
+            Some(Wish::Scroll(to)) => self.scroll = to,
+            Some(Wish::TakeOff) => self.effect = Some(None),
+            Some(Wish::Wear(id)) => self.effect = effects.get(extras::index(id)).map(|own| Some(own.effect.number)),
             _ => {}
         }
     }
 
-    /// The avatar with its effect, and the buttons under it.
+    fn draw_looks(&mut self, ui: &mut Ui, extra: Extra) {
+        let seen = extras::whole_lines(shelf::HEIGHT + self.extra()) as u32;
+        let (looks, mut chosen) = (self.looks(), None);
+        let mut draw = |ui: &mut Ui, at: usize, look: &Look| {
+            let place = ui.boxed(|ui| _ = ui.avatar(look).facing(Direction::South).small());
+            if place.style(extras::style_of(*look == self.look)).padding(2).width(extras::BOX.0).height(extras::BOX.1).clicked() {
+                chosen = Some(at);
+            }
+        };
+        let mut draw_lines = |ui: &mut Ui| {
+            for (line, looks) in looks.chunks(extras::LOOKS).take(extras::MOST_LINES).enumerate() {
+                ui.row(|ui| looks.iter().enumerate().for_each(|(at, look)| draw(ui, line * extras::LOOKS + at, look)));
+            }
+        };
+        ui.id(extra, |ui| {
+            ui.row(|ui| {
+                ui.space(18);
+                ui.boxed(|ui| _ = ui.list(seen, &mut draw_lines).scrollbar(Scrollbar::classic())).style(Style::new()).padding(0).width(326);
+            });
+        });
+        let Some(at) = chosen else { return };
+        let collectible = if extra == Extra::Collectibles { self.collectibles.iter().flatten().nth(at).cloned() } else { None };
+        if let Some(look) = looks.get(at).copied().cloned() {
+            self.try_on(look);
+            self.collectible = collectible.or(self.collectible.take());
+        }
+    }
+
     fn draw_dressed(&mut self, ui: &mut Ui, extra: Extra, effects: &[OwnEffect], chosen: Option<u32>) {
         let facing = self.facing % FACINGS.len();
-        // The client puts the middle of the avatar in the middle of its box: it goes up or down for the feet to stay where they are.
         let middle = standing::middle(&self.look, facing, FEET).1;
         let above = (2 * (middle - FEET.1) + FLOOR - DRESSED - GAP).clamp(1, TURNED - 2 * GAP - 2 * DRESSED);
         ui.canvas(133, above as u32, |draw| draw.layer((), |_| {}));
@@ -661,7 +630,6 @@ impl LookOrganizer {
         let areas = worn.as_ref().and_then(|worn| self.choices.iter().find(|choice| choice.number == worn.number)).map_or(0, |choice| choice.colors);
         let inks = self.inks();
         let chosen = worn.map(|worn| painted(part, worn.number, areas, Some(&worn), &inks).colors).filter(|colors| !colors.is_empty());
-        // Without anything to paint, the colour is for the next garment.
         let (is_for_the_next, chosen) = (chosen.is_none(), chosen.unwrap_or_else(|| vec![inks.get(0)]));
         let palette = Palette { colors: &self.colors, chosen: &chosen, line: self.line_of_colors };
         let Some(touch) = board.colors.draw(|draw| palette.draw(draw)).follow_wheel().touched() else { return };
@@ -682,7 +650,6 @@ impl LookOrganizer {
         }
     }
 
-    /// The name and the kind of what is worn, in its tab. Its name is asked only once.
     fn worn_words(&mut self) -> Option<(String, String)> {
         if self.extra.is_some() {
             let is_whole = self.extra == Some(Extra::Collectibles) && self.tried_collectible().is_some();
@@ -692,7 +659,7 @@ impl LookOrganizer {
         let number = self.look.garment(part).filter(|_| part != LookPart::Body)?.number;
         if self.words.as_ref().is_none_or(|(known, _)| *known != number) {
             let kind = self.catalog.kind(self.choices.iter().find(|choice| choice.number == number)?);
-            let name = self.catalog.name(number).unwrap_or_else(|| Hotel.translate(parts::name_of(part)));
+            let name = self.catalog.name(number).map_or_else(|| Hotel.translate(parts::name_of(part)), ToOwned::to_owned);
             self.words = Some((number, (name, kind)));
         }
         let (_, (name, kind)) = self.words.as_ref()?;
@@ -762,7 +729,6 @@ impl LookOrganizer {
         }
     }
 
-    /// Takes off everything that was tried on.
     fn reset(&mut self) {
         let Some(me) = Me.user() else { return };
         self.choose_gender(me.look.gender);
@@ -803,7 +769,6 @@ impl LookOrganizer {
         let Some(kept) = self.wardrobe.get_mut(place as usize - 1) else { return };
         *kept = Some(self.look.clone());
         self.tell_kept(place);
-        self.ask_pictures();
     }
 
     fn tell_kept(&self, place: u32) {
@@ -826,10 +791,7 @@ impl LookOrganizer {
         ui.row(|ui| {
             if let Some(extra) = self.extra {
                 self.draw_extra(ui, extra);
-                let (count, seen) = (self.looks().len(), shelf::HEIGHT + self.extra());
-                let shelf = extras::shelf_of_looks(count, seen);
-                let detail = self.detail((0..count).filter(|at| extras::sees_look(&shelf, shelf.row_at(self.scroll), *at)));
-                return self.draw_wardrobe(ui, detail);
+                return self.draw_wardrobe(ui);
             }
             view_board(ui, (self.rows, self.lift() > 0), |board| {
                 self.draw_search(board);
@@ -841,19 +803,11 @@ impl LookOrganizer {
                 self.draw_label(board);
                 self.draw_menu(board);
             });
-            let detail = self.detail(std::iter::empty());
-            self.draw_wardrobe(ui, detail);
+            self.draw_wardrobe(ui);
         });
     }
 
-    /// The detail of the small pictures: the finest in which the wardrobe and these looks of the open tab fit in the window.
-    fn detail(&self, seen: impl Iterator<Item = usize>) -> usize {
-        let looks = self.looks();
-        let wardrobe = self.wardrobe.iter().flatten().filter(|_| !self.hides_wardrobe);
-        self.small.detail(wardrobe.chain(seen.filter_map(|at| looks.get(at).copied())))
-    }
-
-    fn draw_wardrobe(&mut self, ui: &mut Ui, detail: usize) {
+    fn draw_wardrobe(&mut self, ui: &mut Ui) {
         if self.hides_wardrobe {
             return;
         }
@@ -864,16 +818,22 @@ impl LookOrganizer {
                     for column in 0..COLUMNS {
                         let at = column * PLACES_IN_COLUMN + line;
                         let (place, look) = (at as u32 + 1, self.wardrobe[at].as_ref());
-                        let (seen, can_keep) = (look.map(|look| (look, self.small.of(look, detail))), can_save && Self::has_place(place));
-                        let state = seen.as_ref().map(|(look, seen)| (look.figure.clone(), seen.step()));
-                        let hand = self.mouse.hand(Place::Wardrobe(place));
-                        let canvas = ui.canvas(61, 46, |draw| {
-                            draw.layer((place, state, hand.on(FACE + place)), |draw| draw_place(draw, place, seen.as_ref(), hand));
-                            draw.layer((place, can_keep, look.is_some(), hand), |draw| draw_arrows(draw, place, can_keep, look.is_some(), hand));
-                        });
+                        let (can_keep, hand) = (can_save && Self::has_place(place), self.mouse.hand(Place::Wardrobe(place)));
+                        let arrows = (place, can_keep, look.is_some(), hand);
+                        let canvas = ui.canvas(ARROWS, 46, |draw| draw.layer(arrows, |draw| draw_arrows(draw, place, can_keep, look.is_some(), hand)));
                         let touched = canvas.follow_pointer().touched();
                         mouse.follow(Place::Wardrobe(place), touched.as_ref());
                         clicked = touched.and_then(|touch| touch.clicked()).and_then(board::click).or(clicked.take());
+                        let place_box = ui.boxed(|ui| {
+                            if let Some(look) = look {
+                                stand(ui, look);
+                            }
+                        });
+                        let style = if look.is_some() { place_style() } else { empty_place_style() };
+                        let place_box = place_box.style(style).middle().padding(0).width(30).height(46);
+                        if look.is_some() && place_box.clicked() {
+                            clicked = Some(Click::Wear(place));
+                        }
                     }
                 });
             }
@@ -922,10 +882,18 @@ impl LookOrganizer {
 
 #[events]
 impl Events for LookOrganizer {
-    /// Who installs it inside of the hotel has already missed the message with their claimed clothes.
     fn started(&mut self, _: &Started) {
         if self.owned.is_none() && Me.about().is_some() {
             Notifications.alert("Look organizer", ENTER_AGAIN);
+        }
+        if Me.user().is_some() {
+            self.ask_catalog();
+        }
+    }
+
+    fn room_entered(&mut self, _: &RoomEntered) {
+        if self.catalog.is_empty() {
+            self.ask_catalog();
         }
     }
 
@@ -934,6 +902,7 @@ impl Events for LookOrganizer {
             return;
         }
         if self.begin() {
+            self.ask_catalog();
             window.cancel();
             Self::PANEL.open();
         }
@@ -948,26 +917,14 @@ impl Events for LookOrganizer {
         if self.owned.is_none() {
             self.sorted = None;
         }
-        self.ask_pictures();
-    }
-
-    fn web_reply(&mut self, reply: &WebReply) {
-        self.small.answered(reply);
-        self.ask_pictures();
-        if !self.is_drawing {
-            self.is_drawing = true;
-            self.draw_pictures();
-        }
     }
 
     fn featured_looks(&mut self, featured: &FeaturedLooks) {
         self.featured = Some(featured.looks.clone());
-        self.ask_pictures();
     }
 
     fn collectible_looks(&mut self, collectibles: &CollectibleLooks) {
         self.collectibles = Some(collectibles.looks.clone());
-        self.ask_pictures();
     }
 
     #[packets(Incoming::FigureSetIds, Incoming::AvatarEffects, Incoming::AvatarEffectAdded, Incoming::AvatarEffectActivated)]
@@ -1009,6 +966,7 @@ impl LookOrganizer {
     #[command("ropa")]
     fn show(&mut self) {
         if self.begin() {
+            self.ask_catalog();
             Self::PANEL.open();
         } else {
             Chat.notice("Enter a room first");

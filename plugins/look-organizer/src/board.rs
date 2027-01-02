@@ -25,7 +25,6 @@ const CHIPS: [(Filter, &str, i32); 7] = [
 ];
 pub const FIRSTS: [(First, &str); 3] = [(First::Bought, "Bought"), (First::Club, "HC"), (First::Normal, "Normal")];
 pub const AGES: [(Age, &str); 2] = [(Age::Newest, "Newest"), (Age::Oldest, "Oldest")];
-/// What is left free between two of the filters.
 const CHIP_GAP: i32 = 5;
 const MENUS: [i32; 2] = [290, 390];
 const MENU: i32 = 92;
@@ -34,39 +33,28 @@ pub const COLUMNS: usize = 2;
 pub const PLACES_IN_COLUMN: usize = 7;
 pub const PLACES: usize = COLUMNS * PLACES_IN_COLUMN;
 
-/// Where the arrows of a place of the wardrobe start, for them to be right beside its look.
 const ARROW: i32 = 9;
-/// Where that look starts.
-pub const FIGURE: i32 = 24;
 const HANGER: u32 = 1;
 const TURN: u32 = 2;
 const SAVE: u32 = 3;
 const GRIP: u32 = 4;
 pub const RESET: u32 = 5;
 pub const BUY: u32 = 6;
-/// Where the shelf ends when the window is as low as it can be, and the room under it to take it by its edge.
 const SHELF_END: i32 = 269;
 const GRIP_HEIGHT: i32 = 11;
-/// The rows that the window can grow. It is never lower than the original one.
 const MOST_ROWS: i32 = 4;
-/// How many letters of a name go in a line of the label.
 pub const LETTERS: usize = 17;
-/// How many letters go in each line of a note over the clothes.
 const NOTE_LETTERS: usize = 46;
-/// How many go in a line of a tip, and how wide it can be.
 const TIP_LETTERS: usize = 36;
 const TIP: i32 = 250;
 const MENU_ID: u32 = 10;
 const SEARCH: u32 = 12;
-/// The box that shows the clothes the player does not have.
 pub const MISSING: u32 = 13;
 const CHIP: u32 = 20;
 const PART: u32 = 40;
 const SEX: u32 = 60;
 const KEEP: u32 = 100;
 pub const WEAR: u32 = 200;
-/// The look itself, which is also put on.
-pub const FACE: u32 = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Menu {
@@ -74,7 +62,6 @@ pub enum Menu {
     Age,
 }
 
-/// What the player clicked in the paper.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Click {
     Wardrobe,
@@ -108,32 +95,24 @@ pub fn click(id: u32) -> Option<Click> {
         PART..SEX => Click::Part(*LookPart::ALL.get((id - PART) as usize)?),
         SEX..KEEP => Click::Gender(GENDERS.get((id - SEX) as usize)?.0),
         KEEP..WEAR => Click::Keep(id - KEEP),
-        WEAR..FACE => Click::Wear(id - WEAR),
-        _ => Click::Wear(id - FACE),
+        _ => Click::Wear(id - WEAR),
     })
 }
 
-/// Everything around the clothes, as it is now.
 #[derive(Hash)]
 pub struct Paper {
-    /// Which of the tabs is open, what is chosen in it and for whom.
     pub page: usize,
     pub part: LookPart,
     pub gender: Gender,
-    /// The chosen one in the bar of filters, when the player wants to see it.
     pub filter: Option<Filter>,
-    /// While the player looks for a name, whether there is any.
     pub search: Option<bool>,
     pub shows_missing: bool,
     pub first: First,
     pub age: Age,
-    /// Why what is worn can't be kept, if it is so.
     pub lack: Option<Lack>,
     pub note: Option<&'static str>,
     pub hand: Hand,
-    /// How much higher than the original it is.
     pub taller: i32,
-    /// Whether there is something to see in a taller window.
     pub can_stretch: bool,
 }
 
@@ -141,7 +120,6 @@ fn name_of<T: PartialEq>(all: &[(T, &'static str)], value: &T) -> String {
     all.iter().find(|(one, _)| one == value).map_or_else(String::new, |(_, name)| Hotel.translate(name))
 }
 
-/// A button like the ones of the hotel, which are grey under the pointer.
 fn button(draw: &mut Sketch, (x, y): (i32, i32), (width, height): (i32, i32), id: u32, feel: Feel) {
     let (upper, lower, lowest) = match feel {
         Feel::Still => (0xFFFFFF, 0xD6D6D6, 4),
@@ -152,7 +130,6 @@ fn button(draw: &mut Sketch, (x, y): (i32, i32), (width, height): (i32, i32), id
     draw.rect((x + 1, y + 1), (width as u32 - 2, (height - 1 - lowest) as u32)).color(Color::of(upper)).round(3).id(id);
 }
 
-/// The ground of something plain that can be clicked.
 fn ground(feel: Feel) -> Color {
     Color::of(match feel {
         Feel::Still => 0xFFFFFF,
@@ -180,7 +157,6 @@ pub fn draw_save(draw: &mut Sketch, (x, y): (i32, i32), lack: Option<Lack>, hand
     }
 }
 
-/// The two lines under the clothes that make the window taller.
 pub fn draw_grip(draw: &mut Sketch, y: i32) {
     for line in 0..2 {
         draw.line((160, y + 3 + line * 3), (185, y + 3 + line * 3)).color(Color::of(0x9A9890));
@@ -228,7 +204,6 @@ impl Paper {
         }
     }
 
-    /// How the clothes are put in order.
     fn draw_order(&self, draw: &mut Sketch) {
         for (at, (title, value)) in [("First", name_of(&FIRSTS, &self.first)), ("Order", name_of(&AGES, &self.age))].into_iter().enumerate() {
             let (x, id) = (MENUS[at], MENU_ID + at as u32);
@@ -251,7 +226,6 @@ impl Paper {
     }
 }
 
-/// The glass that opens the search, or the box to write in with the cross that closes it.
 fn draw_search(draw: &mut Sketch, is_open: bool, feel: Feel) {
     let (x, y) = (459, 43);
     if is_open {
@@ -324,14 +298,12 @@ fn draw_chips(draw: &mut Sketch, chosen: Filter, hand: Hand) {
     }
 }
 
-/// One of the pictures over the clothes, which has colours when it is the chosen one.
 fn draw_choice(draw: &mut Sketch, picture: &str, x: i32, is_chosen: bool, id: u32, feel: Feel) {
     let state = if is_chosen || feel != Feel::Still { "" } else { "_off" };
     draw.client_image(format!("avatar_editor_tabs_{picture}{state}"), (x, if feel == Feel::Down { 6 } else { 4 }));
     draw.rect((x, 1), (47, 36)).opacity(0).id(id);
 }
 
-/// What goes in the band at the top: the button that shows the wardrobe or not, and its title.
 pub fn draw_band(draw: &mut Sketch, hand: Hand, has_wardrobe: bool) {
     button(draw, (121, 0), (55, 30), HANGER, hand.on(HANGER));
     draw.client_image("avatar_editor_tabs_ae_tabs_wardrobe", (134, 4)).id(HANGER);
@@ -342,7 +314,6 @@ pub fn draw_band(draw: &mut Sketch, hand: Hand, has_wardrobe: bool) {
     draw.image(image!("hc.png"), (293, 46));
 }
 
-/// The rows that the window has over those of the original while its shelf is taken by the edge.
 pub fn rows_of(touch: &CanvasTouch, top: i32) -> Option<i32> {
     let is_held = touch.gesture == Gesture::Dragged && touch.id == Some(GRIP);
     is_held.then(|| rows_at(top + touch.at.y))
@@ -352,7 +323,6 @@ pub fn rows_at(y: i32) -> i32 {
     (y - SHELF_END - GRIP_HEIGHT / 2 + SIDE / 2).div_euclid(SIDE).clamp(0, MOST_ROWS)
 }
 
-/// The name in two lines of so many letters at most.
 pub fn in_lines(name: &str, letters: usize) -> Vec<String> {
     let mut lines = vec![String::new()];
     for word in name.split_whitespace() {
@@ -377,7 +347,6 @@ pub fn in_lines(name: &str, letters: usize) -> Vec<String> {
     lines
 }
 
-/// What is said of the garment that is worn.
 pub fn draw_label(draw: &mut Sketch, (left, above): (i32, i32), name: &str, kind: &str) {
     draw.rect((left, above), (129, 48)).color(Color::of(0xF8F6F0)).border(Color::of(0xAAA69A)).round(5);
     let lines = in_lines(name, LETTERS);
@@ -389,7 +358,6 @@ pub fn draw_label(draw: &mut Sketch, (left, above): (i32, i32), name: &str, kind
     draw.rect((left, above), (129, 48)).opacity(0).id(1);
 }
 
-/// About how wide a line is, because a canvas does not say it.
 fn width_of(line: &str) -> i32 {
     line.chars()
         .map(|letter| match letter {
@@ -402,7 +370,6 @@ fn width_of(line: &str) -> i32 {
         .sum()
 }
 
-/// Some words over everything, like the tips of the client, beside what the pointer is on: over it or under it.
 pub fn draw_tip(draw: &mut Sketch, words: &str, is_over: bool) {
     let lines = in_lines(words, TIP_LETTERS);
     let height = 7 + lines.len() as i32 * 15;
@@ -414,13 +381,11 @@ pub fn draw_tip(draw: &mut Sketch, words: &str, is_over: bool) {
     }
 }
 
-/// The button that takes off everything that was tried on.
 pub fn draw_reset(draw: &mut Sketch, (left, top): (i32, i32), hand: Hand) {
     button(draw, (left, top), (28, 26), RESET, hand.on(RESET));
     draw.image(image!("back.png"), (left + 4, top + 3)).id(RESET);
 }
 
-/// The arrows of a place of the wardrobe, beside its look: one keeps there what is worn and the other puts it on.
 pub fn draw_arrows(draw: &mut Sketch, place: u32, can_keep: bool, has_look: bool, hand: Hand) {
     let arrows = [("icons_forward_small", 0, KEEP + place, can_keep), ("icons_back_small", 23, WEAR + place, has_look)];
     for (picture, top, id, _) in arrows.into_iter().filter(|(.., is_there)| *is_there) {
@@ -432,7 +397,6 @@ pub fn draw_arrows(draw: &mut Sketch, place: u32, can_keep: bool, has_look: bool
     }
 }
 
-/// The open menu, over everything.
 pub fn draw_menu(draw: &mut Sketch, menu: Menu, hand: Hand) {
     let (x, names): (i32, Vec<&str>) = match menu {
         Menu::First => (0, FIRSTS.iter().map(|(_, name)| *name).collect()),

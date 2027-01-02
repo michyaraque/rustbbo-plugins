@@ -1,6 +1,6 @@
 [package]
 name = "look-organizer"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["CristianMini"]
 publish = false
@@ -38,22 +38,14 @@ Una ventana para cambiar tu look, como la del cliente, con tu ropa en orden.
 Ábrela con su icono de la barra de abajo o con :ropa. Nada cambia hasta que pulsas Guardar cambios."""
 
 [package.metadata.plugin.permissions]
-look = { en = "To wear the clothes you choose when you save", es = "Para ponerte la ropa que elijas al guardar" }
+look = { en = "To wear the clothes and the effect you choose when you save, and to see and save the looks of your wardrobe", es = "Para ponerte la ropa y el efecto que elijas al guardar, y ver y guardar los looks de tu armario" }
 packets = { en = "To know your redeemed clothes and your effects, and to save looks in places 11 to 14 of your wardrobe. Nothing else", es = "Para saber tu ropa canjeada y tus efectos, y guardar looks en los huecos 11 a 14 de tu armario. Nada más" }
-
-[package.metadata.plugin.permissions.web]
-hosts = ["www.habbo.com"]
-methods = ["GET"]
-en = "To show your saved, NFT and featured looks in small"
-es = "Para enseñar en pequeño tus looks guardados, NFT y destacados"
-does = { en = "Asks Habbo for the picture of each of those looks. It sends only the look, not who you are", es = "Pide a Habbo la imagen de cada uno de esos looks. Solo manda el look, no quién eres" }
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 plugins = { git = "https://github.com/michyaraque/rustbbo" }
-png = "0.18"
 
 [workspace]
 

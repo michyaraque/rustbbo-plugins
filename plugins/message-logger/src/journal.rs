@@ -4,6 +4,7 @@ use plugins::prelude::*;
 
 use crate::entry::Entry;
 use crate::time::{date_text, day_of_text};
+use crate::{legacy, store};
 
 pub const CHUNK: usize = 200;
 pub const MOST_BYTES: usize = 6 << 20;
@@ -11,9 +12,12 @@ pub const MOST_FILES: usize = 180;
 pub const MOST_IN_MEMORY: usize = 6_000;
 pub const MOST_NAMES_PER_CHUNK: usize = 30;
 const BYTES_AROUND_AN_ENTRY: usize = 120;
-const INDEX: &str = "index.json";
+const FILES_PER_SAVE: usize = 2;
+const INDEX: &str = "index.txt";
+const OLD_INDEX: &str = "index.json";
 const PREFIX: &str = "log-";
-const SUFFIX: &str = ".json";
+const SUFFIX: &str = ".txt";
+const OLD_SUFFIX: &str = ".json";
 
 pub type ChunkKey = (i64, u32);
 
@@ -61,14 +65,26 @@ impl Chunk {
     }
 }
 
-fn file_of((day, part): ChunkKey) -> String {
-    format!("{PREFIX}{}-{part:03}{SUFFIX}", date_text(day))
+fn named((day, part): ChunkKey, suffix: &str) -> String {
+    format!("{PREFIX}{}-{part:03}{suffix}", date_text(day))
+}
+
+fn file_of(key: ChunkKey) -> String {
+    named(key, SUFFIX)
+}
+
+fn old_file_of(key: ChunkKey) -> String {
+    named(key, OLD_SUFFIX)
+}
+
+fn key_in(file: &str, suffix: &str) -> Option<ChunkKey> {
+    let name = file.strip_prefix(PREFIX)?.strip_suffix(suffix)?;
+    let (date, part) = name.rsplit_once('-')?;
+    Some((day_of_text(date)?, part.parse().ok()?))
 }
 
 fn key_of(file: &str) -> Option<ChunkKey> {
-    let name = file.strip_prefix(PREFIX)?.strip_suffix(SUFFIX)?;
-    let (date, part) = name.rsplit_once('-')?;
-    Some((day_of_text(date)?, part.parse().ok()?))
+    key_in(file, SUFFIX).or_else(|| key_in(file, OLD_SUFFIX))
 }
 
 fn estimated_bytes(entry: &Entry) -> usize {
@@ -81,6 +97,8 @@ pub struct Journal {
     cache: BTreeMap<ChunkKey, Vec<Entry>>,
     unsaved: BTreeSet<ChunkKey>,
     to_rebuild: Vec<ChunkKey>,
+    old_files: BTreeSet<ChunkKey>,
+    is_index_unread: bool,
     is_index_stale: bool,
     pub changes: u64,
     pub generation: u64,
@@ -89,42 +107,86 @@ pub struct Journal {
 
 impl Journal {
     pub fn open(persists: bool) -> Self {
-        let mut on_disk: Vec<ChunkKey> = Storage.names().iter().filter_map(|name| key_of(name)).collect();
-        on_disk.sort_unstable();
-        let indexed: BTreeMap<ChunkKey, Chunk> =
-            Storage.load::<Vec<Chunk>>(INDEX).unwrap_or_default().into_iter().map(|chunk| (chunk.key(), chunk)).collect();
-        let last = on_disk.last().copied();
-        let mut journal = Self { persists, ..Self::default() };
-        for key in on_disk {
-            match indexed.get(&key) {
-                Some(chunk) if Some(key) != last => journal.chunks.push(chunk.clone()),
-                _ if Some(key) == last => {
-                    let entries: Vec<Entry> = Storage.load(file_of(key)).unwrap_or_default();
-                    journal.chunks.push(Chunk::of(key, &entries));
-                    journal.is_index_stale |= indexed.get(&key) != journal.chunks.last();
-                    journal.cache.insert(key, entries);
-                }
-                _ => {
-                    journal.chunks.push(Chunk { day: key.0, part: key.1, is_unread: true, ..Chunk::default() });
-                    journal.to_rebuild.push(key);
-                }
-            }
+        let names = Storage.names();
+        let new_files: BTreeSet<ChunkKey> = names.iter().filter_map(|name| key_in(name, SUFFIX)).collect();
+        let old_files: BTreeSet<ChunkKey> =
+            names.iter().filter_map(|name| key_in(name, OLD_SUFFIX)).filter(|key| !new_files.contains(key)).collect();
+        let has_index = names.iter().any(|name| name == INDEX);
+        let mut journal = Self { persists, is_index_unread: has_index, is_index_stale: !has_index, ..Self::default() };
+        journal.chunks = new_files.union(&old_files).map(|&(day, part)| Chunk { day, part, is_unread: true, ..Chunk::default() }).collect();
+        if !has_index {
+            journal.to_rebuild = journal.chunks.iter().map(Chunk::key).collect();
         }
+        journal.old_files = old_files;
         journal
     }
 
+    fn read_index(&mut self) {
+        let mut indexed: BTreeMap<ChunkKey, Chunk> = store::read(INDEX)
+            .map(|text| store::read_chunks(&text))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|chunk| (chunk.key(), chunk))
+            .collect();
+        let last = self.chunks.iter().rfind(|chunk| chunk.is_unread).map(Chunk::key);
+        for chunk in self.chunks.iter_mut().filter(|chunk| chunk.is_unread) {
+            let key = chunk.key();
+            match indexed.remove(&key).filter(|_| !self.old_files.contains(&key)) {
+                Some(known) => *chunk = known,
+                None => self.to_rebuild.push(key),
+            }
+        }
+        if last.is_some() && self.to_rebuild.last() != last.as_ref() {
+            self.to_rebuild.extend(last);
+        }
+    }
+
+    fn load(&self, key: ChunkKey) -> Option<Vec<Entry>> {
+        if self.old_files.contains(&key) {
+            return store::read(&old_file_of(key)).and_then(|text| legacy::entries(&text));
+        }
+        store::read(&file_of(key)).map(|text| store::read_entries(&text))
+    }
+
+    fn write(&mut self, key: ChunkKey, entries: &[Entry]) -> bool {
+        let is_written = store::write(&file_of(key), &store::write_entries(entries));
+        if is_written && self.old_files.remove(&key) {
+            Storage.delete(old_file_of(key));
+        }
+        is_written
+    }
+
+    fn delete(&mut self, key: ChunkKey) {
+        Storage.delete(file_of(key));
+        if self.old_files.remove(&key) {
+            Storage.delete(old_file_of(key));
+        }
+    }
+
     pub fn has_rebuilds(&self) -> bool {
-        !self.to_rebuild.is_empty()
+        self.is_index_unread || !self.to_rebuild.is_empty()
     }
 
     pub fn rebuild_next(&mut self) {
-        let Some(key) = self.to_rebuild.pop() else { return };
-        let entries: Vec<Entry> = Storage.load(file_of(key)).unwrap_or_default();
-        if let Some(chunk) = self.chunks.iter_mut().find(|chunk| chunk.key() == key) {
-            *chunk = Chunk::of(key, &entries);
+        if std::mem::take(&mut self.is_index_unread) {
+            self.read_index();
+            return;
         }
-        self.is_index_stale = true;
-        self.changes += 1;
+        let Some(key) = self.to_rebuild.pop() else { return };
+        let entries = self.load(key).unwrap_or_default();
+        if self.persists && self.old_files.contains(&key) {
+            self.write(key, &entries);
+        }
+        let rebuilt = Chunk::of(key, &entries);
+        let Some(at) = self.chunks.iter().position(|chunk| chunk.key() == key) else { return };
+        if self.chunks[at] != rebuilt {
+            self.chunks[at] = rebuilt;
+            self.is_index_stale = true;
+            self.changes += 1;
+        }
+        if at + 1 == self.chunks.len() {
+            self.cache.insert(key, entries);
+        }
     }
 
     pub fn is_cached(&self, key: ChunkKey) -> bool {
@@ -145,6 +207,10 @@ impl Journal {
 
     pub fn is_dirty(&self) -> bool {
         !self.unsaved.is_empty() || (self.persists && self.is_index_stale) || self.has_rebuilds()
+    }
+
+    pub fn bytes(&self) -> usize {
+        self.chunks.iter().map(|chunk| chunk.bytes as usize).sum()
     }
 
     pub fn lines(&self) -> usize {
@@ -174,7 +240,7 @@ impl Journal {
     }
 
     pub fn add(&mut self, entry: Entry, day: i64) {
-        let is_full = |chunk: &Chunk| chunk.day != day || chunk.count as usize >= CHUNK;
+        let is_full = |chunk: &Chunk| chunk.day != day || chunk.count as usize >= CHUNK || !self.cache.contains_key(&chunk.key());
         if self.chunks.last().is_none_or(is_full) {
             let part = self.chunks.iter().filter(|chunk| chunk.day == day).map(|chunk| chunk.part + 1).max().unwrap_or(0);
             self.chunks.push(Chunk { day, part, ..Chunk::default() });
@@ -191,8 +257,9 @@ impl Journal {
     }
 
     pub fn entries_of(&mut self, key: ChunkKey) -> Option<&[Entry]> {
-        if let std::collections::btree_map::Entry::Vacant(place) = self.cache.entry(key) {
-            place.insert(Storage.load(file_of(key))?);
+        if !self.cache.contains_key(&key) {
+            let entries = self.load(key)?;
+            self.cache.insert(key, entries);
             self.forget_cached_beyond_memory(Some(key));
         }
         self.cache.get(&key).map(Vec::as_slice)
@@ -203,9 +270,12 @@ impl Journal {
             self.unsaved.clear();
             return;
         }
-        for key in std::mem::take(&mut self.unsaved) {
+        let keys: Vec<ChunkKey> = self.unsaved.iter().copied().take(FILES_PER_SAVE).collect();
+        for key in keys {
+            self.unsaved.remove(&key);
             let Some(entries) = self.cache.get(&key) else { continue };
-            if !Storage.save(file_of(key), entries) {
+            let entries = entries.clone();
+            if !self.write(key, &entries) {
                 self.unsaved.insert(key);
                 self.drop_oldest();
             }
@@ -219,24 +289,28 @@ impl Journal {
         let oldest = self.chunks.remove(0);
         self.cache.remove(&oldest.key());
         self.unsaved.remove(&oldest.key());
-        Storage.delete(file_of(oldest.key()));
+        self.delete(oldest.key());
         self.is_index_stale = true;
         self.changes += 1;
     }
 
     pub fn save_index(&mut self) {
-        if self.persists && !self.has_rebuilds() && std::mem::take(&mut self.is_index_stale) {
-            Storage.save(INDEX, &self.chunks);
+        let is_due = self.persists && !self.has_rebuilds() && std::mem::take(&mut self.is_index_stale);
+        if is_due && store::write(INDEX, &store::write_chunks(&self.chunks)) {
+            Storage.delete(OLD_INDEX);
         }
     }
 
     pub fn clear(&mut self) {
-        for name in Storage.names().into_iter().filter(|name| key_of(name).is_some() || name == INDEX) {
+        for name in Storage.names().into_iter().filter(|name| key_of(name).is_some() || name == INDEX || name == OLD_INDEX) {
             Storage.delete(name);
         }
         self.chunks.clear();
         self.cache.clear();
         self.unsaved.clear();
+        self.to_rebuild.clear();
+        self.old_files.clear();
+        self.is_index_unread = false;
         self.is_index_stale = false;
         self.changes += 1;
         self.generation += 1;
@@ -245,7 +319,7 @@ impl Journal {
     fn make_room(&mut self) {
         let is_too_big = |journal: &Self| {
             if journal.persists {
-                journal.chunks.len() > MOST_FILES || journal.chunks.iter().map(|chunk| chunk.bytes as usize).sum::<usize>() > MOST_BYTES
+                journal.chunks.len() > MOST_FILES || journal.bytes() > MOST_BYTES
             } else {
                 journal.lines() > MOST_IN_MEMORY
             }
@@ -255,7 +329,7 @@ impl Journal {
             self.cache.remove(&oldest.key());
             self.unsaved.remove(&oldest.key());
             if self.persists {
-                Storage.delete(file_of(oldest.key()));
+                self.delete(oldest.key());
             }
             self.is_index_stale = true;
         }

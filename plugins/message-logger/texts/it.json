@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "Discord non ha risposto. Controlla la tua connessione e riprova.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Apre Discord, i registri e le impostazioni.",
-  "Search their logs": "Cerca nei suoi registri",
   "Everything": "Tutto",
   "Bots and pets": "Bot e cuccioli",
   "Enters and leaves": "Entrate e uscite",
@@ -192,9 +191,6 @@
   "For": "Per",
   "Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.": "Ogni avatar ha le sue impostazioni e il suo Discord. Quando due inviano allo stesso Discord e sono nella stessa stanza, solo il primo di questa lista invia quello che si dice lì, e gli altri inviano solo i propri sussurri.",
   "Forget this avatar and its settings?": "Dimenticare questo avatar e le sue impostazioni?",
-  "Bottom bar": "Barra in basso",
-  "Show its icon in the bottom bar": "Mostra la sua icona nella barra in basso",
-  "Open it with :logger, or from its settings in the plugins.": "Aprilo con :logger, o dalle sue impostazioni nei plugin.",
   "Like another avatar": "Come un altro avatar",
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Invia allo stesso webhook o bot di un altro tuo avatar. Con un bot, questo ha i suoi canali.",
   "Use the Discord of": "Usa il Discord di",
@@ -212,5 +208,9 @@
   "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
   "1 lines": "1 riga",
   "1 lines kept": "1 riga salvata",
-  "1 days": "1 giorno"
+  "1 days": "1 giorno",
+  "Not sent: {} is not in the room.": "Non inviato: {} non è nella stanza.",
+  "Chat Logs": "Chat Logs",
+  "Not sent: you are not in a room.": "Non inviato: non sei in una stanza.",
+  "{} MB of 6 MB": "{} MB su 6 MB"
 }

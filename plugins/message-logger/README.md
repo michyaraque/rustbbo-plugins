@@ -1,8 +1,7 @@
 # Message Logger
 
 Keeps the chat around you and your whispers, sends them to your Discord server, and lets you search them by day. `:logger`
-or its icon in the bottom bar opens it, and the icon can be hidden in its settings; "Search their logs" in the menu of a user
-opens the logs of that person.
+or its icon in the bottom bar, Chat Logs, opens it; "Search their logs" in the menu of a user opens the logs of that person.
 
 ## Logs
 
@@ -56,7 +55,7 @@ and paste the token. Then:
   they are made again, hidden.
 - Discord to the hotel: in the logs channel a line speaks in the room, `:shout text` shouts and `:w name text` whispers; in
   the channel of a person every line is whispered to them. Once the line reaches the hotel it is deleted in Discord, since the log
-  shows it; one that cannot, out of a room or to somebody who is not there, stays with a ❌. Only the owner of the bot, or the
+  shows it; one that cannot, out of a room or to somebody who is not there, stays with a ❌ and the bot answers it with the reason. Only the owner of the bot, or the
   admins and developers of its team, are heard: anybody else in the server is ignored. With Only Logs or Nowhere the bot is
   stopped, and nothing written in Discord reaches the hotel.
 - A channel with a whisper or a line written in it in the last ten minutes is read every 2 seconds for the first minute and
@@ -65,7 +64,8 @@ and paste the token. Then:
   A channel that wakes up starts from its newest message, so what was written there while it slept is not said. This needs
   the permission `automation`, whose reason tells the player that the avatar speaks by itself and how to stop it.
 
-Lines go in groups every 2.5 seconds, up to 10 with the face of each avatar, or about 60 joined as text when more wait. When
+Lines go in groups every 2.5 seconds, up to 10 with the face of each avatar, or about 60 joined as text when more wait. A group
+with only your own lines is sent without a notification, since you know what you wrote. When
 Discord asks to wait, the plugin waits what it says, up to a minute. A request of the bot that gets no answer or a server error
 goes again up to 3 more times, after 2, 4 and 8 seconds. A webhook kept in the settings by version 1.0 moves to `avatars.json`
 the first time the plugin starts.
@@ -85,7 +85,9 @@ for each plugins folder: two clients on the same folder write over each other's 
 
 - What it keeps: chat, shouts, whispers, bots and pets, who enters and leaves.
 - **Save the logs when the client closes**: they are written to the plugin's folder (`message-logger.data`, beside the plugin in
-  the plugins folder of Rustbbo) every few seconds and when the client closes, one file for every 200 lines of a day. Past 6 MB, or
+  the plugins folder of Rustbbo) every few seconds and when the client closes, one text file for every 200 lines of a day. It reads none of them while it
+  starts: the index and the newest file come in the first second, and the JSON files of version 1.2 become text files one each
+  half second. Past 6 MB, or
   180 days, the oldest go. Without it, the last 6,000 lines are kept while the client is open.
 - **Clear the logs** deletes them all.
 - **Your avatars**: each one with where its messages go. When two of them send to the same Discord (the same webhook, or a bot

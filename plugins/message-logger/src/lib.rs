@@ -5,10 +5,12 @@ mod discord;
 mod entry;
 mod groups;
 mod journal;
+mod legacy;
 mod message;
 mod outbox;
 mod query;
 mod search;
+mod store;
 mod tabs;
 mod time;
 
@@ -22,7 +24,7 @@ use crate::discord::api;
 use crate::discord::{Bot, Keys, Order, Stage};
 use crate::entry::{Entry, Kind};
 use crate::journal::Journal;
-use crate::message::{Message, NoMentions, one_embed_each};
+use crate::message::{Message, one_embed_each};
 use crate::outbox::{Outbox, Outcome, PARTING_TAG, TAG, has_test};
 use crate::tabs::discord::Step;
 use crate::tabs::logs::LogsView;
@@ -80,6 +82,7 @@ enum Check {
 
 struct Parting {
     outbox: Outbox,
+    me: String,
     webhook: String,
     logs: Option<(String, String)>,
 }
@@ -108,8 +111,6 @@ struct MessageLogger {
     logs_arrivals: bool,
     #[default(true)]
     keeps_logs: bool,
-    #[default(true)]
-    shows_icon: bool,
     has_seen_discord: bool,
     #[skip]
     avatars: Vec<Avatar>,
@@ -184,6 +185,7 @@ fn problem_of(method: Method, code: u16) -> String {
 impl Events for MessageLogger {
     fn started(&mut self) {
         self.journal = Journal::open(self.keeps_logs);
+        self.keep_ticking();
         self.keys = Keys::load();
         let older = std::mem::take(&mut self.webhook);
         if let Some(address) = discord::keys::webhook_of(&older).filter(|_| self.keys.webhook.is_empty()) {
@@ -424,8 +426,7 @@ impl MessageLogger {
         let me = my_name();
         if self.method == Method::Bot && entry.kind == Kind::Whisper {
             let other = if entry.who.eq_ignore_ascii_case(&me) { entry.to.clone() } else { entry.who.clone() };
-            let message =
-                Message { embeds: one_embed_each(std::slice::from_ref(&entry), &self.imager()), allowed_mentions: NoMentions::default() };
+            let message = Message::of(one_embed_each(std::slice::from_ref(&entry), &self.imager()), entry.who.eq_ignore_ascii_case(&me));
             self.bot.whispered(&other, message, now_ms());
         }
         self.outbox.push(entry);
@@ -442,7 +443,7 @@ impl MessageLogger {
         }
         let logs =
             self.bot.logs_channel().filter(|_| self.method == Method::Bot).map(|channel| (channel.to_owned(), self.keys.token.clone()));
-        self.parting = Some(Parting { outbox, webhook: self.keys.webhook.clone(), logs });
+        self.parting = Some(Parting { outbox, me: self.playing.clone(), webhook: self.keys.webhook.clone(), logs });
     }
 
     fn send_parting(&mut self, now: u64) {
@@ -456,7 +457,7 @@ impl MessageLogger {
         if !parting.outbox.is_ready(now) {
             return;
         }
-        let message = parting.outbox.send(now, &imager);
+        let message = parting.outbox.send(now, &imager, &parting.me);
         let request = match &parting.logs {
             Some((channel, token)) => api::signed(api::post(channel, &message), token),
             None => api::to_webhook(&parting.webhook, &message),
@@ -501,7 +502,7 @@ impl MessageLogger {
         if self.parting.is_some() || !self.outbox.is_ready(now) {
             return;
         }
-        let message = self.outbox.send(now, &self.imager());
+        let message = self.outbox.send(now, &self.imager(), &self.playing);
         let request = match (self.method, self.bot.logs_channel()) {
             (Method::Bot, Some(channel)) => api::signed(api::post(channel, &message), &self.keys.token),
             _ => api::to_webhook(&self.keys.webhook, &message),
@@ -614,19 +615,24 @@ impl MessageLogger {
         let is_here = |name: &str| Users.all().iter().any(|user| user.name.eq_ignore_ascii_case(name));
         for order in orders {
             match order {
-                Order::Say(text) if speaks => {
+                Order::Say(_) | Order::Shout(_) | Order::Whisper { .. } if !speaks => {
+                    self.bot.delivered(Some(Hotel.translate("Not sent: you are not in a room.")), now_ms());
+                }
+                Order::Whisper { to, .. } if !is_here(&to) => {
+                    self.bot.delivered(Some(Hotel.translate(format!("Not sent: {to} is not in the room."))), now_ms());
+                }
+                Order::Say(text) => {
                     Chat.say(text);
-                    self.bot.delivered(true, now_ms());
+                    self.bot.delivered(None, now_ms());
                 }
-                Order::Shout(text) if speaks => {
+                Order::Shout(text) => {
                     Chat.shout(text);
-                    self.bot.delivered(true, now_ms());
+                    self.bot.delivered(None, now_ms());
                 }
-                Order::Whisper { to, text } if speaks && is_here(&to) => {
+                Order::Whisper { to, text } => {
                     Chat.whisper(to, text);
-                    self.bot.delivered(true, now_ms());
+                    self.bot.delivered(None, now_ms());
                 }
-                Order::Say(_) | Order::Shout(_) | Order::Whisper { .. } => self.bot.delivered(false, now_ms()),
                 Order::Saved => {
                     let place = self.bot.place.clone();
                     (self.guild, self.guild_name, self.category, self.logs_channel) =
@@ -652,13 +658,13 @@ impl MessageLogger {
     /// Opens Discord, the logs and the settings.
     #[window("Message Logger", width = 600, height = 680, resizable = true)]
     #[command("logger")]
-    #[toolbar("icon.png", "Message Logger", if self.shows_icon)]
+    #[toolbar("icon.png", "Chat Logs")]
     fn panel(&mut self, ui: &mut Ui) {
         self.draw_panel(ui);
     }
 
     /// Searches the logs of this user.
-    #[menu(Menu::User, "Search their logs")]
+    #[menu(Menu::User, "Logs")]
     fn logs_of(&mut self, user: User) {
         self.logs_view.only_person(&user.name);
         self.wanted_tab = Some(tabs::LOGS);

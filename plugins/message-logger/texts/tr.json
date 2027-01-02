@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "Discord cevap vermedi. İnternetini kontrol et ve tekrar dene.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Discord'u, kayıtları ve ayarları açar.",
-  "Search their logs": "Kayıtlarında ara",
   "Everything": "Hepsi",
   "Bots and pets": "Botlar ve evcil hayvanlar",
   "Enters and leaves": "Girişler ve çıkışlar",
@@ -192,9 +191,6 @@
   "For": "Avatar:",
   "Each avatar has its own settings and its own Discord. When two of them send to the same Discord and are in the same room, only the first one in this list sends what is said there, and the others send only their own whispers.": "Her avatarın kendi ayarları ve kendi Discord'u var. İkisi aynı Discord'a gönderiyor ve aynı odadaysa, orada söylenenleri sadece bu listedeki ilk avatar gönderir, diğerleri sadece kendi fısıltılarını gönderir.",
   "Forget this avatar and its settings?": "Bu avatar ve ayarları unutulsun mu?",
-  "Bottom bar": "Alt çubuk",
-  "Show its icon in the bottom bar": "Simgesini alt çubukta göster",
-  "Open it with :logger, or from its settings in the plugins.": ":logger ile ya da eklentilerdeki ayarlarından aç.",
   "Like another avatar": "Başka bir avatar gibi",
   "Send to the same webhook or bot as another of your avatars. With a bot, this one gets its own channels.": "Başka bir avatarınla aynı webhook'a veya bota gönder. Botla, bu avatarın kendi kanalları olur.",
   "Use the Discord of": "Şu avatarın Discord'unu kullan:",
@@ -209,5 +205,9 @@
   "left the room": "odadan çıktı",
   "Join": "Giriş",
   "Whispers of {} and {}. Write here to whisper to them.": "{} ile {} arasındaki fısıltılar. Fısıldamak için buraya yaz.",
-  "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…"
+  "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
+  "Not sent: {} is not in the room.": "Gönderilmedi: {} odada değil.",
+  "Chat Logs": "Chat Logs",
+  "Not sent: you are not in a room.": "Gönderilmedi: bir odada değilsin.",
+  "{} MB of 6 MB": "{} MB / 6 MB"
 }

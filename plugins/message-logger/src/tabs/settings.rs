@@ -13,7 +13,6 @@ impl MessageLogger {
         ui.toggle("Whispers", &mut self.logs_whispers);
         ui.toggle("Bots and pets", &mut self.logs_bots);
         ui.toggle("Who enters and leaves", &mut self.logs_arrivals);
-        self.draw_avatars(ui);
         ui.title("Logs on this computer");
         ui.toggle("Save the logs when the client closes", &mut self.keeps_logs);
         if self.keeps_logs {
@@ -22,16 +21,16 @@ impl MessageLogger {
             ui.text("They are only kept while the client is open, the last 6,000 lines.").small();
         }
         let lines = Hotel.translate(format!("{} lines", self.journal.lines()));
-        let kept = format!("{lines}, {}", Hotel.translate(format!("{} days", self.journal.days().len())));
+        let mut kept = format!("{lines}, {}", Hotel.translate(format!("{} days", self.journal.days().len())));
+        if self.keeps_logs {
+            let used = format!("{:.1}", self.journal.bytes() as f64 / f64::from(1 << 20));
+            kept = format!("{kept}, {}", Hotel.translate(format!("{used} MB of 6 MB")));
+        }
         ui.text(kept).small();
         if ui.button("Clear the logs").confirm("Delete every log kept on this computer?").clicked() {
             self.clear_logs();
         }
-        ui.title("Bottom bar");
-        ui.toggle("Show its icon in the bottom bar", &mut self.shows_icon);
-        if !self.shows_icon {
-            ui.text("Open it with :logger, or from its settings in the plugins.").small();
-        }
+        self.draw_avatars(ui);
     }
 
     fn draw_avatars(&mut self, ui: &mut Ui) {

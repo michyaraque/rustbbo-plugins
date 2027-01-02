@@ -50,7 +50,7 @@ pub fn pick(ui: &mut Ui, query: &str) -> Option<String> {
             .into_iter()
             .filter(|group| mentions.iter().any(|mention| mention.group == *group))
             .count() as u32;
-        let height = (mentions.len() as u32 * 42 + groups * 20 + 8).clamp(70, 220);
+        let height = (mentions.len() as u32 * 42 + groups * 20 + 8).clamp(70, 360);
         ui.list(height, |ui| {
             for (group, heading) in [(Group::Tool, "Internal tools"), (Group::Plugin, "Plugins")] {
                 let mut first = true;
@@ -70,7 +70,7 @@ pub fn pick(ui: &mut Ui, query: &str) -> Option<String> {
             }
         });
     })
-    .width(320)
+    .width(360)
     .padding(8)
     .color(CARD_BG);
     picked

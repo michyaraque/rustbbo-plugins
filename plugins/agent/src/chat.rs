@@ -547,7 +547,14 @@ impl Agent {
                 .longest(600)
                 .placeholder("A cosy reading corner with what I have")
                 .submitted();
-            if ui.button("Send").main().busy(self.asking).clicked() {
+            if ui
+                .button("")
+                .icon(image!("send.png"))
+                .tip("Send")
+                .main()
+                .busy(self.asking)
+                .clicked()
+            {
                 send = true;
             }
         });

@@ -377,6 +377,19 @@ fn an_oversized_answer_is_refused_without_parsing() {
 }
 
 #[test]
+fn saved_chats_do_not_store_the_sent_room_snapshot() {
+    let mut client = room_with_furniture();
+    let mut window = client.open(Agent::PANEL);
+    window.write("Describe the room you want", "A cosy corner");
+    window.click("Send");
+    client.ai_says(&reply_only("Hello"));
+    let saved = serde_json::to_string(&client.plugin().chats).unwrap_or_default();
+    assert!(!saved.is_empty());
+    assert!(!saved.contains("Room size:"));
+    assert!(client.plugin().history.len() == 2);
+}
+
+#[test]
 fn the_mention_picker_lists_internal_tools_and_installed_plugins() {
     let mut client = room_with_furniture();
     client.shop_has(PluginOffer {

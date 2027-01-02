@@ -127,7 +127,6 @@ struct Chat {
     id: i64,
     title: String,
     turns: Vec<Turn>,
-    history: Vec<Message>,
     #[serde(default)]
     pieces: Vec<Piece>,
     #[serde(default)]
@@ -366,13 +365,26 @@ impl Agent {
         while self.chats.iter().any(|chat| chat.id == id) {
             id += 1;
         }
-        let title: String = words
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .chars()
-            .take(32)
-            .collect();
+        let mut title = String::new();
+        let mut was_cut = false;
+        for word in words.split_whitespace() {
+            let extra = usize::from(!title.is_empty());
+            if title.chars().count() + extra + word.chars().count() > 31 {
+                was_cut = true;
+                break;
+            }
+            if extra == 1 {
+                title.push(' ');
+            }
+            title.push_str(word);
+        }
+        if title.is_empty() {
+            title = words.chars().take(31).collect();
+            was_cut = words.chars().count() > 31;
+        }
+        if was_cut {
+            title.push('…');
+        }
         let title = if title.is_empty() {
             "New chat".to_owned()
         } else {
@@ -395,7 +407,6 @@ impl Agent {
         }
         if let Some(chat) = self.chats.iter_mut().find(|chat| chat.id == self.chat_id) {
             chat.turns = self.turns.clone();
-            chat.history = self.history.clone();
             chat.pieces = self.pieces.clone();
             chat.wired = self.wired.clone();
             chat.floor = self.floor.clone();
@@ -419,7 +430,7 @@ impl Agent {
         self.chat_id = chat.id;
         self.active_talk = format!("agent-{}", chat.id);
         self.turns = chat.turns;
-        self.history = chat.history;
+        self.history.clear();
         self.pieces = chat.pieces;
         self.wired = chat.wired;
         self.floor = chat.floor;

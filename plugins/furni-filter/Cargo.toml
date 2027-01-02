@@ -1,0 +1,60 @@
+[package]
+name = "furni-filter"
+version = "1.5.2"
+edition = "2024"
+authors = ["Leonardoh"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+name = { en = "Furni filter", pt = "Filtro de mobis", es = "Filtro de furnis" }
+description = { en = "See the furni of the room one by one, with its ID, and hide or show each one", pt = "Veja os mobis do quarto um por um, com o ID de cada, e oculte ou mostre cada um", es = "Mira los furnis de la sala uno por uno, con su ID, y oculta o muestra cada uno" }
+category = "tools"
+permissions = ["users"]
+
+[package.metadata.plugin.details]
+en = """
+Type :mobis in the chat to open the furni of the room, one by one, each with its ID.
+- Furni tab: Hide and Show for each furni, and the search by name.
+- Owners tab: hide or show everything one owner has in the room.
+- Hidden tab: lists everything hidden now, so you can show it again.
+- Ctrl + Shift + click on a furni: hides or shows only that one furni.
+
+Hiding only changes how the furni look to you: nothing is removed from the room, and nothing is sent to other players.
+Everything hidden comes back when you enter a room, and when the plugin stops.
+"""
+pt = """
+Digite :mobis no chat para abrir os mobis do quarto, um por um, cada um com o seu ID.
+- Aba Mobis: Ocultar e Mostrar para cada mobi, e a busca pelo nome.
+- Aba Donos: oculta ou mostra tudo o que um dono tem no quarto.
+- Aba Ocultos: lista tudo o que está oculto agora, para você mostrar de novo.
+- Ctrl + Shift + clique em um mobi: oculta ou mostra só aquele mobi.
+
+Ocultar só muda como os mobis aparecem para você: nada é removido do quarto e nada é enviado aos outros jogadores.
+Tudo oculto volta quando você entra em um quarto, e quando o plugin para.
+"""
+es = """
+Escribe :mobis en el chat para abrir los furnis de la sala, uno por uno, cada uno con su ID.
+- Pestaña Furnis: Ocultar y Mostrar para cada furni, y la búsqueda por nombre.
+- Pestaña Dueños: oculta o muestra todo lo que un dueño tiene en la sala.
+- Pestaña Ocultos: lista todo lo que está oculto ahora, para mostrarlo de nuevo.
+- Ctrl + Shift + clic en un furni: oculta o muestra solo ese furni.
+
+Ocultar solo cambia cómo ves los furnis: no se quita nada de la sala y no se envía nada a los demás jugadores.
+Todo lo oculto vuelve cuando entras en una sala, y cuando el plugin se detiene.
+"""
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

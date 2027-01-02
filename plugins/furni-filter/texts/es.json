@@ -1,0 +1,19 @@
+{
+  "Opens the furni of the room, one by one.": "Abre los furnis de la sala, uno por uno.",
+  "There are no furni in this room.": "No hay furnis en esta sala.",
+  "Hide": "Ocultar",
+  "Show": "Mostrar",
+  "Search": "Buscar",
+  "Hidden": "Ocultos",
+  "Nothing is hidden.": "No hay nada oculto.",
+  "Furni": "Furnis",
+  "Owners": "Dueños",
+  "{} furni": "{} furnis",
+  "Furni filter": "Filtro de furnis",
+  "{} ID {}": "{} ID {}",
+  "{} ID {} (on the wall)": "{} ID {} (en la pared)",
+  "You have {} hidden furni. The limit is 2000 per plugin.": "Tienes {} furnis ocultos. El límite es de 2000 por plugin.",
+  "Hidden ({})": "Ocultos ({})",
+  "{} ({})": "{} ({})",
+  "Only the first ones are shown. Search to find the rest.": "Solo se muestran los primeros. Busca para encontrar el resto."
+}

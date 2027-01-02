@@ -1024,7 +1024,7 @@ fn the_menu_of_a_user_searches_their_logs() {
     let mut client = Client::with(only_logs());
     client.says("Pip", "hello");
     client.says("Bob", "bye");
-    client.choose("Search their logs", "Pip");
+    client.choose("Logs", "Pip");
     let mut window = client.open(MessageLogger::PANEL);
     assert!(window.shows("hello") && !window.shows("bye") && window.shows("Pip ×"));
 }

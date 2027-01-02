@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "Discord gaf geen antwoord. Controleer je internet en probeer het opnieuw.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Opent Discord, de logs en de instellingen.",
-  "Search their logs": "Zoek in hun logs",
   "Everything": "Alles",
   "Bots and pets": "Bots en huisdieren",
   "Enters and leaves": "Binnenkomen en vertrekken",
@@ -212,5 +211,6 @@
   "1 days": "1 dag",
   "Not sent: {} is not in the room.": "Niet verstuurd: {} is niet in de kamer.",
   "Chat Logs": "Chat Logs",
-  "Not sent: you are not in a room.": "Niet verstuurd: je bent niet in een kamer."
+  "Not sent: you are not in a room.": "Niet verstuurd: je bent niet in een kamer.",
+  "{} MB of 6 MB": "{} MB van 6 MB"
 }

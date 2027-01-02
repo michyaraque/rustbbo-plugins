@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "Discord ei vastannut. Tarkista nettiyhteys ja yritä uudelleen.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Avaa Discordin, lokit ja asetukset.",
-  "Search their logs": "Hae hänen lokeistaan",
   "Everything": "Kaikki",
   "Bots and pets": "Botit ja lemmikit",
   "Enters and leaves": "Tulot ja lähdöt",
@@ -212,5 +211,6 @@
   "1 days": "1 päivä",
   "Not sent: {} is not in the room.": "Ei lähetetty: {} ei ole huoneessa.",
   "Chat Logs": "Chat Logs",
-  "Not sent: you are not in a room.": "Ei lähetetty: et ole huoneessa."
+  "Not sent: you are not in a room.": "Ei lähetetty: et ole huoneessa.",
+  "{} MB of 6 MB": "{} Mt / 6 Mt"
 }

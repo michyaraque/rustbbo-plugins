@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "Discord cevap vermedi. İnternetini kontrol et ve tekrar dene.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Discord'u, kayıtları ve ayarları açar.",
-  "Search their logs": "Kayıtlarında ara",
   "Everything": "Hepsi",
   "Bots and pets": "Botlar ve evcil hayvanlar",
   "Enters and leaves": "Girişler ve çıkışlar",
@@ -209,5 +208,6 @@
   "https://discord.com/api/webhooks/…": "https://discord.com/api/webhooks/…",
   "Not sent: {} is not in the room.": "Gönderilmedi: {} odada değil.",
   "Chat Logs": "Chat Logs",
-  "Not sent: you are not in a room.": "Gönderilmedi: bir odada değilsin."
+  "Not sent: you are not in a room.": "Gönderilmedi: bir odada değilsin.",
+  "{} MB of 6 MB": "{} MB / 6 MB"
 }

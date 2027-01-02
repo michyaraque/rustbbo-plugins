@@ -37,7 +37,6 @@
   "Discord did not answer. Check your internet and try again.": "O Discord não respondeu. Verifique a sua internet e tente de novo.",
   "Message Logger": "Message Logger",
   "Opens Discord, the logs and the settings.": "Abre o Discord, os registros e as configurações.",
-  "Search their logs": "Buscar os registros desta pessoa",
   "Everything": "Tudo",
   "Bots and pets": "Bots e mascotes",
   "Enters and leaves": "Entradas e saídas",
@@ -212,5 +211,6 @@
   "1 days": "1 dia",
   "Not sent: {} is not in the room.": "Não enviado: {} não está no quarto.",
   "Chat Logs": "Chat Logs",
-  "Not sent: you are not in a room.": "Não enviado: você não está em um quarto."
+  "Not sent: you are not in a room.": "Não enviado: você não está em um quarto.",
+  "{} MB of 6 MB": "{} MB de 6 MB"
 }

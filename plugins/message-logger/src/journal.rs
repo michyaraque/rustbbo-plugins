@@ -209,6 +209,10 @@ impl Journal {
         !self.unsaved.is_empty() || (self.persists && self.is_index_stale) || self.has_rebuilds()
     }
 
+    pub fn bytes(&self) -> usize {
+        self.chunks.iter().map(|chunk| chunk.bytes as usize).sum()
+    }
+
     pub fn lines(&self) -> usize {
         self.chunks.iter().map(|chunk| chunk.count as usize).sum()
     }
@@ -315,7 +319,7 @@ impl Journal {
     fn make_room(&mut self) {
         let is_too_big = |journal: &Self| {
             if journal.persists {
-                journal.chunks.len() > MOST_FILES || journal.chunks.iter().map(|chunk| chunk.bytes as usize).sum::<usize>() > MOST_BYTES
+                journal.chunks.len() > MOST_FILES || journal.bytes() > MOST_BYTES
             } else {
                 journal.lines() > MOST_IN_MEMORY
             }

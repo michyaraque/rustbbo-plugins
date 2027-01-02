@@ -664,7 +664,7 @@ impl MessageLogger {
     }
 
     /// Searches the logs of this user.
-    #[menu(Menu::User, "Search their logs")]
+    #[menu(Menu::User, "Logs")]
     fn logs_of(&mut self, user: User) {
         self.logs_view.only_person(&user.name);
         self.wanted_tab = Some(tabs::LOGS);

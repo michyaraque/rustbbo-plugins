@@ -1,0 +1,76 @@
+[package]
+name = "look-price"
+version = "1.0.2"
+edition = "2024"
+authors = ["Ander"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "trading"
+
+[package.metadata.plugin.name]
+en = "Look price"
+es = "Precio del look"
+pt = "Preço do visual"
+
+[package.metadata.plugin.description]
+en = "Click an avatar to see marketplace prices for the clothes they wear."
+es = "Haz clic en un avatar para ver los precios de sus prendas en el Mercadillo."
+pt = "Clique em um avatar para ver os preços das peças do visual na Feira."
+
+[package.metadata.plugin.details]
+en = """
+Click an avatar to compare the lowest offer and the average price for each identified item. A bundle counts once. A subtotal shows how many items have a current offer.
+
+Use < and > to browse the outfit. Hide prices to pause requests. NFT offers in emeralds have their own total. Turn on Immutable in settings to see USD listings or the last sale separately. The plugin never buys or sells anything."""
+es = """
+Haz clic en un avatar para comparar la oferta más barata y el precio medio de cada prenda identificada. Cada conjunto cuenta una sola vez. El subtotal indica cuántas prendas tienen una oferta activa.
+
+Usa < y > para pasar de página. Oculta los precios para pausar las consultas. Las ofertas NFT en esmeraldas se suman aparte. Activa Immutable en los ajustes para ver las ofertas en USD o la última venta. El plugin nunca compra ni vende."""
+pt = """
+Clique em um avatar para comparar a oferta mais barata e o preço médio de cada peça identificada. Cada conjunto conta uma vez. O subtotal indica quantas peças têm ofertas ativas.
+
+Use < e > para mudar de página. Oculte os preços para pausar as consultas. As ofertas NFT em esmeraldas têm um total separado. Ative a Immutable nas configurações para ver ofertas em USD ou a última venda. O plugin nunca compra nem vende."""
+
+[package.metadata.plugin.permissions.users]
+en = "To identify the clothes worn by the selected avatar."
+es = "Para identificar las prendas que lleva el avatar seleccionado."
+pt = "Para identificar as peças do avatar selecionado."
+
+[package.metadata.plugin.permissions.shop]
+en = "To request marketplace prices for clothes. No purchases."
+es = "Para consultar el precio de las prendas en el Mercadillo. No realiza compras."
+pt = "Para consultar preços na Feira. Não faz compras."
+
+[package.metadata.plugin.permissions.packets]
+en = "To read NFT prices and item IDs from marketplace replies."
+es = "Para leer precios NFT e identificadores de prendas en las respuestas del Mercadillo."
+pt = "Para ler preços e códigos de produtos NFT nas ofertas da Feira."
+
+[package.metadata.plugin.permissions.web]
+hosts = ["api.immutable.com"]
+methods = ["GET"]
+en = "To read NFT prices in USD on Immutable."
+es = "Para consultar los precios NFT en USD en Immutable."
+pt = "Para consultar preços de NFT em USD na Immutable."
+
+[package.metadata.plugin.permissions.web.does]
+en = "When enabled, sends only NFT product codes to Immutable, without the avatar name or figure."
+es = "Al activarlo, envía a Immutable solo códigos de productos NFT, sin el nombre ni la figura del avatar."
+pt = "Quando ativado, envia apenas os códigos de produtos NFT à Immutable, sem o nome ou a figura do avatar."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

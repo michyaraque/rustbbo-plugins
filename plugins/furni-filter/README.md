@@ -2,7 +2,7 @@
 
 Type `:mobis` in the chat to open the furni of the room, one by one, each with its ID.
 
-- **Furnis tab:** "Hide" and "Show" for each furni, and a search by name.
+- **Furni tab:** "Hide" and "Show" for each furni, and a search by name.
 - **Owners tab:** hide or show everything that one owner has in the room.
 - **Hidden tab:** lists everything hidden now, so you can show it again.
 - **Ctrl + Shift + click** on a furni: hides or shows only that one furni.

@@ -6,7 +6,7 @@
   "Search": "Pesquisar",
   "Hidden": "Ocultos",
   "Nothing is hidden.": "Nada está oculto.",
-  "Furnis": "Mobis",
+  "Furni": "Mobis",
   "Owners": "Donos",
   "{} furni": "{} mobis",
   "Furni filter": "Filtro de mobis",
@@ -14,5 +14,6 @@
   "{} ID {} (on the wall)": "{} ID {} (na parede)",
   "You have {} hidden furni. The limit is 2000 per plugin.": "Você tem {} mobis ocultos. O limite é de 2000 por plugin.",
   "Hidden ({})": "Ocultos ({})",
-  "{} ({})": "{} ({})"
+  "{} ({})": "{} ({})",
+  "Only the first ones are shown. Search to find the rest.": "Só aparecem os primeiros. Pesquise para encontrar o resto."
 }

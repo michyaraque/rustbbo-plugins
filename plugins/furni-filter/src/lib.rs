@@ -2,7 +2,9 @@ use std::collections::BTreeMap;
 
 use plugins::prelude::*;
 
-#[saved]
+const MOST_ROWS: usize = 300;
+
+#[derive(Debug, Clone)]
 struct Single {
     number: i32,
     on_wall: bool,
@@ -12,12 +14,20 @@ struct Single {
 
 #[plugin]
 struct Mobis {
+    #[skip]
     owner_names: Vec<String>,
+    #[skip]
     singles: Vec<Single>,
     #[skip]
     search: String,
     #[skip]
     owner_search: String,
+}
+
+fn tell_the_rest(ui: &mut Ui, rows: usize) {
+    if rows > MOST_ROWS {
+        ui.text("Only the first ones are shown. Search to find the rest.").small();
+    }
 }
 
 fn set_single(number: i32, on_wall: bool, hide: bool) {
@@ -116,16 +126,18 @@ impl Mobis {
         let query = self.search.trim().to_lowercase();
         let owner_query = self.owner_search.trim().to_lowercase();
 
-        ui.tab("Furnis", |ui| {
+        ui.tab("Furni", |ui| {
             ui.text(format!("{} furni", rows.len()));
             ui.input("Search", &mut self.search);
+            let found: Vec<&(String, String, i32, bool)> = rows
+                .iter()
+                .filter(|(_, name, ..)| query.is_empty() || name.to_lowercase().contains(&query))
+                .collect();
+            tell_the_rest(ui, found.len());
             ui.separator();
 
             ui.list(260, |ui| {
-                for (index, (code, name, number, on_wall)) in rows.iter().enumerate() {
-                    if !query.is_empty() && !name.to_lowercase().contains(&query) {
-                        continue;
-                    }
+                for (index, (code, name, number, on_wall)) in found.into_iter().take(MOST_ROWS).enumerate() {
                     let hidden = self
                         .singles
                         .iter()
@@ -286,5 +298,31 @@ mod tests {
         let _ = client.room_has("chair_a");
         let _ = client.room_has("chair_b");
         assert_eq!(Furniture.all().len(), 2);
+    }
+
+    fn hide_by_hand(client: &mut Client<Mobis>, furni: &Furni) {
+        let held = Held { ctrl: true, shift: true, ..Held::default() };
+        client.happens(Click::new(Target::Furni(furni.clone()), furni.tile, held));
+    }
+
+    #[test]
+    fn what_was_hidden_is_not_listed_after_the_plugin_starts_again() {
+        let mut client = Client::with(Mobis::default());
+        let chair = client.room_has("chair");
+        hide_by_hand(&mut client, &chair);
+        assert!(client.did(|| chair.things().hide()));
+        assert!(client.open(Mobis::PANEL).shows("Show"));
+        client.restart();
+        assert!(!client.open(Mobis::PANEL).shows("Show"));
+    }
+
+    #[test]
+    fn a_full_room_says_that_there_are_more() {
+        const MORE: &str = "Only the first ones are shown. Search to find the rest.";
+        let mut client = Client::with(Mobis::default());
+        (0..MOST_ROWS).for_each(|_| _ = client.room_has("chair"));
+        assert!(!client.open(Mobis::PANEL).shows(MORE));
+        let _ = client.room_has("chair");
+        assert!(client.open(Mobis::PANEL).shows(MORE));
     }
 }

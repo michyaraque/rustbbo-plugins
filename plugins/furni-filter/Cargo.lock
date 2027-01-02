@@ -25,7 +25,7 @@ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "furni-filter"
-version = "1.2.1"
+version = "1.5.2"
 dependencies = [
  "plugins",
 ]
@@ -44,8 +44,8 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "plugin_macros"
-version = "1.6.0"
-source = "git+https://github.com/michyaraque/rustbbo?tag=v1.6.0#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
+version = "1.8.0"
+source = "git+https://github.com/michyaraque/rustbbo#bf00d07a87235b7190a0d96cf66ffda4d5f7f289"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -54,8 +54,8 @@ dependencies = [
 
 [[package]]
 name = "plugins"
-version = "1.6.0"
-source = "git+https://github.com/michyaraque/rustbbo?tag=v1.6.0#a668d6877094d49b8e0b9ca6dc98ac1e42056a88"
+version = "1.8.0"
+source = "git+https://github.com/michyaraque/rustbbo#bf00d07a87235b7190a0d96cf66ffda4d5f7f289"
 dependencies = [
  "plugin_macros",
  "postcard",

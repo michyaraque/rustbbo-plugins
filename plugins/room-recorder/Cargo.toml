@@ -1,0 +1,77 @@
+[package]
+name = "room-recorder"
+version = "1.0.0"
+edition = "2024"
+authors = ["Ryzer"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "rooms"
+
+[package.metadata.plugin.name]
+en = "Room recorder"
+es = "Grabadora de salas"
+fr = "Magnétoscope d'appart"
+
+[package.metadata.plugin.description]
+en = "Missed something? Rewind the room you are in, watch it again and keep the best moments"
+es = "¿Te has perdido algo? Rebobina la sala en la que estás, vuelve a verla y guarda los mejores momentos"
+fr = "Tu as raté quelque chose ? Rembobine l'appart où tu es, revois la scène et garde les meilleurs moments"
+
+[package.metadata.plugin.details]
+en = """
+It remembers the last minutes of the room you are in. Press Replay and you see them again in the same room: people walk, sit, dance and talk as they did, and the furni move too.
+
+- Pause, go back or forward 10 seconds, drag the bar, or change the speed.
+- The list shows who talked, came in or left. Click a line to go to that moment.
+- Keep saves a clip. You can watch it later, from any room or from the hotel view.
+
+Open it with its icon in the bottom bar or with :recorder. :replay 30 plays the last 30 seconds, and :keep 30 saves them.
+
+Only you see the replay. Meanwhile you cannot walk, talk or use furni, and the Live button takes you back to the room as it is now. Everything stays on your computer."""
+es = """
+Recuerda los últimos minutos de la sala en la que estás. Pulsa Volver a ver y los ves otra vez en la misma sala: la gente anda, se sienta, baila y habla como lo hizo, y los furnis también se mueven.
+
+- Pausa, retrocede o avanza 10 segundos, arrastra la barra o cambia la velocidad.
+- La lista dice quién habló, entró o salió. Haz clic en una línea para ir a ese momento.
+- Guardar crea un clip. Puedes verlo más tarde, desde cualquier sala o desde la vista del hotel.
+
+Ábrela con su icono en la barra de abajo o con :recorder. :replay 30 muestra los últimos 30 segundos, y :keep 30 los guarda.
+
+Solo tú ves la repetición. Mientras tanto no puedes andar, hablar ni usar furnis, y el botón Directo te devuelve a la sala como está ahora. Todo se queda en tu ordenador."""
+fr = """
+Il se souvient des dernières minutes de l'appart où tu es. Clique sur Revoir et tu les revois dans le même appart : les gens marchent, s'assoient, dansent et parlent comme ils l'ont fait, et les mobis bougent aussi.
+
+- Mets en pause, recule ou avance de 10 secondes, fais glisser la barre ou change la vitesse.
+- La liste montre qui a parlé, qui est entré ou parti. Clique sur une ligne pour aller à ce moment.
+- Garder enregistre une séquence. Tu peux la revoir plus tard, depuis n'importe quel appart ou depuis la vue de l'hôtel.
+
+Ouvre-le avec son icône dans la barre du bas ou avec :recorder. :replay 30 rejoue les 30 dernières secondes, et :keep 30 les garde.
+
+Toi seul vois le replay. Pendant ce temps tu ne peux pas marcher, parler ni utiliser les mobis, et le bouton Direct te ramène à l'appart tel qu'il est maintenant. Tout reste sur ton ordinateur."""
+
+[package.metadata.plugin.permissions.packets]
+en = "To read what happens in the room and show it to you again. It sends nothing to the hotel"
+es = "Para leer lo que pasa en la sala y volver a mostrártelo. No envía nada al hotel"
+fr = "Pour lire ce qui se passe dans l'appart et te le remontrer. Il n'envoie rien à l'hôtel"
+
+[package.metadata.plugin.permissions.automation]
+en = "To play a replay or save a clip. It stops at the end, with the Live button or when you leave the room"
+es = "Para ver una repetición o guardar un clip. Para al final, con el botón Directo o al salir de la sala"
+fr = "Pour jouer un replay ou garder une séquence. S'arrête à la fin, avec Direct ou en quittant l'appart"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

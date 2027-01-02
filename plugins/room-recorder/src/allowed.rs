@@ -1,0 +1,46 @@
+use plugins::packets::Outgoing;
+
+const WHILE_WATCHING: [Outgoing; 38] = [
+    Outgoing::AcceptFriend,
+    Outgoing::BlockListInit,
+    Outgoing::ClientFocusGained,
+    Outgoing::ClientFocusLost,
+    Outgoing::ConvertGlobalRoomId,
+    Outgoing::DeclineFriend,
+    Outgoing::Disconnect,
+    Outgoing::FollowFriend,
+    Outgoing::ForwardToSomeRoom,
+    Outgoing::FriendListUpdate,
+    Outgoing::GetFriendRequests,
+    Outgoing::GetGuestRoom,
+    Outgoing::GetIgnoredUsers,
+    Outgoing::GetMessengerHistory,
+    Outgoing::LagWarningReport,
+    Outgoing::LatencyPingReport,
+    Outgoing::LatencyPingRequest,
+    Outgoing::MessengerInit,
+    Outgoing::NavigatorAddCollapsedCategory,
+    Outgoing::NavigatorRemoveCollapsedCategory,
+    Outgoing::NavigatorSetSearchCodeViewMode,
+    Outgoing::NewNavigatorInit,
+    Outgoing::NewNavigatorSearch,
+    Outgoing::OpenFlatConnection,
+    Outgoing::PerformanceLog,
+    Outgoing::Pong,
+    Outgoing::Quit,
+    Outgoing::RemoveFriend,
+    Outgoing::RequestFriend,
+    Outgoing::RoomNetworkOpenConnection,
+    Outgoing::Search,
+    Outgoing::SendMsg,
+    Outgoing::SendRoomInvite,
+    Outgoing::SetChatPreferences,
+    Outgoing::SetNewNavigatorWindowPreferences,
+    Outgoing::SetSoundSettings,
+    Outgoing::SetUIFlags,
+    Outgoing::VisitUser,
+];
+
+pub fn held_back() -> impl Iterator<Item = Outgoing> {
+    Outgoing::ALL.iter().copied().filter(|name| !WHILE_WATCHING.contains(name))
+}

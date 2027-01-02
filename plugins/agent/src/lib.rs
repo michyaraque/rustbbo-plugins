@@ -500,10 +500,10 @@ impl Agent {
         }
         let builders = self.builders.join(", ");
         let words = if builders.is_empty() {
-            "The room plan is finished. Apply its wired programming with the available WiredTools, verify each change and tell me what worked or could not be completed.".to_owned()
+            "The room plan is finished. Apply its wired programming with the available WiredTools in small, visible phases. First inspect the existing room and Wired state, then make one coherent change at a time, verify it before continuing, and report progress as you go. Stop if a step needs a purchase or confirmation the player has not given. At the end, summarize what worked and what could not be completed.".to_owned()
         } else {
             format!(
-                "The room plan is finished. Use these installed building plugins where they fit: {builders}. First inspect their commands and controls with PluginTools.search and PluginTools.read. Then carry out the room and wired plan in phases using PluginTools.run or PluginTools.touch. Verify each change, show progress as you work, stop if a step needs a purchase or a confirmation the player has not given, and tell me what worked or could not be completed."
+                "The room plan is finished. Use these installed building plugins where they fit: {builders}. Before changing anything, inspect their commands and controls with PluginTools.search and PluginTools.read, and inspect the current room and Wired state. Follow the plan in small, visible phases in this order: (1) floor and room layout, using FloorTools when appropriate; (2) walls, rugs, and large structural pieces; (3) furniture and decoration in coherent batches; (4) Wired programming with WiredTools. Use PluginTools.run or PluginTools.touch for the installed plugins. After each phase, verify the result and report progress before continuing. Do not claim a phase is done until it has been checked. Stop if a step needs a purchase or a confirmation the player has not given. At the end, summarize what worked and what could not be completed."
             )
         };
         self.ask_words_as(&words, true);

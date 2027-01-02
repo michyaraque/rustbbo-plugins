@@ -1,5 +1,6 @@
 use plugins::prelude::*;
 
+use crate::mentions;
 use crate::plan::FloorProposal;
 use crate::{Agent, BotColor, BotShape, CARD_BG, CARD_BORDER, USER_BG};
 
@@ -52,14 +53,26 @@ impl Agent {
                     });
                 }
             });
-            ui.enabled(self.chat_id != 0 && !self.asking, |ui| {
-                if ui.button("Delete chat").clicked() {
-                    delete_chat = true;
+            ui.row(|ui| {
+                ui.enabled(self.chat_id != 0 && !self.asking, |ui| {
+                    if ui
+                        .button("")
+                        .icon(image!("delete.png"))
+                        .tip("Delete chat")
+                        .clicked()
+                    {
+                        delete_chat = true;
+                    }
+                });
+                if ui
+                    .button("")
+                    .icon(image!("settings.png"))
+                    .tip("Settings")
+                    .clicked()
+                {
+                    settings = true;
                 }
             });
-            if ui.button("Settings").clicked() {
-                settings = true;
-            }
         })
         .width(SIDEBAR_WIDTH)
         .padding(6);
@@ -87,7 +100,8 @@ impl Agent {
                 self.draw_floor_card(ui);
                 self.draw_plan_card(ui);
             })
-            .from_bottom();
+            .from_bottom()
+            .stretch();
             self.draw_composer(ui);
         })
         .padding(0);
@@ -489,18 +503,44 @@ impl Agent {
     }
 
     fn draw_composer(&mut self, ui: &mut Ui) {
-        let ready = ui
-            .input("Describe the room you want", &mut self.prompt)
-            .lines(2)
-            .longest(600)
-            .placeholder("A cosy reading corner with what I have")
-            .submitted();
+        let mut ready = false;
         let mut send = false;
+        let mut picked = None;
         ui.row(|ui| {
+            if ui
+                .button("")
+                .icon(image!("plus.png"))
+                .tip("Mention a plugin or tool")
+                .clicked()
+            {
+                self.mentions_open = !self.mentions_open;
+                self.mention_start = None;
+                self.mention_query.clear();
+            }
+            let mut open = self.mentions_open;
+            ui.popup(&mut open, |ui| {
+                picked = mentions::pick(ui, &self.mention_query);
+            });
+            self.mentions_open = open;
+            ready = ui
+                .input("Describe the room you want", &mut self.prompt)
+                .lines(2)
+                .longest(600)
+                .placeholder("A cosy reading corner with what I have")
+                .submitted();
             if ui.button("Send").main().busy(self.asking).clicked() {
                 send = true;
             }
         });
+        if self.prompt != self.mention_seen {
+            self.mention_seen.clear();
+            self.mention_seen.push_str(&self.prompt);
+            self.sync_mentions();
+        }
+        if let Some(slug) = picked {
+            mentions::apply(&mut self.prompt, self.mention_start, &slug);
+            self.clear_mentions();
+        }
         if ready || send {
             self.ask();
         }

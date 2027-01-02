@@ -1,5 +1,6 @@
 mod chat;
 mod furni_db;
+mod mentions;
 mod plan;
 mod prompt;
 mod room;
@@ -206,6 +207,14 @@ struct Agent {
     allowed: BTreeMap<String, i32>,
     #[skip]
     joy_until: Option<Duration>,
+    #[skip]
+    mentions_open: bool,
+    #[skip]
+    mention_start: Option<usize>,
+    #[skip]
+    mention_query: String,
+    #[skip]
+    mention_seen: String,
 }
 
 impl Agent {
@@ -269,6 +278,27 @@ impl Agent {
         if self.ask_words(&words) {
             self.prompt.clear();
         }
+        self.clear_mentions();
+    }
+
+    fn clear_mentions(&mut self) {
+        self.mentions_open = false;
+        self.mention_start = None;
+        self.mention_query.clear();
+        self.mention_seen.clear();
+        self.mention_seen.push_str(&self.prompt);
+    }
+
+    fn sync_mentions(&mut self) {
+        self.mention_query.clear();
+        if let Some((start, query)) = mentions::active_token(&self.prompt) {
+            self.mention_start = Some(start);
+            self.mention_query.push_str(&query);
+            self.mentions_open = true;
+        } else {
+            self.mention_start = None;
+            self.mentions_open = false;
+        }
     }
 
     fn propose_another(&mut self) {
@@ -323,6 +353,7 @@ impl Agent {
     fn send_talk(&mut self, content: String) {
         let talk = Talk::new(crate::prompt::instructions())
             .named(self.active_talk.clone())
+            .with(FloorTools)
             .say(content);
         Ai.ask(&talk);
     }
@@ -754,6 +785,7 @@ impl Events for Agent {
             } else {
                 self.asked.clear();
             }
+            self.clear_mentions();
             self.sent.clear();
             return;
         }

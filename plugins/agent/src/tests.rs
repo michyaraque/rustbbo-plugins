@@ -365,6 +365,50 @@ fn agent_says_when_the_plugin_shop_is_still_loading() {
 }
 
 #[test]
+fn the_mention_picker_lists_internal_tools_and_installed_plugins() {
+    let mut client = room_with_furniture();
+    client.shop_has(PluginOffer {
+        id: "furni-price".to_owned(),
+        name: "Precio de furnis".to_owned(),
+        description: "Muestra lo que cuesta un furni".to_owned(),
+        authors: vec!["-Habbito".to_owned()],
+        version: "1.6.1".to_owned(),
+        category: Some("trading".to_owned()),
+        installed: true,
+    });
+    let mut window = client.open(Agent::PANEL);
+    window.click("Mention a plugin or tool");
+    assert!(window.shows("@floor-editor"));
+    assert!(window.shows("@wired-reference"));
+    assert!(window.shows("@plugin-shop"));
+    assert!(window.shows("@precio-de-furnis"));
+    assert!(!window.shows("@agent"));
+    window.click("@precio-de-furnis");
+    assert_eq!(client.plugin().prompt, "@precio-de-furnis ");
+}
+
+#[test]
+fn typing_an_at_sign_filters_mentions_and_replaces_the_token() {
+    let mut client = room_with_furniture();
+    client.shop_has(PluginOffer {
+        id: "furni-price".to_owned(),
+        name: "Precio de furnis".to_owned(),
+        description: "Muestra lo que cuesta un furni".to_owned(),
+        authors: vec!["-Habbito".to_owned()],
+        version: "1.6.1".to_owned(),
+        category: Some("trading".to_owned()),
+        installed: false,
+    });
+    let mut window = client.open(Agent::PANEL);
+    window.write("Describe the room you want", "Mira @flo");
+    let mut window = client.open(Agent::PANEL);
+    assert!(window.shows("@floor-editor"));
+    assert!(!window.shows("@plugin-shop"));
+    window.click("@floor-editor");
+    assert_eq!(client.plugin().prompt, "Mira @floor-editor ");
+}
+
+#[test]
 fn another_idea_asks_the_model_again_for_a_new_design() {
     let mut client = room_with_furniture();
     let mut window = client.open(Agent::PANEL);

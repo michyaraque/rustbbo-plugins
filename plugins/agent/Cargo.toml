@@ -145,7 +145,7 @@ floor = { en = "To change the floor of your rooms after you confirm it in the ch
 crate-type = ["cdylib"]
 
 [dependencies]
-plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "e9714000d7637b5c227a5cc2b287400b983ed002" }
+plugins = { git = "https://github.com/CKGrafico/rustbbo", rev = "54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

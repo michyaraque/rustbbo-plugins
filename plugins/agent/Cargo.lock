@@ -47,7 +47,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "plugin_macros"
 version = "1.8.0"
-source = "git+https://github.com/CKGrafico/rustbbo?rev=e9714000d7637b5c227a5cc2b287400b983ed002#e9714000d7637b5c227a5cc2b287400b983ed002"
+source = "git+https://github.com/CKGrafico/rustbbo?rev=54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9#54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -57,7 +57,7 @@ dependencies = [
 [[package]]
 name = "plugins"
 version = "1.8.0"
-source = "git+https://github.com/CKGrafico/rustbbo?rev=e9714000d7637b5c227a5cc2b287400b983ed002#e9714000d7637b5c227a5cc2b287400b983ed002"
+source = "git+https://github.com/CKGrafico/rustbbo?rev=54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9#54bd91bc4e17e7f062bb032217f3c0f4cd7bdea9"
 dependencies = [
  "plugin_macros",
  "postcard",

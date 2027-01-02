@@ -67,5 +67,12 @@
   "Choose an AI in AI for plugins to start designing rooms.": "Kies een AI in AI voor plugins om kamers te ontwerpen.",
   "Choose AI": "AI kiezen",
   "Choose an AI in AI for plugins": "Kies een AI in AI voor plugins",
-  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Kennis over wired is gebaseerd op de Wired Club-documentatie: https://docs.wiredclub.com.br/"
+  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Kennis over wired is gebaseerd op de Wired Club-documentatie: https://docs.wiredclub.com.br/",
+  "Mention a plugin or tool": "Vermeld een plugin of hulpmiddel",
+  "Internal tools": "Interne hulpmiddelen",
+  "Plugins": "Plugins",
+  "No matching plugins or tools": "Geen plugins of hulpmiddelen gevonden",
+  "Change the floor and the door in the room's floor editor": "Verandert de vloer en de deur in de vloereditor van de kamer",
+  "Look up Wired classes, options and limits in the Wired Club catalog": "Zoekt Wired-klassen, opties en limieten op in de Wired Club-catalogus",
+  "Search the plugin shop for a plugin that can do something else": "Zoekt in de pluginwinkel naar een plugin die iets anders kan"
 }

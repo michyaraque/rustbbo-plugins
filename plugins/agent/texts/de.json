@@ -67,5 +67,12 @@
   "Choose an AI in AI for plugins to start designing rooms.": "Wähle eine KI in KI für Plugins, um Räume zu gestalten.",
   "Choose AI": "KI wählen",
   "Choose an AI in AI for plugins": "Wähle eine KI in KI für Plugins",
-  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired-Wissen stützt sich auf die Wired-Club-Dokumentation: https://docs.wiredclub.com.br/"
+  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired-Wissen stützt sich auf die Wired-Club-Dokumentation: https://docs.wiredclub.com.br/",
+  "Mention a plugin or tool": "Plugin oder Werkzeug nennen",
+  "Internal tools": "Interne Werkzeuge",
+  "Plugins": "Plugins",
+  "No matching plugins or tools": "Keine passenden Plugins oder Werkzeuge",
+  "Change the floor and the door in the room's floor editor": "Ändert Boden und Tür im Boden-Editor des Raums",
+  "Look up Wired classes, options and limits in the Wired Club catalog": "Schlägt Wired-Klassen, Optionen und Grenzen im Wired-Club-Katalog nach",
+  "Search the plugin shop for a plugin that can do something else": "Sucht im Plugin-Shop nach einem Plugin, das etwas anderes kann"
 }

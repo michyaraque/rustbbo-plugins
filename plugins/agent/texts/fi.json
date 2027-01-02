@@ -67,5 +67,12 @@
   "Choose an AI in AI for plugins to start designing rooms.": "Valitse tekoäly kohdasta Tekoäly lisäosille aloittaaksesi huoneiden suunnittelun.",
   "Choose AI": "Valitse tekoäly",
   "Choose an AI in AI for plugins": "Valitse tekoäly kohdasta Tekoäly lisäosille",
-  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired-tietämys perustuu Wired Clubin dokumentaatioon: https://docs.wiredclub.com.br/"
+  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired-tietämys perustuu Wired Clubin dokumentaatioon: https://docs.wiredclub.com.br/",
+  "Mention a plugin or tool": "Mainitse liitännäinen tai työkalu",
+  "Internal tools": "Sisäiset työkalut",
+  "Plugins": "Liitännäiset",
+  "No matching plugins or tools": "Ei vastaavia liitännäisiä tai työkaluja",
+  "Change the floor and the door in the room's floor editor": "Muuta lattia ja ovi huoneen lattiaeditorissa",
+  "Look up Wired classes, options and limits in the Wired Club catalog": "Hae Wired-luokat, valinnat ja rajoitukset Wired Club -luettelosta",
+  "Search the plugin shop for a plugin that can do something else": "Hae liitännäiskaupasta liitännäistä, joka osaa jotain muuta"
 }

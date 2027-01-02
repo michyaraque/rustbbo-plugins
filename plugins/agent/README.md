@@ -7,7 +7,7 @@ Made by CKGrafico. Needs Rustbbo with the plugins API and the `ai`, `inventory`,
 ## What it does
 
 1. Open the chat with the bot icon in the bottom bar or with `:agent`.
-2. Choose an AI in **AI for plugins** the first time. Open **Settings** on the left to change the bot look or what Agent may read.
+2. Choose an AI in **AI for plugins** the first time. The small settings button on the left changes the bot look and what Agent may read; the resize handle enlarges the chat while keeping the message field at the bottom.
 3. Tell the bot what you want, for example *a cosy reading corner with what I have*, or click one of the suggested prompts.
 4. Agent sends the conversation, the room size and a compact list of the furniture in the room (and of your inventory and the furniture the Builders Club lends in the room, if you allow them) to the AI chosen in Rustbbo. The conversation is remembered, so you can refine the room: *move that chair to the corner*, *raise everything 2 blocks*, *put a lamp on the table*.
 5. You can also ask questions. For prices, offers, room value or where to buy a furni, Agent uses the shared tool of the **Furni price** plugin when it is installed and the player allows the pair; Agent never reads the marketplace or shop APIs itself. For something no installed plugin does, Agent searches the plugin shop with the client API and tells you which plugin to install from **Plugins > Discover**.
@@ -17,8 +17,9 @@ Made by CKGrafico. Needs Rustbbo with the plugins API and the `ai`, `inventory`,
 9. **Floor**: ask for a raised platform, a pool or a new shape and Agent shows a preview card; you open the floor editor, preview and save it with buttons in the chat.
 10. **Prices and shop**: there is a dedicated **Furni price** plugin. Agent talks to it through its shared price tool and relays its answer; it keeps no price data or market permissions of its own.
 11. **Other plugins**: other plugins can share tools with `#[tool(shared)]`. Agent uses them directly when they are offered to its talk; the player accepts each pair of plugins and the tool runs in the owner plugin with its permissions.
-12. The plan is shown in the chat and as **blueprint furniture in the room**, only for you: you see it before building it. The bot skips/blinks while idle and shows little dots while thinking.
-13. **Copy preset** copies a G-Presets JSON (with heights in `z`). Asking to save it (for example "save it as bar.json") writes `bar.json` in this plugin's folder (`agent.data`). Use **Ezbuilder -> Library -> From clipboard** and paste it, or leave the file in `presets.data` and restart for **Presets**.
+12. **Mentions**: press the `+` button left of the message field or type `@` to pick an installed plugin or an internal tool such as `@floor-editor`, `@wired-reference` or `@plugin-shop`.
+13. The plan is shown in the chat and as **blueprint furniture in the room**, only for you: you see it before building it. The bot skips/blinks while idle and shows little dots while thinking.
+14. **Copy preset** copies a G-Presets JSON (with heights in `z`). Asking to save it (for example "save it as bar.json") writes `bar.json` in this plugin's folder (`agent.data`). Use **Ezbuilder -> Library -> From clipboard** and paste it, or leave the file in `presets.data` and restart for **Presets**.
 
 Agent never moves, uses, places or picks up anything, and never speaks, walks or trades. The builders do that, with their own checks and your rights.
 

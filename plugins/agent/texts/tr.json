@@ -67,5 +67,12 @@
   "Choose an AI in AI for plugins to start designing rooms.": "Oda tasarlamaya başlamak için Eklentiler için yapay zekâ bölümünden bir yapay zekâ seç.",
   "Choose AI": "Yapay zekâ seç",
   "Choose an AI in AI for plugins": "Eklentiler için yapay zekâ bölümünden bir yapay zekâ seç",
-  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired bilgisi Wired Club belgelerine dayanır: https://docs.wiredclub.com.br/"
+  "Wired knowledge is based on the Wired Club documentation: https://docs.wiredclub.com.br/": "Wired bilgisi Wired Club belgelerine dayanır: https://docs.wiredclub.com.br/",
+  "Mention a plugin or tool": "Bir eklenti veya araçtan bahset",
+  "Internal tools": "Dahili araçlar",
+  "Plugins": "Eklentiler",
+  "No matching plugins or tools": "Eşleşen eklenti veya araç yok",
+  "Change the floor and the door in the room's floor editor": "Odanın zemin düzenleyicisinde zemini ve kapıyı değiştir",
+  "Look up Wired classes, options and limits in the Wired Club catalog": "Wired sınıflarını, seçeneklerini ve sınırlarını Wired Club kataloğunda ara",
+  "Search the plugin shop for a plugin that can do something else": "Başka bir şey yapabilen bir eklenti için eklenti mağazasında ara"
 }
